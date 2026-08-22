@@ -169,6 +169,16 @@ public sealed class Frame {
         return Vector2.zero;
     }
 
+    public BaseState GetEnemyBase(UnitState unit) {
+        foreach (var pair in _bases) {
+            if (pair.Value.Team != unit.Team) {
+                return pair.Value;
+            }
+        }
+
+        return null;
+    }
+
     public bool FindEnemyInDirection(Team team, Vector2 origin, Vector2 direction, out Damageable damageable) {
         return TargetingUtility.FindEnemyInDirection(this, team, origin, direction, out damageable);
     }
