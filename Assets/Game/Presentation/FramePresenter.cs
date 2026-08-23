@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, IEventListener<TurretEvent> {
+public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, IEventListener<TurretEvent>,
+    IEventListener<BaseEvent> {
     private readonly Dictionary<int, BaseView> _baseViews = new Dictionary<int, BaseView>();
     private readonly Dictionary<int, UnitView> _unitViews = new Dictionary<int, UnitView>();
     private readonly Dictionary<int, TurretView> _turretViews = new Dictionary<int, TurretView>();
@@ -17,6 +18,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         _uiView = uiView;
         _simulation.Events.Subscribe((IEventListener<UnitEvent>)this);
         _simulation.Events.Subscribe((IEventListener<TurretEvent>)this);
+        _simulation.Events.Subscribe((IEventListener<BaseEvent>)this);
     }
 
     private void LateUpdate() {
@@ -35,6 +37,16 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
     public void OnEvent(TurretEvent e) {
         if (!_turretViews.TryGetValue(e.EntityId, out var view)) return;
         view.OnEvent(e);
+    }
+
+    public void OnEvent(BaseEvent e) {
+        if (e is BaseEvent.Upgrade upgrade) {
+            var oldBaseView = _baseViews[upgrade.EntityId];
+            var fr = _simulation.Frame;
+            _baseViews.Remove(upgrade.EntityId);
+            Destroy(oldBaseView.gameObject);
+            GetOrCreateBaseView(upgrade.EntityId, fr.FindConfig<BaseConfig>(upgrade.ConfigId));
+        }
     }
 
     private void PresentBases() {

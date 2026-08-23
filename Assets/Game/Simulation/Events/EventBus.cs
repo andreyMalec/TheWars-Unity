@@ -1,6 +1,7 @@
 public class EventBus {
     private readonly EventChannel<UnitEvent> _unit = new();
     private readonly EventChannel<TurretEvent> _turret = new();
+    private readonly EventChannel<BaseEvent> _base = new();
 
     public void Subscribe(IEventListener<UnitEvent> listener) {
         _unit.Subscribe(listener);
@@ -24,5 +25,17 @@ public class EventBus {
 
     public void Publish(TurretEvent e) {
         _turret.Publish(e);
+    }
+
+    public void Subscribe(IEventListener<BaseEvent> listener) {
+        _base.Subscribe(listener);
+    }
+
+    public void Unsubscribe(IEventListener<BaseEvent> listener) {
+        _base.Unsubscribe(listener);
+    }
+
+    public void Publish(BaseEvent e) {
+        _base.Publish(e);
     }
 }

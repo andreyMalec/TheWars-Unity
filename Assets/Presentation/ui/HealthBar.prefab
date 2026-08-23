@@ -138,9 +138,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8c639ae11044417b8acf41a5b241f08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TheWars.Presentation::HealthBar
+  orientation: 1
   root: {fileID: 7465131779313956603}
-  bar: {fileID: 5187747070336403983}
-  barBackground: {fileID: 0}
+  sprite: {fileID: 5187747070336403983}
+  image: {fileID: 0}
+  valueText: {fileID: 0}
+  value: 0
+  maxValue: 0
 --- !u!1 &4453590309753470605
 GameObject:
   m_ObjectHideFlags: 0

@@ -23,6 +23,7 @@ public sealed class BaseState : Damageable {
     public int MaxHealth { get; set; }
     public Epoch Epoch { get; set; }
     public int ResourcesCollected { get; set; }
+    public int ResourcesToUpgrade { get; set; }
     public int Resources { get; set; }
     public Vector2 Position { get; set; }
     public Slot[] Slots { get; set; }

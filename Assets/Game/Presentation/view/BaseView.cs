@@ -1,8 +1,15 @@
+using System;
 using UnityEngine;
 
 public sealed class BaseView : MonoBehaviour {
     public int EntityId;
     public Transform[] slots;
+
+    private HealthBar _healthBar;
+
+    private void Awake() {
+        _healthBar = Instantiate(PrefabCollectionManager.Instance.baseHpProgress, transform).GetComponent<HealthBar>();
+    }
 
     public void Bind(int entityId, BaseConfig baseConfig) {
         EntityId = entityId;
@@ -17,5 +24,7 @@ public sealed class BaseView : MonoBehaviour {
         for (int i = 0; i < state.Slots.Length; i++) {
             slots[i].gameObject.SetActive(state.Slots[i].IsActive);
         }
+
+        _healthBar.Present(state);
     }
 }

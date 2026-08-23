@@ -1,17 +1,6 @@
-using System;
 using UnityEngine;
 
-public class HealthBar : MonoBehaviour {
-    [SerializeField] private Transform root;
-    [SerializeField] private SpriteRenderer bar;
-    [SerializeField] private Transform barBackground;
-
-    private Vector2 _size;
-
-    private void Awake() {
-        _size = bar.size;
-    }
-
+public class HealthBar : ProgressBar {
     public void Present(in UnitState state) {
         if (!state.IsAlive) {
             root.gameObject.SetActive(false);
@@ -21,7 +10,13 @@ public class HealthBar : MonoBehaviour {
         var scaleX = state.Direction == UnitDirection.Left ? -1f : 1f;
         root.localScale = new Vector3(scaleX, 1f, 1f);
 
-        var healthRatio = Mathf.Clamp01((float)state.Health / state.MaxHealth);
-        bar.size = new Vector2(_size.x * healthRatio, _size.y);
+        Present(state.Health, state.MaxHealth);
+    }
+
+    public void Present(in BaseState state) {
+        var scaleX = state.Team == Team.Left ? 1f : -1f;
+        root.localScale = new Vector3(scaleX, 1f, 1f);
+
+        Present(state.Health, state.MaxHealth);
     }
 }

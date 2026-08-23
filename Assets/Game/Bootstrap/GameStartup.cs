@@ -41,8 +41,10 @@ public sealed class GameStartup : MonoBehaviour {
                 ConfigId = config.id,
                 Position = initialBasePositions[i],
                 Health = config.startHealth,
+                MaxHealth = config.startHealth,
                 Epoch = Epoch.StoneAge,
                 Resources = config.startResources,
+                ResourcesToUpgrade = config.upgradeCost,
                 Slots = new Slot[config.slotPositions.Length],
                 SpawnQueue = new Queue<SpawnUnitRequest>()
             };

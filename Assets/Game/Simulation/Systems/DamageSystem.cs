@@ -4,35 +4,8 @@ public sealed class DamageSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
         foreach (var pair in fr.Projectiles) {
             var projectile = pair.Value;
-            if (!fr.TryGetUnit(projectile.TargetEntityId, out var unit, out var unitConfig)) {
-                continue;
-            }
-
-            var targetRadius = UnitColliderUtility.GetRadius(unitConfig);
-            var targetPosition = unit.Position;
-            var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
-            var hitDistance = config.radius + targetRadius;
-            var toTarget = targetPosition - projectile.Position;
-            var hit = (toTarget).sqrMagnitude <= hitDistance * hitDistance;
-            if (!hit) {
-                continue;
-            }
-
-            s.DamageRequests.Enqueue(new DamageRequest {
-                SourceEntityId = projectile.SourceEntityId,
-                TargetEntityId = projectile.TargetEntityId,
-                Amount = projectile.Damage
-            });
-
-            UnitColliderUtility.RayPolygonIntersection(
-                projectile.Position,
-                toTarget,
-                UnitColliderUtility.IsMirrored(unit.Direction),
-                targetPosition, unitConfig.collider, out var hitPoint);
-            s.Events.Publish(new UnitEvent.DamageTaken(projectile.TargetEntityId,
-                hitPoint //+ toTarget.normalized * distance
-                ));
-            s.ProjectileRemovalRequests.Enqueue(projectile.Id);
+            if (TryDamageUnit(s, fr, projectile)) continue;
+            if (TryDamageBase(s, fr, projectile)) continue;
         }
 
         while (s.DamageRequests.Count > 0) {
@@ -49,5 +22,60 @@ public sealed class DamageSystem : ISystem {
                 baseState.Health -= request.Amount;
             }
         }
+    }
+
+    private bool TryDamageUnit(Simulation s, Frame fr, ProjectileState projectile) {
+        if (!fr.TryGetUnit(projectile.TargetEntityId, out var unit, out var unitConfig)) {
+            return false;
+        }
+
+        var targetRadius = UnitColliderUtility.GetRadius(unitConfig);
+        var targetPosition = unit.Position;
+        var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
+        var hitDistance = config.radius + targetRadius;
+        var toTarget = targetPosition - projectile.Position;
+        var hit = (toTarget).sqrMagnitude <= hitDistance * hitDistance;
+        if (!hit) {
+            return false;
+        }
+
+        s.DamageRequests.Enqueue(new DamageRequest {
+            SourceEntityId = projectile.SourceEntityId,
+            TargetEntityId = projectile.TargetEntityId,
+            Amount = projectile.Damage
+        });
+
+        UnitColliderUtility.RayPolygonIntersection(
+            projectile.Position,
+            toTarget,
+            UnitColliderUtility.IsMirrored(unit.Direction),
+            targetPosition, unitConfig.collider, out var hitPoint);
+        s.Events.Publish(new UnitEvent.DamageTaken(projectile.TargetEntityId, hitPoint));
+        s.ProjectileRemovalRequests.Enqueue(projectile.Id);
+        return true;
+    }
+
+    private bool TryDamageBase(Simulation s, Frame fr, ProjectileState projectile) {
+        if (!fr.TryFindBase(projectile.TargetEntityId, out var baseState)) {
+            return false;
+        }
+
+        var targetPosition = baseState.Position;
+        var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
+        var hitDistance = config.radius;
+        var toTarget = targetPosition - projectile.Position;
+        var hit = (toTarget).sqrMagnitude <= hitDistance * hitDistance;
+        if (!hit) {
+            return false;
+        }
+
+        s.DamageRequests.Enqueue(new DamageRequest {
+            SourceEntityId = projectile.SourceEntityId,
+            TargetEntityId = projectile.TargetEntityId,
+            Amount = projectile.Damage
+        });
+
+        s.ProjectileRemovalRequests.Enqueue(projectile.Id);
+        return true;
     }
 }

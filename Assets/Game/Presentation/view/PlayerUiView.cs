@@ -20,6 +20,8 @@ public class PlayerUiView : MonoBehaviour {
     [SerializeField] private MenuButton[] actionButtons;
     [SerializeField] private MenuButton backButton;
     [SerializeField] private TMP_Text moneyText;
+    [SerializeField] private TMP_Text epochProgressText;
+    [SerializeField] private ExpBar epochProgressBar;
 
     private PlayerInputController _inputController;
     private ConfigDatabase _db;
@@ -45,6 +47,8 @@ public class PlayerUiView : MonoBehaviour {
     public void Present(in BaseState state) {
         _state = state;
         moneyText.text = state.Resources.ToString();
+        epochProgressText.text = state.ResourcesCollected.ToString();
+        epochProgressBar.Present(state);
         HandleMenuStateChanged(_inputController.Menu);
     }
 

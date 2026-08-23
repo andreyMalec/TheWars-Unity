@@ -13,3 +13,4 @@ MonoBehaviour:
   m_Name: Prefab Collection
   m_EditorClassIdentifier: TheWars.Presentation::PrefabCollection
   hpProgress: {fileID: 2988350822105849137, guid: e8d092611c407b747994fd136cce1a35, type: 3}
+  baseHpProgress: {fileID: 2988350822105849137, guid: d2b58105fd5f6a44b87aa89e757d2aa9, type: 3}
