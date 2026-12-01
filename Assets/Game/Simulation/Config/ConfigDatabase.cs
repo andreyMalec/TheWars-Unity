@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 
@@ -13,11 +14,13 @@ public struct ConfigEntry {
 public sealed class ConfigDatabase : ScriptableObject {
     [SerializeField] private bool validate;
     [SerializeField] private World world;
+    [SerializeField] private Epoch[] epoches = Array.Empty<Epoch>();
     [SerializeField] private ConfigEntry[] configs = Array.Empty<ConfigEntry>();
 
     private readonly Dictionary<Type, Dictionary<ConfigId, EntityConfig>> _byId = new();
     private readonly Dictionary<Type, Dictionary<Epoch, Dictionary<EntityType, EntityConfig>>> _byEpochAndType = new();
-    
+
+    public ImmutableArray<Epoch> Epoches => epoches.ToImmutableArray();
     public World World => world;
 
     private void OnEnable() {

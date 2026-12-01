@@ -9,10 +9,14 @@ public sealed class BaseUpgradeSystem : ISystem {
                     continue;
                 }
 
-                var newEpochConfig = fr.FindConfig<BaseConfig>(baseState.Epoch + 1, EntityType.Type1);
+                var epoches = fr.Epoches();
+                var nextIndex = epoches.IndexOf(config.epoch) + 1;
+                if (nextIndex >= epoches.Length) continue;
+                var next = epoches[nextIndex];
+                var newEpochConfig = fr.FindConfig<BaseConfig>(next, EntityType.Type1);
                 if (newEpochConfig == null) continue;
 
-                baseState.Epoch += 1;
+                baseState.Epoch = next;
                 baseState.Health += config.healthPerUpgrade;
                 baseState.MaxHealth = newEpochConfig.startHealth;
                 baseState.ResourcesToUpgrade = newEpochConfig.upgradeCost;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using UnityEngine;
 
 public sealed class Frame {
@@ -22,6 +23,10 @@ public sealed class Frame {
     public Frame(float tickDeltaTime, ConfigDatabase configDatabase) {
         DeltaTime = tickDeltaTime;
         _configDatabase = configDatabase;
+    }
+
+    public ImmutableArray<Epoch> Epoches() {
+        return _configDatabase.Epoches;
     }
 
     public T FindConfig<T>(ConfigId configId) where T : EntityConfig {

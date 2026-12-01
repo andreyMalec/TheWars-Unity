@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, IEventListener<TurretEvent>,
-    IEventListener<BaseEvent> {
+    IEventListener<BaseEvent>, IEventListener<ProjectileEvent> {
     private readonly Dictionary<int, BaseView> _baseViews = new Dictionary<int, BaseView>();
     private readonly Dictionary<int, UnitView> _unitViews = new Dictionary<int, UnitView>();
     private readonly Dictionary<int, TurretView> _turretViews = new Dictionary<int, TurretView>();
@@ -19,6 +19,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         _simulation.Events.Subscribe((IEventListener<UnitEvent>)this);
         _simulation.Events.Subscribe((IEventListener<TurretEvent>)this);
         _simulation.Events.Subscribe((IEventListener<BaseEvent>)this);
+        _simulation.Events.Subscribe((IEventListener<ProjectileEvent>)this);
     }
 
     private void LateUpdate() {
@@ -46,6 +47,26 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
             _baseViews.Remove(upgrade.EntityId);
             Destroy(oldBaseView.gameObject);
             GetOrCreateBaseView(upgrade.EntityId, fr.FindConfig<BaseConfig>(upgrade.ConfigId));
+        }
+    }
+
+    public void OnEvent(ProjectileEvent e) {
+        if (!_projectileViews.TryGetValue(e.EntityId, out var view)) return;
+        switch (e) {
+            case ProjectileEvent.Hit.Unit unitHit:
+                if (_unitViews.TryGetValue(unitHit.UnitTarget.Id, out var unit)) {
+                    view.OnEvent(e, unit.model);
+                } else {
+                    view.OnEvent(e, null);
+                }
+
+                break;
+            case ProjectileEvent.Hit.Ground groundHit:
+                view.OnEvent(e, _simulation.World.groundObject);
+                break;
+            default:
+                view.OnEvent(e, null);
+                break;
         }
     }
 

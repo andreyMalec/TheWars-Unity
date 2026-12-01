@@ -1,15 +1,20 @@
 using System.Collections.Generic;
+using JetBrains.Annotations;
 using NaughtyAttributes;
 using UnityEngine;
 
 public sealed class ProjectileView : MonoBehaviour {
     private const float Epsilon = 0.0001f;
+    private const int StuckTime = 30;
 
     public int EntityId;
+    [SerializeField] private bool rotateTowardsTarget = true;
+    [SerializeField] private bool stuckInTarget = false;
     [Expandable] public ProjectileConfig projectileConfig;
 
     [Header("Trajectory Gizmos")]
     [SerializeField] private bool drawTrajectory = true;
+
     [SerializeField] private int maxHistoryPoints = 64;
     [SerializeField] private int futureSteps = 24;
     [SerializeField] private float futureStepTime = 0.08f;
@@ -28,12 +33,43 @@ public sealed class ProjectileView : MonoBehaviour {
         _futurePoints.Clear();
     }
 
+    public void OnEvent(ProjectileEvent e, [CanBeNull] GameObject target) {
+        switch (e) {
+            case ProjectileEvent.Hit.Unit hit:
+                if (target != null && stuckInTarget) {
+                    var dir = (target.transform.position - transform.position).normalized;
+                    var radiusOffset = projectileConfig.radius * dir;
+                    var hitPoint = new Vector3(hit.HitPoint.x - radiusOffset.x, hit.HitPoint.y - radiusOffset.y,
+                        transform.position.z);
+                    var clone = Instantiate(gameObject, hitPoint, transform.rotation);
+                    clone.transform.SetParent(target.transform, true);
+                    clone.GetComponent<ProjectileView>().enabled = false;
+                    clone.GetComponentInChildren<TrailRenderer>().enabled = false;
+                }
+
+                break;
+            case ProjectileEvent.Hit.Ground hit:
+                if (target != null && stuckInTarget) {
+                    var clone = Instantiate(gameObject, target.transform, true);
+                    clone.GetComponent<ProjectileView>().enabled = false;
+                    clone.AddComponent<WaitAndDestroy>().Wait(StuckTime);
+                }
+
+                break;
+        }
+    }
+
     public void Present(ProjectileState state) {
-        var scaleX = state.Direction.x < 0 ? -1f : 1f;
-        transform.localScale = new Vector3(scaleX, 1f, 1f);
 
         var current = new Vector3(state.Position.x, state.Position.y, 0f);
         transform.position = current;
+        if (rotateTowardsTarget) {
+            var dir = state.Direction;
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+        } else {
+            var scaleX = state.Direction.x < 0 ? -1f : 1f;
+            transform.localScale = new Vector3(scaleX, 1f, 1f);
+        }
 
         if (_historyPoints.Count == 0 || (current - _historyPoints[^1]).sqrMagnitude > Epsilon) {
             _historyPoints.Add(current);

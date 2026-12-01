@@ -29,6 +29,8 @@ public sealed class DamageSystem : ISystem {
             return false;
         }
 
+        if (!unit.IsAlive) return false;
+
         var targetRadius = UnitColliderUtility.GetRadius(unitConfig);
         var targetPosition = unit.Position;
         var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
@@ -51,6 +53,7 @@ public sealed class DamageSystem : ISystem {
             UnitColliderUtility.IsMirrored(unit.Direction),
             targetPosition, unitConfig.collider, out var hitPoint);
         s.Events.Publish(new UnitEvent.DamageTaken(projectile.TargetEntityId, hitPoint));
+        s.Events.Publish(new ProjectileEvent.Hit.Unit(projectile.Id, hitPoint, unit));
         s.ProjectileRemovalRequests.Enqueue(projectile.Id);
         return true;
     }

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cd0ff2cb96d43f58e80d5f21f706579, type: 3}
   m_Name: Base2 Config
   m_EditorClassIdentifier: TheWars.Simulation::BaseConfig
-  epoch: 1
+  epoch: {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}
   entityType: 0
   startHealth: 600
   startResources: 20

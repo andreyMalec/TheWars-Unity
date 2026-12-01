@@ -1,10 +1,5 @@
 public sealed class AISystem : ISystem {
-    private UnitConfig _melee;
-    private UnitConfig _ranged;
-
     public void Init(Simulation simulation) {
-        _melee = simulation.Frame.FindConfig<UnitConfig>(Epoch.StoneAge, EntityType.Type1);
-        _ranged = simulation.Frame.FindConfig<UnitConfig>(Epoch.StoneAge, EntityType.Type2);
     }
 
     public void Run(Simulation s, Frame fr) {
@@ -15,8 +10,9 @@ public sealed class AISystem : ISystem {
         // }
 
         if (fr.TryFindBaseByTeam(Team.Right, out var baseState2)) {
-            if (baseState2.Resources >= _ranged.cost) {
-                s.EnqueueCommand(new SpawnUnitCommand(Team.Right, _ranged));
+            var melee = fr.FindConfig<UnitConfig>(baseState2.Epoch, EntityType.Type1);
+            if (baseState2.Resources >= melee.cost) {
+                s.EnqueueCommand(new SpawnUnitCommand(Team.Right, melee));
             }
         }
     }

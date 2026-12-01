@@ -24,7 +24,9 @@ public sealed class Simulation {
         Frame = new Frame(1f / tickRate, configDatabase);
         SpawnQueue = new SpawnQueue();
         Events = new EventBus();
-        World = configDatabase.World;
+        var w = configDatabase.World;
+        w.groundObject = GameObject.FindGameObjectWithTag("Ground");
+        World = w;
 
         _systems.Add(new EconomySystem());
         _systems.Add(new BuildTurretSystem());

@@ -50,7 +50,7 @@ public sealed class SpawnSystem : ISystem {
             Id = fr.GenerateEntityId(),
             Team = request.Team,
             ConfigId = request.UnitConfigId,
-            Position = baseState.Position,
+            Position = baseState.Position - Vector3.up * config.movementCenter,
             Direction = team == Team.Left ? UnitDirection.Right : UnitDirection.Left,
             Health = config.maxHealth,
             MaxHealth = config.maxHealth,

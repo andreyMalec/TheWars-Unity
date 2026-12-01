@@ -134,7 +134,8 @@ public sealed class MovementSystem : ISystem {
     private static Vector2 CalculateDesiredPosition(
         Vector2 origin, Vector2 destination, float speed, float dt, float stopRange
     ) {
-        var delta = destination - origin;
+        var dst = new Vector2(destination.x, origin.y);
+        var delta = dst - origin;
         var distance = delta.magnitude;
 
         if (distance <= stopRange) {
@@ -143,7 +144,7 @@ public sealed class MovementSystem : ISystem {
 
         var step = speed * dt;
         if (step >= distance - stopRange) {
-            return destination - (delta / distance) * stopRange;
+            return dst - (delta / distance) * stopRange;
         }
 
         return origin + (delta / distance) * step;

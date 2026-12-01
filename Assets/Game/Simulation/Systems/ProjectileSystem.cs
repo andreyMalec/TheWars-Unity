@@ -14,7 +14,9 @@ public sealed class ProjectileSystem : ISystem {
                 s.ProjectileRemovalRequests.Enqueue(projectile.Id);
                 continue;
             }
+
             if (projectile.Position.y <= s.World.ground) {
+                s.Events.Publish(new ProjectileEvent.Hit.Ground(projectile.Id));
                 s.ProjectileRemovalRequests.Enqueue(projectile.Id);
                 continue;
             }
@@ -52,7 +54,6 @@ public sealed class ProjectileSystem : ISystem {
             projectile.Speed = projectile.Velocity.magnitude;
         }
     }
-
 
     private void MoveHoming(Frame fr, ProjectileState projectile, float dt) {
         var dir = projectile.Direction;

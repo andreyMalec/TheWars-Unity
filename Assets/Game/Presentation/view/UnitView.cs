@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class UnitView : MonoBehaviour {
     public int EntityId;
     [Expandable] public UnitConfig unitConfig;
+    public GameObject model;
     [SerializeField] private GameObject onHitPrefab;
     private SpriteRenderer _renderer;
     private UnitState _state;
@@ -15,6 +16,7 @@ public sealed class UnitView : MonoBehaviour {
         _renderer = GetComponentInChildren<SpriteRenderer>();
         _animator = GetComponent<UnitAnimator>();
         _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, transform).GetComponent<HealthBar>();
+        model = _renderer.gameObject;
     }
 
     public void Bind(int entityId, in UnitConfig config) {
@@ -49,7 +51,7 @@ public sealed class UnitView : MonoBehaviour {
                 break;
             case UnitEvent.DamageTaken damageTaken:
                 var hit = Instantiate(onHitPrefab, damageTaken.HitPoint, Quaternion.identity);
-                hit.transform.SetParent(transform);
+                // hit.transform.SetParent(transform);
                 break;
         }
     }

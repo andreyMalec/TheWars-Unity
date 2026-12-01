@@ -14,7 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWars.Simulation::ConfigDatabase
   validate: 0
   world:
-    ground: -0.213
+    ground: -0.3
+    groundObject: {fileID: 0}
+  epoches:
+  - {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
+  - {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}
+  - {fileID: 11400000, guid: 7832a670796c2ff4f998f1d0b7d31a15, type: 2}
+  - {fileID: 11400000, guid: dfb1a43d7bff9264abfab22f961caa1c, type: 2}
+  - {fileID: 11400000, guid: f5af07cafd6ae6f44be12424bbacf30b, type: 2}
+  - {fileID: 11400000, guid: a399d9c1781a6aa44a5c8ef365432d55, type: 2}
+  - {fileID: 11400000, guid: 1d4ee379b830ab840b0076b89f817232, type: 2}
+  - {fileID: 11400000, guid: ca6c9dcff6ef7074cb4dc4718ee42618, type: 2}
   configs:
   - type: UnitConfig
     items:

@@ -34,7 +34,7 @@ public sealed class GameStartup : MonoBehaviour {
         var count = 2;
 
         for (var i = 0; i < count; i++) {
-            var config = configDatabase.GetConfig<BaseConfig>(Epoch.StoneAge, EntityType.Type1);
+            var config = configDatabase.GetConfig<BaseConfig>(configDatabase.Epoches[0], EntityType.Type1);
             var state = new BaseState {
                 Id = simulation.Frame.GenerateEntityId(),
                 Team = (Team)i,
@@ -42,7 +42,7 @@ public sealed class GameStartup : MonoBehaviour {
                 Position = initialBasePositions[i],
                 Health = config.startHealth,
                 MaxHealth = config.startHealth,
-                Epoch = Epoch.StoneAge,
+                Epoch = configDatabase.Epoches[0],
                 Resources = config.startResources,
                 ResourcesToUpgrade = config.upgradeCost,
                 Slots = new Slot[config.slotPositions.Length],

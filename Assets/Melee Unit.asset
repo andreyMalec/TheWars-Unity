@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e0ab2196dc34122b9f9a3fe5e9bd161, type: 3}
   m_Name: Melee Unit
   m_EditorClassIdentifier: TheWars.Simulation::UnitConfig
-  epoch: 0
+  epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   entityType: 0
   attackType: 0
   cost: 10
@@ -21,27 +21,26 @@ MonoBehaviour:
   speed: 0.3
   damage: 10
   attackRangeMelee: 0.21
-  attackRangeRanged: 0.1839002
+  attackRangeRanged: 0.18486169
   canAttackWhileWalking: 0
   projectilePrefab: {fileID: 0}
   collider:
-  - {x: -0.003181288, y: 0.18387268}
-  - {x: -0.058726624, y: 0.12861815}
-  - {x: -0.08231217, y: -0.14350425}
-  - {x: 0.048501775, y: -0.15811801}
-  - {x: 0.032918792, y: 0.022971869}
-  - {x: 0.049365364, y: 0.113374114}
+  - {x: 0.011431881, y: 0.17326531}
+  - {x: -0.049748622, y: 0.06535807}
+  - {x: -0.048641197, y: -0.16314428}
+  - {x: 0.07674347, y: -0.16177136}
+  - {x: 0.07591462, y: 0.068845525}
   colliderBox:
-  - {x: -0.08231217, y: -0.15811801}
-  - {x: 0.049365364, y: 0.18387268}
-  movementCenter: {x: 0.112, y: 0.136}
+  - {x: -0.049748622, y: -0.16314428}
+  - {x: 0.07674347, y: 0.17326531}
+  movementCenter: {x: 0.1, y: 0.16}
   attackTicks:
     standingMelee:
     - type: 0
-      value: 48
+      value: 36
     - type: 1
-      value: 14
+      value: 12
     standingRanged: []
     walkingRanged: []
   projectilePosition: {x: 0, y: 0}
-  prefab: {fileID: 9172579707124366618, guid: f5502d401d8fc7a46af75e1a304cc35b, type: 3}
+  prefab: {fileID: 9172579707124366618, guid: f06356ac13ae6c0498afaa927424ebaa, type: 3}
