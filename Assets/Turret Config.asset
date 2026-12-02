@@ -15,15 +15,15 @@ MonoBehaviour:
   epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   entityType: 0
   cost: 5
-  attackRange: 5
+  attackRange: 50
   damage: 20
   rotateToTarget: 1
   attackTicks:
   - type: 0
-    value: 0
+    value: 30
   - type: 1
     value: 30
   projectilePrefab: {fileID: 9172579707124366618, guid: 9466c251b2ed287418a1421cf3ae8df2, type: 3}
   projectilePositions:
-  - {x: 0.082, y: 0.017}
+  - {x: 0.831, y: 0.017}
   prefab: {fileID: 9172579707124366618, guid: 8cf99a8940b77de47ac586fa161d9e20, type: 3}

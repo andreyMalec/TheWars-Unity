@@ -27,8 +27,9 @@ public sealed class MovementSystem : ISystem {
                 resolvedPosition = null
             };
 
+            var speed = state.Stats.Get(StatType.MoveSpeed);
             var targetPosition = fr.GetEnemyBasePosition(state);
-            var desired = CalculateDesiredPosition(state.Position, targetPosition, config.speed, dt, StopRange);
+            var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
             var direction = UnitColliderUtility.ResolveDirection(state.Direction, desired.x - state.Position.x);
             state.Direction = direction;
             map[id] = context;
@@ -40,10 +41,11 @@ public sealed class MovementSystem : ISystem {
             var config = fr.FindConfig<UnitConfig>(state.ConfigId);
 
             var context = map[id];
+            var speed = state.Stats.Get(StatType.MoveSpeed);
             var targetPosition = fr.GetEnemyBasePosition(state);
-            var desired = CalculateDesiredPosition(state.Position, targetPosition, config.speed, dt, StopRange);
+            var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
             if (CheckAttacking(fr, state, config) && CanMoveTo(fr, state.Team, id, desired, context, sortedIds, map)) {
-                state.IsMoving = (desired - state.Position).sqrMagnitude > 0.00001f;
+                state.IsMoving = (desired - state.Position).sqrMagnitude > 0.000001f;
                 state.Position = desired;
             } else {
                 state.IsMoving = false;
@@ -54,6 +56,8 @@ public sealed class MovementSystem : ISystem {
     }
 
     private static bool CheckAttacking(Frame fr, UnitState unit, UnitConfig config) {
+        if (unit.Statuses.BlocksMovement) return false;
+
         if (unit.Attack.IsAttacking(fr)) {
             if (unit.Attack.AttackType == AttackType.WalkingRanged && config.canAttackWhileWalking)
                 return true;

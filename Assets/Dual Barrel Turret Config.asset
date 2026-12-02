@@ -15,7 +15,7 @@ MonoBehaviour:
   epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   entityType: 2
   cost: 5
-  attackRange: 3
+  attackRange: 30
   damage: 20
   rotateToTarget: 1
   attackTicks:
@@ -27,6 +27,6 @@ MonoBehaviour:
     value: 38
   projectilePrefab: {fileID: 9172579707124366618, guid: 9466c251b2ed287418a1421cf3ae8df2, type: 3}
   projectilePositions:
-  - {x: 0.1387, y: -0.0212}
-  - {x: 0.1401, y: 0.0329}
+  - {x: 1.295, y: -0.221}
+  - {x: 1.361, y: 0.314}
   prefab: {fileID: 9172579707124366618, guid: a33fa6020e94c334e873be142eea1d27, type: 3}

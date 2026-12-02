@@ -60,6 +60,7 @@ public sealed class SpawnSystem : ISystem {
                 RecoveryTick = fr.Tick + 1,
             }
         };
+        state.Stats.SetBase(StatType.MoveSpeed, config.speed);
 
         fr.AddUnit(state);
         Debug.Log(

@@ -18,22 +18,23 @@ MonoBehaviour:
   cost: 10
   maxHealth: 100
   spawnTicks: 120
-  speed: 0.3
+  speed: 5
   damage: 10
-  attackRangeMelee: 0.21
-  attackRangeRanged: 0.18486169
+  attackRangeMelee: 2.05
+  attackRangeRanged: 1.7188715
   canAttackWhileWalking: 0
   projectilePrefab: {fileID: 0}
+  statusOnHit: []
   collider:
-  - {x: 0.011431881, y: 0.17326531}
-  - {x: -0.049748622, y: 0.06535807}
-  - {x: -0.048641197, y: -0.16314428}
-  - {x: 0.07674347, y: -0.16177136}
-  - {x: 0.07591462, y: 0.068845525}
+  - {x: 0.12020469, y: 1.6442884}
+  - {x: -0.40196553, y: 0.77497137}
+  - {x: -0.41639686, y: -1.6134487}
+  - {x: 0.61024827, y: -1.6068964}
+  - {x: 0.5990602, y: 0.804357}
   colliderBox:
-  - {x: -0.049748622, y: -0.16314428}
-  - {x: 0.07674347, y: 0.17326531}
-  movementCenter: {x: 0.1, y: 0.16}
+  - {x: -0.41639686, y: -1.6134487}
+  - {x: 0.61024827, y: 1.6442884}
+  movementCenter: {x: 1, y: 1.6}
   attackTicks:
     standingMelee:
     - type: 0

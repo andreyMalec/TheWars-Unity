@@ -19,6 +19,12 @@ public sealed class UnitState : Damageable {
     public int TargetEntityId { get; set; }
     public Vector2 LastTargetPosition;
     public AttackState Attack;
+    public StatSheet Stats { get; } = new();
+    public StatusEffectSet Statuses { get; }
+
+    public UnitState() {
+        Statuses = new StatusEffectSet(Stats);
+    }
 }
 
 public struct AttackState {

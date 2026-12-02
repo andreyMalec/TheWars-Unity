@@ -23,13 +23,15 @@ public class ProgressBar : MonoBehaviour {
     private Vector2 _size;
     private bool _needValue;
     private bool _sprite;
+    private bool _filled;
 
     private void Awake() {
         _needValue = valueText != null;
         _sprite = sprite != null;
+        _filled = !_sprite && image != null && image.type == Image.Type.Filled;
         if (_sprite)
             _size = sprite.size;
-        else
+        else if (!_filled)
             _size = image.rectTransform.sizeDelta;
     }
 
@@ -37,7 +39,9 @@ public class ProgressBar : MonoBehaviour {
         value = v;
         maxValue = maxV;
         var healthRatio = Mathf.Clamp01((float)value / maxValue);
-        if (orientation == Orientation.Horizontal) {
+        if (_filled) {
+            image.fillAmount = healthRatio;
+        } else if (orientation == Orientation.Horizontal) {
             if (_sprite)
                 sprite.size = new Vector2(_size.x * healthRatio, _size.y);
             else

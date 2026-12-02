@@ -74,7 +74,7 @@ public class UnitConfigBaker : MonoBehaviour {
 
         Gizmos.color = Color.lightSkyBlue;
         Gizmos.DrawLine(transform.position,
-            new Vector3(origin.x + unitConfig.attackRangeMelee * rangeDirection, origin.y, 0f));
+            new Vector3(origin.x + unitConfig.attackRangeMelee * rangeDirection, origin.y, transform.position.z));
 
         Gizmos.color = Color.red;
         for (int i = 0; i < unitConfig.collider.Length - 1; i++) {

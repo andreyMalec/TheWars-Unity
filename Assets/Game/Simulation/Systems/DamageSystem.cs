@@ -46,6 +46,7 @@ public sealed class DamageSystem : ISystem {
             TargetEntityId = projectile.TargetEntityId,
             Amount = projectile.Damage
         });
+        StatusUtility.EnqueueOnHit(s, config.statusOnHit, projectile.SourceEntityId, projectile.TargetEntityId);
 
         UnitColliderUtility.RayPolygonIntersection(
             projectile.Position,

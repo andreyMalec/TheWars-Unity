@@ -38,7 +38,7 @@ public class BaseConfigBaker : MonoBehaviour {
             var slotStart = UnitColliderUtility.ToWorldPoint(slotLocal, origin, mirrored);
 
             Gizmos.color = Color.greenYellow;
-            Gizmos.DrawWireSphere(slotStart, 0.1f);
+            Gizmos.DrawWireSphere(slotStart, 0.5f);
         }
 
         Gizmos.color = Color.white;

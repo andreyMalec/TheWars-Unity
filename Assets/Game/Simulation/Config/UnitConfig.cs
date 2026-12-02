@@ -30,6 +30,7 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     [ShowIf("_ranged")] public float attackRangeRanged;
     [ShowIf("_ranged")] public bool canAttackWhileWalking;
     [ShowIf("_ranged")] public GameObject projectilePrefab;
+    public StatusOnHit[] statusOnHit;
 
     [Header("Baked")]
     [Baked] public Vector2[] collider;

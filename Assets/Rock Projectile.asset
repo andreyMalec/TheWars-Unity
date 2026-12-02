@@ -12,10 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b35db469f83d4d2ab886e9485eaa5c59, type: 3}
   m_Name: Rock Projectile
   m_EditorClassIdentifier: TheWars.Simulation::ProjectileConfig
-  speed: 6
+  speed: 60
   type: 2
-  gravity: 2
+  gravity: 20
   highArc: 0
   autoSwitchArcRoot: 1
-  radius: 0.1
-  prefab: {fileID: 9172579707124366618, guid: 250e17c406434644fbabdddd09c2955b, type: 3}
+  statusOnHit:
+  - status: {fileID: 11400000, guid: e5db4222ab65c334b9a02c2c6461b51e, type: 2}
+    durationTicks: 0
+  radius: 1
+  prefab: {fileID: 9172579707124366618, guid: 693b2246a954b8947ab7c067de270343, type: 3}

@@ -16,6 +16,7 @@ public sealed class ProjectileConfig : ScriptableObject, EntityConfig {
     [ShowIf("_ballistic")] public float gravity;
     [ShowIf("_ballistic")] public bool highArc;
     [ShowIf("_ballistic")] public bool autoSwitchArcRoot;
+    public StatusOnHit[] statusOnHit;
 
     [Header("Baked")]
     [Baked] public float radius;

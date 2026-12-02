@@ -12,6 +12,8 @@ public class UnitAnimator : MonoBehaviour {
     private static readonly int Ranged = Animator.StringToHash("Ranged");
     private static readonly int Debug_Restore = Animator.StringToHash("restore");
 
+    private static readonly int MovementSpeed = Animator.StringToHash("MovementSpeed");
+
     private Animator _animator;
     private AnimatorOverrideController _animatorController;
     private bool _animated;
@@ -43,6 +45,8 @@ public class UnitAnimator : MonoBehaviour {
         if (_animated) {
             _animator.SetBool(Walking, state.IsMoving);
             _animator.SetBool(Alive, state.IsAlive);
+            var speedMulti = state.Stats.Get(StatType.MoveSpeed) / state.Stats.GetBase(StatType.MoveSpeed);
+            _animator.SetFloat(MovementSpeed, speedMulti);
         }
     }
 

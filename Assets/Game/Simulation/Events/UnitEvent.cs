@@ -30,4 +30,28 @@ public interface UnitEvent : IEvent {
             EntityId = entityId;
         }
     }
+
+    public struct StatusApplied : UnitEvent {
+        public int EntityId { get; }
+        public StatusEffectType StatusType { get; }
+        public ConfigId StatusConfigId { get; }
+
+        public StatusApplied(int entityId, StatusEffectType statusType, ConfigId statusConfigId) {
+            EntityId = entityId;
+            StatusType = statusType;
+            StatusConfigId = statusConfigId;
+        }
+    }
+
+    public struct StatusRemoved : UnitEvent {
+        public int EntityId { get; }
+        public StatusEffectType StatusType { get; }
+        public ConfigId StatusConfigId { get; }
+
+        public StatusRemoved(int entityId, StatusEffectType statusType, ConfigId statusConfigId) {
+            EntityId = entityId;
+            StatusType = statusType;
+            StatusConfigId = statusConfigId;
+        }
+    }
 }

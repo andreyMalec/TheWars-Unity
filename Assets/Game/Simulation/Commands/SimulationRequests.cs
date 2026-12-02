@@ -33,3 +33,9 @@ public struct DamageRequest {
     public int TargetEntityId;
     public int Amount;
 }
+
+public struct StatusRequest {
+    public int SourceEntityId;
+    public int TargetEntityId;
+    public StatusEffectSpec Spec;
+}

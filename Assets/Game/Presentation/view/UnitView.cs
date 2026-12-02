@@ -7,6 +7,7 @@ public sealed class UnitView : MonoBehaviour {
     [Expandable] public UnitConfig unitConfig;
     public GameObject model;
     [SerializeField] private GameObject onHitPrefab;
+    [SerializeField] private float healthBarYOffset = -2.1f;
     private SpriteRenderer _renderer;
     private UnitState _state;
     private UnitAnimator _animator;
@@ -15,7 +16,8 @@ public sealed class UnitView : MonoBehaviour {
     private void Awake() {
         _renderer = GetComponentInChildren<SpriteRenderer>();
         _animator = GetComponent<UnitAnimator>();
-        _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, transform).GetComponent<HealthBar>();
+        _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, HealthBarRoot.Root)
+            .GetComponent<HealthBar>();
         model = _renderer.gameObject;
     }
 
@@ -32,11 +34,13 @@ public sealed class UnitView : MonoBehaviour {
         transform.localScale = new Vector3(scaleX, 1f, 1f);
 
         if (state.IsAlive)
-            transform.position = new Vector3(state.Position.x, state.Position.y, state.Position.x);
+            transform.position = new Vector3(state.Position.x, state.Position.y, state.Position.x / 100);
         else
             transform.position = new Vector3(state.Position.x, state.Position.y, 5f);
         _animator.Present(state);
         _healthBar.Present(state);
+        if (state.IsAlive)
+            _healthBar.SetWorldPosition(new Vector2(state.Position.x, state.Position.y + healthBarYOffset));
     }
 
     public void OnEvent(UnitEvent e) {
@@ -54,5 +58,10 @@ public sealed class UnitView : MonoBehaviour {
                 // hit.transform.SetParent(transform);
                 break;
         }
+    }
+
+    private void OnDestroy() {
+        if (_healthBar != null)
+            Destroy(_healthBar.gameObject);
     }
 }

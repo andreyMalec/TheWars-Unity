@@ -35,6 +35,7 @@ public sealed class UnitWeaponSystem : ISystem {
             }
 
             // 2. Если сейчас готова новая атака
+            if (unit.Statuses.BlocksAttack) continue;
             if (unit.Attack.ExecuteTick > 0) continue;
             if (unit.Attack.RecoveryTick > fr.Tick) continue;
             if (unit.TargetEntityId == 0) continue;
@@ -48,7 +49,7 @@ public sealed class UnitWeaponSystem : ISystem {
             var attackTicks = config.attackTicks.standingMelee;
             AttackType attackType = AttackType.StandingMelee;
             var meleeRange = config.attackRangeMelee * config.attackRangeMelee;
-            var toTarget = (targetPosition - unit.Position).sqrMagnitude;
+            var toTarget = (new Vector2(targetPosition.x, 0f) - new Vector2(unit.Position.x, 0f)).sqrMagnitude;
             if (config.attackType == UnitAttackType.Melee) {
                 if (toTarget > meleeRange)
                     continue;
@@ -128,6 +129,7 @@ public sealed class UnitWeaponSystem : ISystem {
                 TargetEntityId = unit.TargetEntityId,
                 Amount = config.damage
             });
+            StatusUtility.EnqueueOnHit(s, config.statusOnHit, unit.Id, unit.TargetEntityId);
             s.Events.Publish(new UnitEvent.DamageTaken(unit.TargetEntityId, targetPosition));
         }
     }

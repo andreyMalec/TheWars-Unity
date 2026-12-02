@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 2803348474428962328}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.069, y: 0.0105, z: 0}
+  m_LocalPosition: {x: 0.623, y: 0.0105, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -229,11 +229,11 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: 0.011431881, y: 0.17326531}
-      - {x: -0.042063404, y: 0.072189376}
-      - {x: -0.04010207, y: -0.1614364}
-      - {x: 0.062226944, y: -0.16006349}
-      - {x: 0.061398108, y: 0.069699444}
+    - - {x: 0.12020469, y: 1.6442884}
+      - {x: -0.40196553, y: 0.77497137}
+      - {x: -0.41639686, y: -1.6134487}
+      - {x: 0.61024827, y: -1.6068964}
+      - {x: 0.5990602, y: 0.804357}
   m_UseDelaunayMesh: 1
 --- !u!114 &9019248233585862377
 MonoBehaviour:
@@ -251,6 +251,7 @@ MonoBehaviour:
   unitConfig: {fileID: 11400000, guid: 99c142c33d6ab124f8a40ffe7867f5c3, type: 2}
   model: {fileID: 0}
   onHitPrefab: {fileID: 6476507596159279003, guid: 3d4679a5e4ee5e94c86c18e349a70905, type: 3}
+  healthBarYOffset: -2.3
 --- !u!114 &8685639325986157679
 MonoBehaviour:
   m_ObjectHideFlags: 0
