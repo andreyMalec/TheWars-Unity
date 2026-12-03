@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e0ab2196dc34122b9f9a3fe5e9bd161, type: 3}
+  m_Name: Tank Unit
+  m_EditorClassIdentifier: TheWars.Simulation::UnitConfig
+  epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
+  entityType: 2
+  attackType: 0
+  cost: 10
+  maxHealth: 200
+  spawnTicks: 120
+  speed: 5
+  damage: 10
+  attackRangeMelee: 1.5
+  attackRangeRanged: 4.7188716
+  canAttackWhileWalking: 0
+  projectilePrefab: {fileID: 0}
+  statusOnHit: []
+  abilities: 33
+  shieldHits: 10
+  evadeCharges: 1
+  invisibleDuration: 5
+  parryCooldown: 0.1
+  parryEffect: {fileID: 11400000, guid: 02560fbfcd29650468c056779b8d0378, type: 2}
+  flyingHeight: 1
+  targetingMode: 0
+  preferUnits: 0
+  clusterRadius: 3
+  clusterMinUnits: 2
+  collider:
+  - {x: 0.12020469, y: 1.6442884}
+  - {x: -0.40196553, y: 0.77497137}
+  - {x: -0.41639686, y: -1.6134487}
+  - {x: 0.61024827, y: -1.6068964}
+  - {x: 0.5990602, y: 0.804357}
+  colliderBox:
+  - {x: -0.41639686, y: -1.6134487}
+  - {x: 0.61024827, y: 1.6442884}
+  movementCenter: {x: 1, y: 1.6}
+  attackTicks:
+    standingMelee:
+    - type: 0
+      value: 36
+    - type: 1
+      value: 12
+    standingRanged: []
+    walkingRanged: []
+  projectilePosition: {x: 0, y: 0}
+  prefab: {fileID: 9172579707124366618, guid: 0bd59bc0f5ed049449c7cb608f68cb5a, type: 3}

@@ -4,4 +4,9 @@ using UnityEngine;
 public class PrefabCollection : ScriptableObject {
     public GameObject hpProgress;
     public GameObject baseHpProgress;
+
+    [Header("Status Effects")]
+    public GameObject stun;
+
+    public GameObject sleep;
 }

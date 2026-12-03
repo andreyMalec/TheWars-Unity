@@ -30,6 +30,7 @@ MonoBehaviour:
     items:
     - {fileID: 11400000, guid: 27644e0067929d74099bf5fe976a66a6, type: 2}
     - {fileID: 11400000, guid: 99c142c33d6ab124f8a40ffe7867f5c3, type: 2}
+    - {fileID: 11400000, guid: f4fe4f3b84bf0fc468e56f691f8351c3, type: 2}
   - type: BaseConfig
     items:
     - {fileID: 11400000, guid: 555dd547a556953419149ec58e2f5f10, type: 2}

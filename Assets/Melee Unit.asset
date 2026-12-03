@@ -25,6 +25,16 @@ MonoBehaviour:
   canAttackWhileWalking: 0
   projectilePrefab: {fileID: 0}
   statusOnHit: []
+  abilities: 0
+  shieldHits: 1
+  evadeCharges: 1
+  invisibleDuration: 5
+  parryCooldown: 5
+  flyingHeight: 1
+  targetingMode: 0
+  preferUnits: 0
+  clusterRadius: 3
+  clusterMinUnits: 2
   collider:
   - {x: 0.12020469, y: 1.6442884}
   - {x: -0.40196553, y: 0.77497137}

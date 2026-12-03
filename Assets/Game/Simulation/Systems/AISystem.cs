@@ -10,7 +10,7 @@ public sealed class AISystem : ISystem {
         // }
 
         if (fr.TryFindBaseByTeam(Team.Right, out var baseState2)) {
-            var melee = fr.FindConfig<UnitConfig>(baseState2.Epoch, EntityType.Type1);
+            var melee = fr.FindConfig<UnitConfig>(baseState2.Epoch, EntityType.Type2);
             if (baseState2.Resources >= melee.cost) {
                 s.EnqueueCommand(new SpawnUnitCommand(Team.Right, melee));
             }

@@ -12,10 +12,12 @@ public sealed class UnitView : MonoBehaviour {
     private UnitState _state;
     private UnitAnimator _animator;
     private HealthBar _healthBar;
+    private StatusController _statusController;
 
     private void Awake() {
         _renderer = GetComponentInChildren<SpriteRenderer>();
         _animator = GetComponent<UnitAnimator>();
+        _statusController = GetComponentInChildren<StatusController>();
         _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, HealthBarRoot.Root)
             .GetComponent<HealthBar>();
         model = _renderer.gameObject;
@@ -33,14 +35,16 @@ public sealed class UnitView : MonoBehaviour {
         var scaleX = state.Direction == UnitDirection.Left ? -1f : 1f;
         transform.localScale = new Vector3(scaleX, 1f, 1f);
 
+        var height = state.Abilities.IsFlying && unitConfig != null ? unitConfig.flyingHeight : 0f;
         if (state.IsAlive)
-            transform.position = new Vector3(state.Position.x, state.Position.y, state.Position.x / 100);
+            transform.position = new Vector3(state.Position.x, state.Position.y + height, state.Position.x / 100);
         else
-            transform.position = new Vector3(state.Position.x, state.Position.y, 5f);
+            transform.position = new Vector3(state.Position.x, state.Position.y + height, 5f);
         _animator.Present(state);
         _healthBar.Present(state);
         if (state.IsAlive)
-            _healthBar.SetWorldPosition(new Vector2(state.Position.x, state.Position.y + healthBarYOffset));
+            _healthBar.SetWorldPosition(new Vector2(state.Position.x, state.Position.y + height + healthBarYOffset));
+        _statusController.Present(state);
     }
 
     public void OnEvent(UnitEvent e) {
@@ -58,6 +62,7 @@ public sealed class UnitView : MonoBehaviour {
                 // hit.transform.SetParent(transform);
                 break;
         }
+        _statusController.OnEvent(e);
     }
 
     private void OnDestroy() {

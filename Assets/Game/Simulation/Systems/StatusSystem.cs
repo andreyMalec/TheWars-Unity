@@ -68,6 +68,7 @@ public sealed class StatusSystem : ISystem, IEventListener<UnitEvent> {
                         SourceEntityId = active.SourceEntityId,
                         TargetEntityId = unit.Id,
                         Amount = damage,
+                        Source = DamageSource.Instant,
                     });
                 }
 

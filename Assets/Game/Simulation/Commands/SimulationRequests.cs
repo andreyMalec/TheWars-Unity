@@ -28,10 +28,17 @@ public struct SpecialWeaponRequest {
     public Team Team;
 }
 
+public enum DamageSource {
+    Melee,
+    Projectile,
+    Instant,
+}
+
 public struct DamageRequest {
     public int SourceEntityId;
     public int TargetEntityId;
     public int Amount;
+    public DamageSource Source;
 }
 
 public struct StatusRequest {

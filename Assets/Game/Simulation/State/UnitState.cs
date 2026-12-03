@@ -21,6 +21,7 @@ public sealed class UnitState : Damageable {
     public AttackState Attack;
     public StatSheet Stats { get; } = new();
     public StatusEffectSet Statuses { get; }
+    public AbilityState Abilities { get; } = new();
 
     public UnitState() {
         Statuses = new StatusEffectSet(Stats);
@@ -36,4 +37,33 @@ public struct AttackState {
     public bool IsAttacking(Frame fr) {
         return ExecuteTick > 0 || RecoveryTick > fr.Tick;
     }
+}
+
+public sealed class AbilityState {
+    public UnitAbility Flags;
+    public int ShieldHits;
+    public int EvadeCharges;
+    public int InvisibleUntilTick;
+    public int ParryReadyTick;
+
+    public void Init(UnitConfig config, int tick) {
+        Flags = config.abilities;
+
+        ShieldHits = Has(UnitAbility.Shielded) ? config.shieldHits : 0;
+        EvadeCharges = Has(UnitAbility.Evasive) ? config.evadeCharges : 0;
+        InvisibleUntilTick = Has(UnitAbility.Invisible)
+            ? tick + Mathf.RoundToInt(config.invisibleDuration * Simulation.TickRate)
+            : 0;
+        ParryReadyTick = Has(UnitAbility.Parry) ? tick : 0;
+    }
+
+    public bool Has(UnitAbility ability) {
+        return (Flags & ability) != 0;
+    }
+
+    public bool IsInvisible(int tick) {
+        return Has(UnitAbility.Invisible) && InvisibleUntilTick > tick;
+    }
+
+    public bool IsFlying => Has(UnitAbility.Flying);
 }

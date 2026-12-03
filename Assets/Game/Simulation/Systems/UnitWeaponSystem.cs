@@ -36,6 +36,7 @@ public sealed class UnitWeaponSystem : ISystem {
 
             // 2. Если сейчас готова новая атака
             if (unit.Statuses.BlocksAttack) continue;
+            if (unit.Abilities.IsInvisible(fr.Tick)) continue;
             if (unit.Attack.ExecuteTick > 0) continue;
             if (unit.Attack.RecoveryTick > fr.Tick) continue;
             if (unit.TargetEntityId == 0) continue;
@@ -53,7 +54,8 @@ public sealed class UnitWeaponSystem : ISystem {
 
             var mirrored = UnitColliderUtility.IsMirrored(unit.Direction);
             var facingSign = mirrored ? -1f : 1f;
-            UnitColliderUtility.GetWorldColliderBox(config.colliderBox, unit.Position, mirrored, out var selfMin, out var selfMax);
+            UnitColliderUtility.GetWorldColliderBox(config.colliderBox, unit.Position, mirrored, out var selfMin,
+                out var selfMax);
 
             var attackTicks = config.attackTicks.standingMelee;
             AttackType attackType = AttackType.StandingMelee;
@@ -70,7 +72,8 @@ public sealed class UnitWeaponSystem : ISystem {
                     continue;
             } else {
                 // Ranged range box: anchored at the projectile spawn point (matches the ranged gizmo line).
-                var projectileStart = UnitColliderUtility.ToWorldPoint(config.projectilePosition, unit.Position, mirrored);
+                var projectileStart =
+                    UnitColliderUtility.ToWorldPoint(config.projectilePosition, unit.Position, mirrored);
                 var rangedFar = projectileStart.x + config.attackRangeRanged * facingSign;
                 var rangedMin = new Vector2(Mathf.Min(projectileStart.x, rangedFar), selfMin.y);
                 var rangedMax = new Vector2(Mathf.Max(projectileStart.x, rangedFar), selfMax.y);
@@ -106,7 +109,7 @@ public sealed class UnitWeaponSystem : ISystem {
         fr.TryGetEntityPosition(unit.TargetEntityId, out var targetPosition);
         if (targetPosition == Vector2.zero)
             targetPosition = unit.LastTargetPosition;
-        if (config.attackType == UnitAttackType.Ranged) {
+        if (unit.Attack.AttackType == AttackType.WalkingRanged || unit.Attack.AttackType == AttackType.StandingRanged) {
             var projectilePosition = UnitColliderUtility.ToWorldPoint(
                 config.projectilePosition,
                 unit.Position,
@@ -141,6 +144,7 @@ public sealed class UnitWeaponSystem : ISystem {
                 Velocity = velocity,
                 Speed = projConfig.speed,
                 Type = projConfig.type,
+                HitsRemaining = 1 + Mathf.Max(0, projConfig.pierceCount),
             };
 
             fr.AddProjectile(state);

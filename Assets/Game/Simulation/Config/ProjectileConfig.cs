@@ -18,6 +18,13 @@ public sealed class ProjectileConfig : ScriptableObject, EntityConfig {
     [ShowIf("_ballistic")] public bool autoSwitchArcRoot;
     public StatusOnHit[] statusOnHit;
 
+    [Header("Piercing")]
+    [Tooltip("0 - снаряд пробивает только цель, 1+ - количество дополнительных целей")] public int pierceCount;
+
+    [Header("Boomerang")]
+    [Tooltip("0 - отключено; иначе дистанция, после которой снаряд возвращается к источнику")]
+    public float boomerangDistance;
+
     [Header("Baked")]
     [Baked] public float radius;
 
@@ -31,6 +38,8 @@ public sealed class ProjectileConfig : ScriptableObject, EntityConfig {
         radius = Mathf.Max(0, radius);
 
         _ballistic = type == ProjectileType.Ballistic;
+        pierceCount = Mathf.Max(0, pierceCount);
+        boomerangDistance = Mathf.Max(0f, boomerangDistance);
 
         Debug.Log($"ProjectileConfig {name}[{id}] OnValidate");
     }

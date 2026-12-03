@@ -84,10 +84,16 @@ public sealed class MovementSystem : ISystem {
         var movementDirection = desiredPosition - context.startPosition;
         var hasMovement = movementDirection.sqrMagnitude > 0.00001f;
         var radius = context.radii;
+        var selfInvisible = frame.Units[unitId].Abilities.IsInvisible(frame.Tick);
 
         for (var i = 0; i < sortedIds.Count; i++) {
             var otherId = sortedIds[i];
             if (otherId == unitId) {
+                continue;
+            }
+
+            // Невидимость позволяет проходить сквозь юнитов в обе стороны
+            if (selfInvisible || frame.Units[otherId].Abilities.IsInvisible(frame.Tick)) {
                 continue;
             }
 

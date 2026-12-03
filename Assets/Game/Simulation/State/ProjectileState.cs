@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class ProjectileState {
@@ -13,4 +14,12 @@ public sealed class ProjectileState {
     public float Speed;
     public float Lifetime = 10f;
     public ProjectileType Type = ProjectileType.Linear;
+
+    // Piercing
+    public int HitsRemaining;
+    public readonly HashSet<int> HitTargets = new();
+
+    // Boomerang
+    public float Travelled;
+    public bool Returning;
 }

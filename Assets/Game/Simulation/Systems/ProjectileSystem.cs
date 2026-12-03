@@ -30,6 +30,11 @@ public sealed class ProjectileSystem : ISystem {
     }
 
     private void MoveLinear(Frame fr, ProjectileState projectile, float dt) {
+        if (projectile.Returning) {
+            MoveReturning(fr, projectile, dt);
+            return;
+        }
+
         var hasTarget = fr.IsAlive(projectile.TargetEntityId);
 
         if (!hasTarget) {
@@ -38,7 +43,35 @@ public sealed class ProjectileSystem : ISystem {
             }
         }
 
-        projectile.Position += projectile.Direction * (projectile.Speed * dt);
+        var step = projectile.Speed * dt;
+        projectile.Position += projectile.Direction * step;
+        projectile.Travelled += step;
+
+        var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
+        if (config.boomerangDistance > 0f && projectile.Travelled >= config.boomerangDistance) {
+            projectile.Returning = true;
+            projectile.TargetEntityId = projectile.SourceEntityId;
+        }
+    }
+
+    private void MoveReturning(Frame fr, ProjectileState projectile, float dt) {
+        if (!fr.TryGetEntityPosition(projectile.SourceEntityId, out var sourcePosition)) {
+            projectile.Lifetime = 0f;
+            return;
+        }
+
+        var toSource = sourcePosition - projectile.Position;
+        var distance = toSource.magnitude;
+        var step = projectile.Speed * dt;
+
+        if (distance <= step + Epsilon) {
+            projectile.Position = sourcePosition;
+            projectile.Lifetime = 0f;
+            return;
+        }
+
+        projectile.Direction = toSource / distance;
+        projectile.Position += projectile.Direction * step;
     }
 
     private void MoveBallistic(Frame fr, ProjectileState projectile, float dt) {

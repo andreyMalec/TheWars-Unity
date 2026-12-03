@@ -10,7 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6cfbea1930aa441c8860f1464ad99435, type: 3}
-  m_Name: Prefab Collection
+  m_Name: _ Prefab Collection
   m_EditorClassIdentifier: TheWars.Presentation::PrefabCollection
   hpProgress: {fileID: 2988350822105849137, guid: e8d092611c407b747994fd136cce1a35, type: 3}
   baseHpProgress: {fileID: 2988350822105849137, guid: d2b58105fd5f6a44b87aa89e757d2aa9, type: 3}
+  stun: {fileID: 8387583310591107818, guid: 8e3fa485e7b9e14449619bb22de939a0, type: 3}
+  sleep: {fileID: 3922748624840465751, guid: 19ef4ca90ef98674e8070dc9b997e473, type: 3}

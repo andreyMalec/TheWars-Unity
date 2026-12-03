@@ -40,6 +40,7 @@ public sealed class Simulation {
         _systems.Add(new UnitWeaponSystem());
         _systems.Add(new TurretWeaponSystem());
         _systems.Add(new ProjectileSystem());
+        _systems.Add(new AbilitySystem());
         _systems.Add(new DamageSystem());
         _systems.Add(new StatusSystem());
         _systems.Add(new DeathSystem());

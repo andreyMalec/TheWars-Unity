@@ -144,6 +144,7 @@ public sealed class TurretWeaponSystem : ISystem {
             Velocity = velocity,
             Speed = projConfig.speed,
             Type = projConfig.type,
+            HitsRemaining = 1 + Mathf.Max(0, projConfig.pierceCount),
         };
 
         fr.AddProjectile(state);

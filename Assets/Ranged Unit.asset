@@ -19,12 +19,22 @@ MonoBehaviour:
   maxHealth: 50
   spawnTicks: 100
   speed: 3
-  damage: 20
+  damage: 10
   attackRangeMelee: 1.5
   attackRangeRanged: 20
   canAttackWhileWalking: 1
   projectilePrefab: {fileID: 9172579707124366618, guid: 9466c251b2ed287418a1421cf3ae8df2, type: 3}
   statusOnHit: []
+  abilities: 0
+  shieldHits: 1
+  evadeCharges: 1
+  invisibleDuration: 5
+  parryCooldown: 5
+  flyingHeight: 1
+  targetingMode: 0
+  preferUnits: 0
+  clusterRadius: 3
+  clusterMinUnits: 2
   collider:
   - {x: 0.12020469, y: 1.6442884}
   - {x: -0.40196553, y: 0.77497137}
