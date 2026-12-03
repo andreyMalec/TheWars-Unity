@@ -24,6 +24,13 @@ public static class UnitColliderUtility {
         return new Vector2(origin.x + x, origin.y + localPoint.y);
     }
 
+    public static void GetWorldColliderBox(Vector2[] colliderBox, Vector2 origin, bool mirrored, out Vector2 min, out Vector2 max) {
+        var p0 = ToWorldPoint(colliderBox[0], origin, mirrored);
+        var p1 = ToWorldPoint(colliderBox[1], origin, mirrored);
+        min = new Vector2(Mathf.Min(p0.x, p1.x), Mathf.Min(p0.y, p1.y));
+        max = new Vector2(Mathf.Max(p0.x, p1.x), Mathf.Max(p0.y, p1.y));
+    }
+
     public static float GetRadius(UnitConfig config) {
         var collider = config.collider;
         if (collider.Length == 0) {

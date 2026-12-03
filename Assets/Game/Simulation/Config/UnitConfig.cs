@@ -53,9 +53,6 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     private void OnValidate() {
         _ranged = attackType == UnitAttackType.Ranged;
         id = ConfigId.ForObject(this);
-        var radii = UnitColliderUtility.GetRadius(this);
-        attackRangeMelee = Mathf.Max(radii, attackRangeMelee);
-        attackRangeRanged = Mathf.Max(radii, attackRangeRanged);
 
         Debug.Log($"UnitConfig {name}[{id}] OnValidate; projectileId={projectileId}");
     }

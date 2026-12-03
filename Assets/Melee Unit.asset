@@ -20,8 +20,8 @@ MonoBehaviour:
   spawnTicks: 120
   speed: 5
   damage: 10
-  attackRangeMelee: 2.05
-  attackRangeRanged: 1.7188715
+  attackRangeMelee: 1.5
+  attackRangeRanged: 4.7188716
   canAttackWhileWalking: 0
   projectilePrefab: {fileID: 0}
   statusOnHit: []

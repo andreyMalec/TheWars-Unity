@@ -77,7 +77,7 @@ public sealed class MovementSystem : ISystem {
         List<int> sortedIds,
         Dictionary<int, MovementContext> map
     ) {
-        if (IsBlockedByEnemyBaseBounds(frame, unitTeam, context.startPosition, desiredPosition)) {
+        if (IsBlockedByEnemyBaseBounds(frame, unitTeam, context.startPosition, desiredPosition, context.radii)) {
             return false;
         }
 
@@ -114,8 +114,16 @@ public sealed class MovementSystem : ISystem {
         Frame frame,
         Team unitTeam,
         Vector2 currentPosition,
-        Vector2 desiredPosition
+        Vector2 desiredPosition,
+        float halfWidth
     ) {
+        // Test the unit's leading edge (facing the enemy base), not its center,
+        // so the body stops at the base bounds instead of walking through them.
+        var leadingSign = unitTeam == Team.Left ? 1f : -1f;
+        var edgeOffset = new Vector2(leadingSign * halfWidth, 0f);
+        var currentEdge = currentPosition + edgeOffset;
+        var desiredEdge = desiredPosition + edgeOffset;
+
         foreach (var pair in frame.Bases) {
             var baseState = pair.Value;
             if (baseState.Team == unitTeam) {
@@ -123,11 +131,7 @@ public sealed class MovementSystem : ISystem {
             }
 
             var baseConfig = frame.FindConfig<BaseConfig>(baseState.ConfigId);
-            if (BaseBoundsUtility.ContainsPoint(baseState, baseConfig, currentPosition)) {
-                continue;
-            }
-
-            if (BaseBoundsUtility.SegmentIntersects(baseState, baseConfig, currentPosition, desiredPosition)) {
+            if (BaseBoundsUtility.SegmentIntersects(baseState, baseConfig, currentEdge, desiredEdge)) {
                 return true;
             }
         }

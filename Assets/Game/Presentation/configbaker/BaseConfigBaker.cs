@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEngine;
 
 public class BaseConfigBaker : MonoBehaviour {
-    [SerializeField] private BaseConfig baseConfig;
+    [Expandable] [SerializeField] private BaseConfig baseConfig;
 
     private void OnValidate() {
         if (baseConfig == null) return;

@@ -46,19 +46,40 @@ public sealed class UnitWeaponSystem : ISystem {
 
             unit.LastTargetPosition = targetPosition;
 
+            if (!fr.GetEntityWorldBounds(unit.TargetEntityId, out var targetMin, out var targetMax)) {
+                unit.TargetEntityId = 0;
+                continue;
+            }
+
+            var mirrored = UnitColliderUtility.IsMirrored(unit.Direction);
+            var facingSign = mirrored ? -1f : 1f;
+            UnitColliderUtility.GetWorldColliderBox(config.colliderBox, unit.Position, mirrored, out var selfMin, out var selfMax);
+
             var attackTicks = config.attackTicks.standingMelee;
             AttackType attackType = AttackType.StandingMelee;
-            var meleeRange = config.attackRangeMelee * config.attackRangeMelee;
-            var toTarget = (new Vector2(targetPosition.x, 0f) - new Vector2(unit.Position.x, 0f)).sqrMagnitude;
+
+            // Melee range box: anchored at the unit origin, extending attackRangeMelee along the facing
+            // direction (matches UnitConfigBaker's melee gizmo line), using the unit's own collider height.
+            var meleeFar = unit.Position.x + config.attackRangeMelee * facingSign;
+            var meleeMin = new Vector2(Mathf.Min(unit.Position.x, meleeFar), selfMin.y);
+            var meleeMax = new Vector2(Mathf.Max(unit.Position.x, meleeFar), selfMax.y);
+            var meleeIntersects = AabbUtility.Intersects(meleeMin, meleeMax, targetMin, targetMax);
+
             if (config.attackType == UnitAttackType.Melee) {
-                if (toTarget > meleeRange)
+                if (!meleeIntersects)
                     continue;
             } else {
-                var rangedRange = config.attackRangeRanged * config.attackRangeRanged;
-                if (toTarget > rangedRange)
+                // Ranged range box: anchored at the projectile spawn point (matches the ranged gizmo line).
+                var projectileStart = UnitColliderUtility.ToWorldPoint(config.projectilePosition, unit.Position, mirrored);
+                var rangedFar = projectileStart.x + config.attackRangeRanged * facingSign;
+                var rangedMin = new Vector2(Mathf.Min(projectileStart.x, rangedFar), selfMin.y);
+                var rangedMax = new Vector2(Mathf.Max(projectileStart.x, rangedFar), selfMax.y);
+                var rangedIntersects = AabbUtility.Intersects(rangedMin, rangedMax, targetMin, targetMax);
+
+                if (!rangedIntersects)
                     continue;
 
-                if (toTarget <= rangedRange && toTarget > meleeRange) {
+                if (!meleeIntersects) {
                     if (unit.IsMoving) {
                         attackType = AttackType.WalkingRanged;
                         attackTicks = config.attackTicks.walkingRanged;

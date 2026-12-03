@@ -146,6 +146,29 @@ public sealed class Frame {
         return false;
     }
 
+    public bool GetEntityWorldBounds(int entityId, out Vector2 min, out Vector2 max) {
+        if (Units.TryGetValue(entityId, out var unit)) {
+            var config = FindConfig<UnitConfig>(unit.ConfigId);
+            UnitColliderUtility.GetWorldColliderBox(
+                config.colliderBox,
+                unit.Position,
+                UnitColliderUtility.IsMirrored(unit.Direction),
+                out min,
+                out max);
+            return true;
+        }
+
+        if (Bases.TryGetValue(entityId, out var baseState)) {
+            var config = FindConfig<BaseConfig>(baseState.ConfigId);
+            BaseBoundsUtility.GetWorldBounds(baseState, config, out min, out max);
+            return true;
+        }
+
+        min = Vector2.zero;
+        max = Vector2.zero;
+        return false;
+    }
+
     public bool TryGetUnit(int entityId, out UnitState unit, out UnitConfig config) {
         if (Units.TryGetValue(entityId, out unit)) {
             config = FindConfig<UnitConfig>(unit.ConfigId);

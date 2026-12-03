@@ -57,24 +57,26 @@ public class UnitConfigBaker : MonoBehaviour {
         if (unitConfig.collider.Length == 0) return;
         var mirrored = transform.localScale.x < 0f;
         var origin = (Vector2)transform.position;
-        var rangeDirection = mirrored ? -1f : 1f;
+        var facingSign = mirrored ? -1f : 1f;
+
+        UnitColliderUtility.GetWorldColliderBox(unitConfig.colliderBox, origin, mirrored, out var boxMin, out var boxMax);
+
+        // Melee attack box: anchored at the origin, extending attackRangeMelee in the facing direction,
+        // with the collider's vertical extent. Mirrors UnitWeaponSystem.
+        var meleeFar = origin.x + unitConfig.attackRangeMelee * facingSign;
+        DrawBox(new Vector2(Mathf.Min(origin.x, meleeFar), boxMin.y),
+            new Vector2(Mathf.Max(origin.x, meleeFar), boxMax.y), Color.lightSkyBlue);
 
         if (unitConfig.attackType == UnitAttackType.Ranged) {
-            var projectileLocal = unitConfig.projectilePosition;
-            var projectileStart = UnitColliderUtility.ToWorldPoint(projectileLocal, origin, mirrored);
-            Gizmos.color = Color.deepSkyBlue;
-            Gizmos.DrawLine(
-                new Vector3(projectileStart.x, projectileStart.y, 0f),
-                new Vector3(projectileStart.x + unitConfig.attackRangeRanged * rangeDirection, projectileStart.y, 0f));
+            var projectileStart = UnitColliderUtility.ToWorldPoint(unitConfig.projectilePosition, origin, mirrored);
+            var rangedFar = projectileStart.x + unitConfig.attackRangeRanged * facingSign;
+            DrawBox(new Vector2(Mathf.Min(projectileStart.x, rangedFar), boxMin.y),
+                new Vector2(Mathf.Max(projectileStart.x, rangedFar), boxMax.y), Color.deepSkyBlue);
         }
 
         Gizmos.color = Color.darkGoldenRod;
         Gizmos.DrawWireSphere(new Vector3(origin.x, origin.y - unitConfig.movementCenter.y, 0f),
             unitConfig.movementCenter.x);
-
-        Gizmos.color = Color.lightSkyBlue;
-        Gizmos.DrawLine(transform.position,
-            new Vector3(origin.x + unitConfig.attackRangeMelee * rangeDirection, origin.y, transform.position.z));
 
         Gizmos.color = Color.red;
         for (int i = 0; i < unitConfig.collider.Length - 1; i++) {
@@ -90,25 +92,18 @@ public class UnitConfigBaker : MonoBehaviour {
             new Vector3(lastPoint.x, lastPoint.y, 0f),
             new Vector3(firstPoint.x, firstPoint.y, 0f));
 
+        DrawBox(boxMin, boxMax, new Color(1f, 0.0f, 0.0f, .25f));
+    }
 
-        Gizmos.color = new Color(1f, 0.0f, 0.0f, .25f);
-        var boxMin = UnitColliderUtility.ToWorldPoint(unitConfig.colliderBox[0], origin, mirrored);
-        var boxMax = UnitColliderUtility.ToWorldPoint(unitConfig.colliderBox[1], origin, mirrored);
-        var minX = Mathf.Min(boxMin.x, boxMax.x);
-        var maxX = Mathf.Max(boxMin.x, boxMax.x);
-        var minY = Mathf.Min(boxMin.y, boxMax.y);
-        var maxY = Mathf.Max(boxMin.y, boxMax.y);
-        Gizmos.DrawLine(
-            new Vector3(minX, minY, 0f),
-            new Vector3(minX, maxY, 0f));
-        Gizmos.DrawLine(
-            new Vector3(maxX, minY, 0f),
-            new Vector3(maxX, maxY, 0f));
-        Gizmos.DrawLine(
-            new Vector3(minX, minY, 0f),
-            new Vector3(maxX, minY, 0f));
-        Gizmos.DrawLine(
-            new Vector3(maxX, maxY, 0f),
-            new Vector3(minX, maxY, 0f));
+    private static void DrawBox(Vector2 min, Vector2 max, Color color) {
+        Gizmos.color = color;
+        var a = new Vector3(min.x, min.y, 0f);
+        var b = new Vector3(min.x, max.y, 0f);
+        var c = new Vector3(max.x, max.y, 0f);
+        var d = new Vector3(max.x, min.y, 0f);
+        Gizmos.DrawLine(a, b);
+        Gizmos.DrawLine(b, c);
+        Gizmos.DrawLine(c, d);
+        Gizmos.DrawLine(d, a);
     }
 }
