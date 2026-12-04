@@ -22,6 +22,7 @@ public sealed class ProjectileView : MonoBehaviour {
     private readonly List<Vector3> _historyPoints = new();
     private readonly List<Vector3> _futurePoints = new();
     private bool _hasState;
+    private ProjectileState _state;
 
     public void Bind(int entityId, ProjectileConfig config) {
         EntityId = entityId;
@@ -36,7 +37,7 @@ public sealed class ProjectileView : MonoBehaviour {
     public void OnEvent(ProjectileEvent e, [CanBeNull] GameObject target) {
         switch (e) {
             case ProjectileEvent.Hit.Unit hit:
-                if (target != null && stuckInTarget) {
+                if (target != null && stuckInTarget && _state.HitsRemaining <= 0) {
                     var dir = (target.transform.position - transform.position).normalized;
                     var radiusOffset = projectileConfig.radius * dir;
                     var hitPoint = new Vector3(hit.HitPoint.x - radiusOffset.x, hit.HitPoint.y - radiusOffset.y,
@@ -60,7 +61,6 @@ public sealed class ProjectileView : MonoBehaviour {
     }
 
     public void Present(ProjectileState state) {
-
         var current = new Vector3(state.Position.x, state.Position.y, 0f);
         transform.position = current;
         if (rotateTowardsTarget) {
@@ -79,6 +79,7 @@ public sealed class ProjectileView : MonoBehaviour {
         }
 
         _hasState = true;
+        _state = state;
         RebuildFutureTrajectory(state);
     }
 

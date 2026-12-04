@@ -14,5 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWars.Presentation::PrefabCollection
   hpProgress: {fileID: 2988350822105849137, guid: e8d092611c407b747994fd136cce1a35, type: 3}
   baseHpProgress: {fileID: 2988350822105849137, guid: d2b58105fd5f6a44b87aa89e757d2aa9, type: 3}
-  stun: {fileID: 8387583310591107818, guid: 8e3fa485e7b9e14449619bb22de939a0, type: 3}
-  sleep: {fileID: 3922748624840465751, guid: 19ef4ca90ef98674e8070dc9b997e473, type: 3}
+  statusEffects:
+  - key: 2
+    value: {fileID: 8387583310591107818, guid: 8e3fa485e7b9e14449619bb22de939a0, type: 3}
+  - key: 3
+    value: {fileID: 3922748624840465751, guid: 19ef4ca90ef98674e8070dc9b997e473, type: 3}
+  hitNegates:
+  - key: 1
+    value: {fileID: 8391875476611556593, guid: a6fe982ebcc298d41b3c63e08b1ccb31, type: 3}
+  - key: 3
+    value: {fileID: 8391875476611556593, guid: aa347c7b759bd0b4797d44c254fc3059, type: 3}

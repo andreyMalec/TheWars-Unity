@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Game/Prefab Collection")]
@@ -6,7 +7,8 @@ public class PrefabCollection : ScriptableObject {
     public GameObject baseHpProgress;
 
     [Header("Status Effects")]
-    public GameObject stun;
+    [SerializeField] public Dictionary<StatusEffectType, GameObject> statusEffects = new();
 
-    public GameObject sleep;
+    [Header("Hit Negate")]
+    [SerializeField] public Dictionary<HitNegateReason, GameObject> hitNegates = new();
 }

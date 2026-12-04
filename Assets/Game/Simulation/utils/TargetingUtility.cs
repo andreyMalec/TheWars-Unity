@@ -5,7 +5,11 @@ public sealed class TargetingOptions {
     public bool PreferUnits;
     public float ClusterRadius = 3f;
     public int ClusterMinUnits = 2;
+
     public bool CanTargetFlying = true;
+
+    // Радиус, в котором цель может нас затанковать (агрессия танка работает только в зоне атаки)
+    public float AttackRange;
 }
 
 public static class TargetingUtility {
@@ -16,6 +20,20 @@ public static class TargetingUtility {
             ClusterRadius = config.clusterRadius,
             ClusterMinUnits = config.clusterMinUnits,
             CanTargetFlying = config.attackType == UnitAttackType.Ranged,
+            AttackRange = config.attackType == UnitAttackType.Ranged
+                ? config.attackRangeRanged
+                : config.attackRangeMelee,
+        };
+    }
+
+    public static TargetingOptions OptionsFor(TurretConfig config) {
+        return new TargetingOptions {
+            Mode = config.targetingMode,
+            PreferUnits = config.preferUnits,
+            ClusterRadius = config.clusterRadius,
+            ClusterMinUnits = config.clusterMinUnits,
+            CanTargetFlying = true,
+            AttackRange = config.attackRange,
         };
     }
 
@@ -76,6 +94,7 @@ public static class TargetingUtility {
             if (unit.Team == team || !unit.IsAlive) {
                 continue;
             }
+
             if (unit.Abilities.IsInvisible(frame.Tick)) {
                 continue;
             }
@@ -115,6 +134,7 @@ public static class TargetingUtility {
             if (unit.Team == team || !unit.IsAlive) {
                 continue;
             }
+
             if (unit.Abilities.IsInvisible(frame.Tick)) {
                 continue;
             }
@@ -139,7 +159,8 @@ public static class TargetingUtility {
         Frame frame, Team team, Vector2 origin, TargetingOptions options, out UnitState best
     ) {
         best = null;
-        var bestDistanceSqr = float.MaxValue;
+        var bestDistanceSqr = options.AttackRange * options.AttackRange;
+        if (bestDistanceSqr <= 0f) return false;
 
         foreach (var pair in frame.Units) {
             var unit = pair.Value;

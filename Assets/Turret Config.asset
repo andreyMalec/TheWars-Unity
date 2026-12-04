@@ -16,8 +16,12 @@ MonoBehaviour:
   entityType: 0
   cost: 5
   attackRange: 50
-  damage: 20
+  damage: 10
   rotateToTarget: 1
+  targetingMode: 3
+  preferUnits: 1
+  clusterRadius: 15
+  clusterMinUnits: 2
   attackTicks:
   - type: 0
     value: 30

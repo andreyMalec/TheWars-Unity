@@ -152,10 +152,11 @@ public sealed class UnitWeaponSystem : ISystem {
             s.DamageRequests.Enqueue(new DamageRequest {
                 SourceEntityId = unit.Id,
                 TargetEntityId = unit.TargetEntityId,
-                Amount = config.damage
+                Amount = config.damage,
+                Source = DamageSource.Melee,
+                HitPoint = targetPosition,
+                OnHit = config.statusOnHit,
             });
-            StatusUtility.EnqueueOnHit(s, config.statusOnHit, unit.Id, unit.TargetEntityId);
-            s.Events.Publish(new UnitEvent.DamageTaken(unit.TargetEntityId, targetPosition));
         }
     }
 }

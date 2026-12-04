@@ -7,25 +7,29 @@ public sealed class StatusEffectConfig : ScriptableObject, EntityConfig {
     public StatusEffectType type;
     public int durationTicks = 60;
     public StackingRule stacking;
-    public int maxStacks = 1;
+    [ShowIf("_stack")] public int maxStacks = 1;
 
     [Header("Damage over time")]
     [ShowIf("_damageOverTime")] public int periodTicks = 30;
+
     [ShowIf("_damageOverTime")] public int damagePerPeriod = 1;
 
     [Header("Stat modifier")]
     [ShowIf("_statModifier")] public StatType stat;
+
     [ShowIf("_statModifier")] public StatModifierMode modifierMode;
     [ShowIf("_statModifier")] public float modifierValue;
 
     [Header("Control")]
     [ShowIf("_control")] public StatusFlags flags;
+
     [ShowIf("_sleep")] public bool wakesOnDamage = true;
 
     private bool _damageOverTime;
     private bool _statModifier;
     private bool _control;
     private bool _sleep;
+    private bool _stack;
 
     private void OnValidate() {
         id = ConfigId.ForObject(this);
@@ -38,9 +42,12 @@ public sealed class StatusEffectConfig : ScriptableObject, EntityConfig {
         _statModifier = type == StatusEffectType.Slow;
         _control = type == StatusEffectType.Stun || type == StatusEffectType.Sleep;
         _sleep = type == StatusEffectType.Sleep;
+        _stack = stacking == StackingRule.Stack;
 
         if (_control && flags == StatusFlags.None) {
             flags = StatusFlags.BlockMovement | StatusFlags.BlockAttack;
+        } else {
+            flags = StatusFlags.None;
         }
     }
 
@@ -65,6 +72,7 @@ public sealed class StatusEffectConfig : ScriptableObject, EntityConfig {
 [System.Serializable]
 public struct StatusOnHit {
     public StatusEffectConfig status;
+
     [Tooltip("0 - использовать длительность из конфига статуса")]
     public int durationTicks;
 }

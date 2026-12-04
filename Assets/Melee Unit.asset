@@ -17,7 +17,7 @@ MonoBehaviour:
   attackType: 0
   cost: 10
   maxHealth: 100
-  spawnTicks: 120
+  spawnTicks: 60
   speed: 5
   damage: 10
   attackRangeMelee: 1.5
@@ -30,6 +30,7 @@ MonoBehaviour:
   evadeCharges: 1
   invisibleDuration: 5
   parryCooldown: 5
+  parryEffect: {fileID: 0}
   flyingHeight: 1
   targetingMode: 0
   preferUnits: 0

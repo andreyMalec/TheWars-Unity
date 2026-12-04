@@ -1,4 +1,6 @@
 
+using UnityEngine;
+
 public struct SpawnUnitRequest {
     public Team Team;
     public ConfigId UnitConfigId;
@@ -39,6 +41,11 @@ public struct DamageRequest {
     public int TargetEntityId;
     public int Amount;
     public DamageSource Source;
+    // Точка попадания (для VFX); 0 для мгновенного урона
+    public Vector2 HitPoint;
+    // 0 для ближнего боя и мгновенного урона
+    public int ProjectileId;
+    public StatusOnHit[] OnHit;
 }
 
 public struct StatusRequest {

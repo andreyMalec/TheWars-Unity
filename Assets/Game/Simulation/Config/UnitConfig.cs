@@ -61,7 +61,7 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
 
     [Header("Targeting")]
     public TargetingMode targetingMode = TargetingMode.Nearest;
-    [Tooltip("Предпочитать юнитов базе")] public bool preferUnits;
+    [Tooltip("Предпочитать юнитов базе")] public bool preferUnits = true;
     [ShowIf("_cluster")] public float clusterRadius = 3f;
     [ShowIf("_cluster")] public int clusterMinUnits = 2;
 

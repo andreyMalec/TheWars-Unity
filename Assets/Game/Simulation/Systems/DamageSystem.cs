@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public sealed class DamageSystem : ISystem {
@@ -20,7 +21,6 @@ public sealed class DamageSystem : ISystem {
             var unit = pair.Value;
             if (unit.Team == projectile.Team) continue;
             if (!unit.IsAlive) continue;
-            if (unit.Id != projectile.TargetEntityId) continue;
             if (unit.Abilities.IsInvisible(fr.Tick)) continue;
             if (projectile.HitTargets.Contains(unit.Id)) continue;
             if (!isBoomerang && projectile.HitsRemaining <= 0) continue;
@@ -34,21 +34,21 @@ public sealed class DamageSystem : ISystem {
             projectile.HitTargets.Add(unit.Id);
             if (!isBoomerang) projectile.HitsRemaining--;
 
-            s.DamageRequests.Enqueue(new DamageRequest {
-                SourceEntityId = projectile.SourceEntityId,
-                TargetEntityId = unit.Id,
-                Amount = projectile.Damage,
-                Source = DamageSource.Projectile,
-            });
-            StatusUtility.EnqueueOnHit(s, config.statusOnHit, projectile.SourceEntityId, unit.Id);
-
             UnitColliderUtility.RayPolygonIntersection(
                 projectile.Position,
                 toTarget,
                 UnitColliderUtility.IsMirrored(unit.Direction),
                 unit.Position, unitConfig.collider, out var hitPoint);
-            s.Events.Publish(new UnitEvent.DamageTaken(unit.Id, hitPoint));
-            s.Events.Publish(new ProjectileEvent.Hit.Unit(projectile.Id, hitPoint, unit));
+
+            s.DamageRequests.Enqueue(new DamageRequest {
+                SourceEntityId = projectile.SourceEntityId,
+                TargetEntityId = unit.Id,
+                Amount = projectile.Damage,
+                Source = DamageSource.Projectile,
+                HitPoint = hitPoint,
+                ProjectileId = projectile.Id,
+                OnHit = config.statusOnHit,
+            });
 
             if (!isBoomerang && projectile.HitsRemaining <= 0) {
                 s.ProjectileRemovalRequests.Enqueue(projectile.Id);
@@ -80,44 +80,61 @@ public sealed class DamageSystem : ISystem {
 
             if (fr.TryFindUnit(request.TargetEntityId, out var unit)) {
                 if (!unit.IsAlive) continue;
-                if (TryNegate(s, fr, request, unit)) continue;
+
+                var negated = ResolveNegation(s, fr, request, unit);
+                if (negated != HitNegateReason.None) {
+                    // Отменённый хит не наносит урона и не порождает побочных эффектов (статусы, кровь, события попадания)
+                    s.Events.Publish(new UnitEvent.HitNegated(unit.Id, negated));
+                    continue;
+                }
 
                 unit.Health -= request.Amount;
                 Debug.Log(
                     $"[DamageSystem] Unit (Team {unit.Team}, Config {unit.ConfigId}) took {request.Amount} damage. Remaining health: {unit.Health}");
+
+                StatusUtility.EnqueueOnHit(s, request.OnHit, request.SourceEntityId, unit.Id);
+
+                if (request.Source == DamageSource.Instant) continue;
+
+                s.Events.Publish(new UnitEvent.DamageTaken(unit.Id, request.HitPoint));
+                if (request.ProjectileId != 0) {
+                    s.Events.Publish(new ProjectileEvent.Hit.Unit(request.ProjectileId, request.HitPoint, unit));
+                }
+
                 continue;
             }
 
             if (fr.TryFindBase(request.TargetEntityId, out var baseState)) {
-                baseState.Health -= request.Amount;
+                baseState.Health = Math.Max(0, baseState.Health - request.Amount);
             }
         }
     }
 
-    private bool TryNegate(Simulation s, Frame fr, DamageRequest request, UnitState unit) {
-        var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
+    private HitNegateReason ResolveNegation(Simulation s, Frame fr, DamageRequest request, UnitState unit) {
         var abilities = unit.Abilities;
 
         switch (request.Source) {
             case DamageSource.Melee:
-                if (abilities.IsFlying) return true;
-                return TryParry(s, fr, config, unit, request);
+                if (abilities.IsFlying) return HitNegateReason.Flying;
+                return TryParry(s, fr, fr.FindConfig<UnitConfig>(unit.ConfigId), unit, request)
+                    ? HitNegateReason.Parry
+                    : HitNegateReason.None;
 
             case DamageSource.Projectile:
                 if (abilities.EvadeCharges > 0) {
                     abilities.EvadeCharges--;
-                    return true;
+                    return HitNegateReason.Evade;
                 }
 
                 if (abilities.ShieldHits > 0) {
                     abilities.ShieldHits--;
-                    return true;
+                    return HitNegateReason.Shield;
                 }
 
-                return false;
+                return HitNegateReason.None;
 
             default:
-                return false;
+                return HitNegateReason.None;
         }
     }
 

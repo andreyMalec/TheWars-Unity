@@ -6,17 +6,18 @@ using UnityEngine;
 public class StatusController : MonoBehaviour {
     [SerializeField] private Transform head;
 
-    private Dictionary<StatusEffectType, Transform> _roots = new();
+    private readonly Dictionary<StatusEffectType, Transform> _statusRoots = new();
+    private readonly Dictionary<HitNegateReason, Transform> _hitRoots = new();
     private bool _reCheck;
 
     private void Awake() {
-        var sleep = Instantiate(PrefabCollectionManager.Instance.sleep, head);
+        var sleep = Instantiate(PrefabCollectionManager.Instance.statusEffects[StatusEffectType.Sleep], head);
         sleep.gameObject.SetActive(false);
-        _roots[StatusEffectType.Sleep] = sleep.transform;
+        _statusRoots[StatusEffectType.Sleep] = sleep.transform;
 
-        var stun = Instantiate(PrefabCollectionManager.Instance.stun, head);
+        var stun = Instantiate(PrefabCollectionManager.Instance.statusEffects[StatusEffectType.Stun], head);
         stun.gameObject.SetActive(false);
-        _roots[StatusEffectType.Stun] = stun.transform;
+        _statusRoots[StatusEffectType.Stun] = stun.transform;
     }
 
     public void Present(in UnitState state) {
@@ -24,7 +25,7 @@ public class StatusController : MonoBehaviour {
             head.gameObject.SetActive(false);
             return;
         }
-        
+
         if (!_reCheck) return;
         _reCheck = false;
         var sleepActive = false;
@@ -40,20 +41,22 @@ public class StatusController : MonoBehaviour {
             }
         }
 
-        _roots[StatusEffectType.Sleep].gameObject.SetActive(sleepActive);
-        _roots[StatusEffectType.Stun].gameObject.SetActive(stunActive);
+        _statusRoots[StatusEffectType.Sleep].gameObject.SetActive(sleepActive);
+        _statusRoots[StatusEffectType.Stun].gameObject.SetActive(stunActive);
     }
 
     public void OnEvent(UnitEvent e) {
         switch (e) {
+            case UnitEvent.HitNegated hitNegated:
+                if (PrefabCollectionManager.Instance.hitNegates.TryGetValue(hitNegated.Reason, out var prefab) && prefab != null) {
+                    Instantiate(prefab, transform);
+                }
+
+                break;
+
             case UnitEvent.StatusApplied status:
-                switch (status.StatusType) {
-                    case StatusEffectType.Sleep:
-                        _roots[StatusEffectType.Sleep].gameObject.SetActive(true);
-                        break;
-                    case StatusEffectType.Stun:
-                        _roots[StatusEffectType.Stun].gameObject.SetActive(true);
-                        break;
+                if (_statusRoots.TryGetValue(status.StatusType, out var root)) {
+                    root.gameObject.SetActive(true);
                 }
 
                 break;

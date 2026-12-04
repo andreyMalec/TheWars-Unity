@@ -25,11 +25,11 @@ MonoBehaviour:
   canAttackWhileWalking: 0
   projectilePrefab: {fileID: 0}
   statusOnHit: []
-  abilities: 33
+  abilities: 32
   shieldHits: 10
-  evadeCharges: 1
-  invisibleDuration: 5
-  parryCooldown: 0.1
+  evadeCharges: 10
+  invisibleDuration: 6
+  parryCooldown: 1
   parryEffect: {fileID: 11400000, guid: 02560fbfcd29650468c056779b8d0378, type: 2}
   flyingHeight: 1
   targetingMode: 0

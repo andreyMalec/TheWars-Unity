@@ -1,5 +1,13 @@
 using UnityEngine;
 
+public enum HitNegateReason {
+    None,
+    Shield,
+    Evade,
+    Parry,
+    Flying,
+}
+
 public interface UnitEvent : IEvent {
     public int EntityId { get; }
 
@@ -20,6 +28,16 @@ public interface UnitEvent : IEvent {
         public DamageTaken(int entityId, Vector2 hitPoint) {
             EntityId = entityId;
             HitPoint = hitPoint;
+        }
+    }
+
+    public struct HitNegated : UnitEvent {
+        public int EntityId { get; }
+        public HitNegateReason Reason { get; }
+
+        public HitNegated(int entityId, HitNegateReason reason) {
+            EntityId = entityId;
+            Reason = reason;
         }
     }
 
