@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, IEventListener<TurretEvent>,
-    IEventListener<BaseEvent>, IEventListener<ProjectileEvent> {
+    IEventListener<BaseEvent>, IEventListener<ProjectileEvent>, IEventListener<SpellEvent> {
     private readonly Dictionary<int, BaseView> _baseViews = new Dictionary<int, BaseView>();
     private readonly Dictionary<int, UnitView> _unitViews = new Dictionary<int, UnitView>();
     private readonly Dictionary<int, TurretView> _turretViews = new Dictionary<int, TurretView>();
     private readonly Dictionary<int, ProjectileView> _projectileViews = new Dictionary<int, ProjectileView>();
+    private readonly Dictionary<int, SpellView> _spellViews = new Dictionary<int, SpellView>();
     private readonly List<int> _removeBuffer = new List<int>();
 
     private Simulation _simulation;
@@ -20,6 +21,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         _simulation.Events.Subscribe((IEventListener<TurretEvent>)this);
         _simulation.Events.Subscribe((IEventListener<BaseEvent>)this);
         _simulation.Events.Subscribe((IEventListener<ProjectileEvent>)this);
+        _simulation.Events.Subscribe((IEventListener<SpellEvent>)this);
     }
 
     private void LateUpdate() {
@@ -28,6 +30,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         PresentUnits();
         PresentTurrets();
         PresentProjectiles();
+        PresentSpells();
     }
 
     public void OnEvent(UnitEvent e) {
@@ -68,6 +71,11 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
                 view.OnEvent(e, null);
                 break;
         }
+    }
+
+    public void OnEvent(SpellEvent e) {
+        if (!_spellViews.TryGetValue(e.EntityId, out var view)) return;
+        view.OnEvent(e);
     }
 
     private void PresentBases() {
@@ -111,6 +119,19 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         }
 
         CleanupMissing(_projectileViews, projectiles);
+    }
+
+    private void PresentSpells() {
+        var spells = _simulation.Frame.Spells;
+        foreach (var pair in spells) {
+            var config = _simulation.Frame.FindConfig<SpellConfig>(pair.Value.ConfigId);
+            if (config == null || config.prefab == null) continue;
+
+            var view = GetOrCreateSpellView(pair.Key, config);
+            view.Present(pair.Value);
+        }
+
+        CleanupMissing(_spellViews, spells);
     }
 
     private BaseView GetOrCreateBaseView(int entityId, BaseConfig config) {
@@ -158,6 +179,18 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         var newView = viewObject.GetComponent<ProjectileView>();
         newView.Bind(entityId, config);
         _projectileViews.Add(entityId, newView);
+        return newView;
+    }
+
+    private SpellView GetOrCreateSpellView(int entityId, SpellConfig config) {
+        if (_spellViews.TryGetValue(entityId, out var view)) {
+            return view;
+        }
+
+        var viewObject = Instantiate(config.prefab);
+        var newView = viewObject.GetComponent<SpellView>();
+        newView.Bind(entityId, config);
+        _spellViews.Add(entityId, newView);
         return newView;
     }
 

@@ -81,6 +81,10 @@ public sealed class MovementSystem : ISystem {
             return false;
         }
 
+        if (IsBlockedBySpell(frame, context.startPosition, desiredPosition, context.radii)) {
+            return false;
+        }
+
         var movementDirection = desiredPosition - context.startPosition;
         var hasMovement = movementDirection.sqrMagnitude > 0.00001f;
         var radius = context.radii;
@@ -143,6 +147,40 @@ public sealed class MovementSystem : ISystem {
         }
 
         return false;
+    }
+
+    private static bool IsBlockedBySpell(Frame frame, Vector2 currentPosition, Vector2 desiredPosition, float radius) {
+        foreach (var pair in frame.Spells) {
+            var spell = pair.Value;
+            var config = frame.FindConfig<SpellConfig>(spell.ConfigId);
+            if (config == null || !config.blockMovement) continue;
+
+            var spellRadius = Mathf.Max(0f, spell.Radius * spell.Scale);
+            var minDistance = spellRadius + radius;
+            if (minDistance <= 0f) continue;
+
+            // Юнит уже внутри зоны (или у самого её края) — не запираем его, даём выйти
+            if ((currentPosition - spell.Position).sqrMagnitude <= minDistance * minDistance) continue;
+
+            // Блокируем, только если путь задевает круг спелла (учитывая радиус юнита)
+            if (SegmentCircleDistanceSqr(currentPosition, desiredPosition, spell.Position) < minDistance * minDistance) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static float SegmentCircleDistanceSqr(Vector2 from, Vector2 to, Vector2 center) {
+        var segment = to - from;
+        var lengthSqr = segment.sqrMagnitude;
+        if (lengthSqr <= 0.000001f) {
+            return (center - from).sqrMagnitude;
+        }
+
+        var t = Mathf.Clamp01(Vector2.Dot(center - from, segment) / lengthSqr);
+        var closest = from + segment * t;
+        return (center - closest).sqrMagnitude;
     }
 
     private static Vector2 CalculateDesiredPosition(

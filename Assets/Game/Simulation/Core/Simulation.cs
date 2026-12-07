@@ -19,6 +19,7 @@ public sealed class Simulation {
     public readonly Queue<SpecialWeaponRequest> SpecialWeaponRequests = new();
     public readonly Queue<DamageRequest> DamageRequests = new();
     public readonly Queue<StatusRequest> StatusRequests = new();
+    public readonly Queue<SpellSpawnRequest> SpellSpawnRequests = new();
     public readonly Queue<int> ProjectileRemovalRequests = new();
 
     public Simulation(ConfigDatabase configDatabase, int tickRate) {
@@ -40,6 +41,7 @@ public sealed class Simulation {
         _systems.Add(new UnitWeaponSystem());
         _systems.Add(new TurretWeaponSystem());
         _systems.Add(new ProjectileSystem());
+        _systems.Add(new SpellSystem());
         _systems.Add(new AbilitySystem());
         _systems.Add(new DamageSystem());
         _systems.Add(new StatusSystem());

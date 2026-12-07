@@ -50,6 +50,10 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     [ShowIf("_ranged")] public GameObject projectilePrefab;
     public StatusOnHit[] statusOnHit;
 
+    [Header("Spells")]
+    [Tooltip("Спеллы, порождаемые при попадании / по времени / по дистанции")]
+    public SpellSpawnTrigger[] spellTriggers;
+
     [Header("Abilities")]
     [EnumFlags] public UnitAbility abilities;
     [ShowIf("_shielded")] public int shieldHits = 1;

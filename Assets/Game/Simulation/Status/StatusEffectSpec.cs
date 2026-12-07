@@ -37,4 +37,7 @@ public struct StatusEffectSpec {
     public float ModifierValue;
     public StatusFlags Flags;
     public bool WakesOnDamage;
+
+    // Какие цели может затронуть эффект относительно команды источника
+    public AffectSide Side;
 }

@@ -28,11 +28,11 @@ MonoBehaviour:
   - key: 3
     value: 10
   healthPerUpgrade: 100
-  colliderSize: {x: 0.28216285, y: 0.7314316}
-  colliderOffset: {x: 0.027458131, y: -0.004967153}
+  colliderSize: {x: 2.3225098, y: 7.3716135}
+  colliderOffset: {x: 0.11800599, y: 0.03125179}
   slotPositions:
-  - {x: 0.082, y: 0.27}
-  - {x: 0.045, y: 0.433}
-  - {x: 0.044, y: 0.649}
-  - {x: 0.044, y: 0.837}
+  - {x: 0.4, y: 2.62}
+  - {x: 0.045, y: 4.65}
+  - {x: 0.044, y: 7.15}
+  - {x: 0.044, y: 9.4}
   prefab: {fileID: 9172579707124366618, guid: caae13ef57359d84b9023eda62829ace, type: 3}

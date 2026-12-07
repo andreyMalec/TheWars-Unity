@@ -29,10 +29,19 @@ public sealed class StatusSystem : ISystem, IEventListener<UnitEvent> {
             var request = s.StatusRequests.Dequeue();
             if (!fr.TryFindUnit(request.TargetEntityId, out var unit)) continue;
             if (!unit.IsAlive) continue;
+            if (!IsSideAllowed(fr, request.SourceEntityId, request.Spec.Side, unit.Team)) continue;
             if (!unit.Statuses.Apply(request.Spec, request.SourceEntityId, fr.Tick)) continue;
 
             s.Events.Publish(new UnitEvent.StatusApplied(unit.Id, request.Spec.Type, request.Spec.Id));
         }
+    }
+
+    private static bool IsSideAllowed(Frame fr, int sourceEntityId, AffectSide side, Team targetTeam) {
+        if (!fr.TryGetEntityTeam(sourceEntityId, out var sourceTeam)) {
+            return true;
+        }
+
+        return AffectSideUtility.Allows(side, sourceTeam, targetTeam);
     }
 
     private void TickStatuses(Simulation s, Frame fr) {
@@ -69,6 +78,7 @@ public sealed class StatusSystem : ISystem, IEventListener<UnitEvent> {
                         TargetEntityId = unit.Id,
                         Amount = damage,
                         Source = DamageSource.Instant,
+                        Side = active.Spec.Side,
                     });
                 }
 

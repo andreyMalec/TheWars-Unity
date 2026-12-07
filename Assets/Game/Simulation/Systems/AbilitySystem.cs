@@ -53,6 +53,7 @@ public sealed class AbilitySystem : ISystem {
             TargetEntityId = best.Id,
             Amount = best.Health,
             Source = DamageSource.Instant,
+            Side = AffectSide.Enemies,
         });
     }
 }

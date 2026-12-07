@@ -156,6 +156,7 @@ public sealed class UnitWeaponSystem : ISystem {
                 Source = DamageSource.Melee,
                 HitPoint = targetPosition,
                 OnHit = config.statusOnHit,
+                Side = AffectSide.Enemies,
             });
         }
     }

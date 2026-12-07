@@ -9,11 +9,13 @@ public sealed class Frame {
     public IReadOnlyDictionary<int, UnitState> Units => _units;
     public IReadOnlyDictionary<int, TurretState> Turrets => _turrets;
     public IReadOnlyDictionary<int, ProjectileState> Projectiles => _projectiles;
+    public IReadOnlyDictionary<int, SpellState> Spells => _spells;
 
     private readonly Dictionary<int, BaseState> _bases = new();
     private readonly Dictionary<int, UnitState> _units = new();
     private readonly Dictionary<int, TurretState> _turrets = new();
     private readonly Dictionary<int, ProjectileState> _projectiles = new();
+    private readonly Dictionary<int, SpellState> _spells = new();
 
     private readonly ConfigDatabase _configDatabase;
 
@@ -101,6 +103,18 @@ public sealed class Frame {
         return _projectiles.TryGetValue(id, out state);
     }
 
+    public void AddSpell(SpellState state) {
+        _spells[state.Id] = state;
+    }
+
+    public bool RemoveSpell(int id) {
+        return _spells.Remove(id);
+    }
+
+    public bool TryFindSpell(int id, out SpellState state) {
+        return _spells.TryGetValue(id, out state);
+    }
+
     public bool IsAlive(int entityId) {
         if (Units.TryGetValue(entityId, out var unit)) {
             return unit.IsAlive;
@@ -114,19 +128,10 @@ public sealed class Frame {
     }
 
     public bool TryGetEntityPositionAndTeam(int entityId, out Vector2 position, out Team team) {
-        if (Units.TryGetValue(entityId, out var unit)) {
-            position = unit.Position;
-            team = unit.Team;
-            return true;
+        if (TryGetEntityPosition(entityId, out position)) {
+            return TryGetEntityTeam(entityId, out team);
         }
 
-        if (Bases.TryGetValue(entityId, out var baseState)) {
-            position = baseState.Position;
-            team = baseState.Team;
-            return true;
-        }
-
-        position = Vector2.zero;
         team = 0;
         return false;
     }
@@ -142,7 +147,52 @@ public sealed class Frame {
             return true;
         }
 
+        if (Turrets.TryGetValue(entityId, out var turret)) {
+            position = turret.Position;
+            return true;
+        }
+
+        if (Projectiles.TryGetValue(entityId, out var projectile)) {
+            position = projectile.Position;
+            return true;
+        }
+
+        if (Spells.TryGetValue(entityId, out var spell)) {
+            position = spell.Position;
+            return true;
+        }
+
         position = Vector2.zero;
+        return false;
+    }
+
+    public bool TryGetEntityTeam(int entityId, out Team team) {
+        if (Units.TryGetValue(entityId, out var unit)) {
+            team = unit.Team;
+            return true;
+        }
+
+        if (Bases.TryGetValue(entityId, out var baseState)) {
+            team = baseState.Team;
+            return true;
+        }
+
+        if (Turrets.TryGetValue(entityId, out var turret)) {
+            team = turret.Team;
+            return true;
+        }
+
+        if (Projectiles.TryGetValue(entityId, out var projectile)) {
+            team = projectile.Team;
+            return true;
+        }
+
+        if (Spells.TryGetValue(entityId, out var spell)) {
+            team = spell.Team;
+            return true;
+        }
+
+        team = 0;
         return false;
     }
 

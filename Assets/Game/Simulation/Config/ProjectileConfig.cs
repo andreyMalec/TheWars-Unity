@@ -25,6 +25,10 @@ public sealed class ProjectileConfig : ScriptableObject, EntityConfig {
     [Tooltip("0 - отключено; иначе дистанция, после которой снаряд возвращается к источнику")]
     public float boomerangDistance;
 
+    [Header("Spells")]
+    [Tooltip("Спеллы, порождаемые при попадании / по времени / по дистанции")]
+    public SpellSpawnTrigger[] spellTriggers;
+
     [Header("Baked")]
     [Baked] public float radius;
 

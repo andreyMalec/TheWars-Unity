@@ -17,10 +17,12 @@ MonoBehaviour:
   gravity: 20
   highArc: 0
   autoSwitchArcRoot: 1
-  statusOnHit:
-  - status: {fileID: 11400000, guid: e5db4222ab65c334b9a02c2c6461b51e, type: 2}
-    durationTicks: 0
+  statusOnHit: []
   pierceCount: 0
   boomerangDistance: 0
+  spellTriggers:
+  - spell: {fileID: 11400000, guid: 877d5d23ad47451680aacb8f99166878, type: 2}
+    type: 0
+    interval: 0
   radius: 1
   prefab: {fileID: 9172579707124366618, guid: 693b2246a954b8947ab7c067de270343, type: 3}

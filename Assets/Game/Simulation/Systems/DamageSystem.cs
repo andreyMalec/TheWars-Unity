@@ -48,6 +48,7 @@ public sealed class DamageSystem : ISystem {
                 HitPoint = hitPoint,
                 ProjectileId = projectile.Id,
                 OnHit = config.statusOnHit,
+                Side = AffectSide.Enemies,
             });
 
             if (!isBoomerang && projectile.HitsRemaining <= 0) {
@@ -69,6 +70,9 @@ public sealed class DamageSystem : ISystem {
             TargetEntityId = projectile.TargetEntityId,
             Amount = projectile.Damage,
             Source = DamageSource.Projectile,
+            ProjectileId = projectile.Id,
+            HitPoint = baseState.Position,
+            Side = AffectSide.Enemies,
         });
 
         s.ProjectileRemovalRequests.Enqueue(projectile.Id);
@@ -77,9 +81,11 @@ public sealed class DamageSystem : ISystem {
     private void ApplyRequests(Simulation s, Frame fr) {
         while (s.DamageRequests.Count > 0) {
             var request = s.DamageRequests.Dequeue();
+            var side = request.Side;
 
             if (fr.TryFindUnit(request.TargetEntityId, out var unit)) {
                 if (!unit.IsAlive) continue;
+                if (!IsSideAllowed(fr, request.SourceEntityId, side, unit.Team)) continue;
 
                 var negated = ResolveNegation(s, fr, request, unit);
                 if (negated != HitNegateReason.None) {
@@ -101,13 +107,42 @@ public sealed class DamageSystem : ISystem {
                     s.Events.Publish(new ProjectileEvent.Hit.Unit(request.ProjectileId, request.HitPoint, unit));
                 }
 
+                TriggerSpellOnHit(s, fr, request, unit.Position);
+
                 continue;
             }
 
             if (fr.TryFindBase(request.TargetEntityId, out var baseState)) {
+                if (!IsSideAllowed(fr, request.SourceEntityId, side, baseState.Team)) continue;
+
                 baseState.Health = Math.Max(0, baseState.Health - request.Amount);
+                TriggerSpellOnHit(s, fr, request, baseState.Position);
             }
         }
+    }
+
+    private static void TriggerSpellOnHit(Simulation s, Frame fr, DamageRequest request, Vector2 targetPosition) {
+        // Спелл-урон не должен сам по себе порождать on-hit спеллы (иначе AoE спамит их каждый период)
+        if (request.Source != DamageSource.Melee && request.Source != DamageSource.Projectile) return;
+
+        if (!fr.TryGetEntityPosition(request.SourceEntityId, out var sourcePosition)) return;
+
+        var direction = targetPosition - sourcePosition;
+        if (direction.sqrMagnitude <= 0.0001f) {
+            direction = Vector2.right;
+        }
+
+        SpellUtility.EnqueueOnHit(s, fr, request.SourceEntityId, request.ProjectileId, targetPosition,
+            direction.normalized);
+    }
+
+    private static bool IsSideAllowed(Frame fr, int sourceEntityId, AffectSide side, Team targetTeam) {
+        if (!fr.TryGetEntityTeam(sourceEntityId, out var sourceTeam)) {
+            // Источник уже исчез (например, DoT после смерти) — урон уже в полёте, не отменяем
+            return true;
+        }
+
+        return AffectSideUtility.Allows(side, sourceTeam, targetTeam);
     }
 
     private HitNegateReason ResolveNegation(Simulation s, Frame fr, DamageRequest request, UnitState unit) {
@@ -126,6 +161,14 @@ public sealed class DamageSystem : ISystem {
                     return HitNegateReason.Evade;
                 }
 
+                if (abilities.ShieldHits > 0) {
+                    abilities.ShieldHits--;
+                    return HitNegateReason.Shield;
+                }
+
+                return HitNegateReason.None;
+
+            case DamageSource.Spell:
                 if (abilities.ShieldHits > 0) {
                     abilities.ShieldHits--;
                     return HitNegateReason.Shield;

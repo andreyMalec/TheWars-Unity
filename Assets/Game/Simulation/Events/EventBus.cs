@@ -3,6 +3,7 @@ public class EventBus {
     private readonly EventChannel<TurretEvent> _turret = new();
     private readonly EventChannel<BaseEvent> _base = new();
     private readonly EventChannel<ProjectileEvent> _proj = new();
+    private readonly EventChannel<SpellEvent> _spell = new();
 
     public void Subscribe(IEventListener<UnitEvent> listener) {
         _unit.Subscribe(listener);
@@ -50,5 +51,17 @@ public class EventBus {
 
     public void Publish(ProjectileEvent e) {
         _proj.Publish(e);
+    }
+
+    public void Subscribe(IEventListener<SpellEvent> listener) {
+        _spell.Subscribe(listener);
+    }
+
+    public void Unsubscribe(IEventListener<SpellEvent> listener) {
+        _spell.Unsubscribe(listener);
+    }
+
+    public void Publish(SpellEvent e) {
+        _spell.Publish(e);
     }
 }

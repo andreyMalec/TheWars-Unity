@@ -25,6 +25,10 @@ public sealed class StatusEffectConfig : ScriptableObject, EntityConfig {
 
     [ShowIf("_sleep")] public bool wakesOnDamage = true;
 
+    [Header("Targeting")]
+    [Tooltip("Кого может затронуть статус относительно команды источника")]
+    public AffectSide side = AffectSide.Enemies;
+
     private bool _damageOverTime;
     private bool _statModifier;
     private bool _control;
@@ -65,6 +69,7 @@ public sealed class StatusEffectConfig : ScriptableObject, EntityConfig {
             ModifierValue = modifierValue,
             Flags = flags,
             WakesOnDamage = wakesOnDamage,
+            Side = side,
         };
     }
 }

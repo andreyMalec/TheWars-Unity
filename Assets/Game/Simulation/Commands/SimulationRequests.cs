@@ -33,6 +33,7 @@ public struct SpecialWeaponRequest {
 public enum DamageSource {
     Melee,
     Projectile,
+    Spell,
     Instant,
 }
 
@@ -46,10 +47,21 @@ public struct DamageRequest {
     // 0 для ближнего боя и мгновенного урона
     public int ProjectileId;
     public StatusOnHit[] OnHit;
+    // Кого может затронуть урон относительно команды источника
+    public AffectSide Side;
 }
 
 public struct StatusRequest {
     public int SourceEntityId;
     public int TargetEntityId;
     public StatusEffectSpec Spec;
+}
+
+public struct SpellSpawnRequest {
+    public Team Team;
+    public ConfigId SpellConfigId;
+    public Vector2 Position;
+    public Vector2 Direction;
+    public int SourceEntityId;
+    public int InitialTargetEntityId;
 }

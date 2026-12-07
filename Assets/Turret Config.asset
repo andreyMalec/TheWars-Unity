@@ -18,7 +18,7 @@ MonoBehaviour:
   attackRange: 50
   damage: 10
   rotateToTarget: 1
-  targetingMode: 3
+  targetingMode: 0
   preferUnits: 1
   clusterRadius: 15
   clusterMinUnits: 2

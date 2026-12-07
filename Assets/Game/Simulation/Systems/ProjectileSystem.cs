@@ -16,7 +16,10 @@ public sealed class ProjectileSystem : ISystem {
             }
 
             if (projectile.Position.y <= s.World.ground) {
+                projectile.TargetEntityId = 0;
                 s.Events.Publish(new ProjectileEvent.Hit.Ground(projectile.Id));
+                SpellUtility.EnqueueOnHit(s, fr, projectile.SourceEntityId, projectile.Id, projectile.Position,
+                    projectile.Direction.normalized);
                 s.ProjectileRemovalRequests.Enqueue(projectile.Id);
                 continue;
             }
