@@ -10,7 +10,7 @@ public sealed class ClusterTargetingStrategy : TargetingStrategy {
     [MinValue(1)] public int clusterMinUnits = 2;
 
     protected override bool TryFindUnit(
-        Frame fr, Team team, Vector2 origin, in TargetingContext ctx, out UnitState best
+        Frame fr, Team team, Vector2 origin, in TargetingContext ctx, bool requirePriorityTag, out UnitState best
     ) {
         best = null;
         var bestCount = 0;
@@ -19,12 +19,12 @@ public sealed class ClusterTargetingStrategy : TargetingStrategy {
 
         foreach (var centerPair in fr.Units) {
             var center = centerPair.Value;
-            if (!IsTargetable(fr, center, team, ctx)) continue;
+            if (!IsTargetable(fr, center, team, ctx, requirePriorityTag)) continue;
 
             var count = 0;
             foreach (var otherPair in fr.Units) {
                 var other = otherPair.Value;
-                if (!IsTargetable(fr, other, team, ctx)) continue;
+                if (!IsTargetable(fr, other, team, ctx, requirePriorityTag)) continue;
                 if ((other.Position - center.Position).sqrMagnitude <= radiusSqr) {
                     count++;
                 }

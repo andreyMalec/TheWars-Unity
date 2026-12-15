@@ -23,6 +23,7 @@ public sealed class UnitState : Damageable {
     public StatSheet Stats { get; } = new();
     public StatusEffectSet Statuses { get; }
     public AbilityState Abilities { get; } = new();
+    public UnitTagSet Tags { get; } = new();
 
     // Charm подменяет команду юнита; здесь хранится исходная для восстановления
     public bool CharmedByStatus;

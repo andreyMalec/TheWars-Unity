@@ -15,6 +15,14 @@ public sealed class StatusEffectSet {
         _stats = stats;
     }
 
+    public bool Has(StatusEffectType type) {
+        for (var i = 0; i < _statuses.Count; i++) {
+            if (_statuses[i].Spec.Type == type) return true;
+        }
+
+        return false;
+    }
+
     public bool Apply(in StatusEffectSpec spec, int sourceEntityId, int tick) {
         if (spec.DurationTicks <= 0) return false;
 

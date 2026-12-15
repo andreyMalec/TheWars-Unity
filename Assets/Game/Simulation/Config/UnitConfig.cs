@@ -43,6 +43,10 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     [ShowIf("_ranged")] public GameObject projectilePrefab;
     public StatusOnHit[] statusOnHit;
 
+    [Header("Tags")]
+    [Tooltip("Теги юнита: Живое, Механическое, Нежить... Влияют на выбор цели и способности")]
+    public UnitTag[] tags;
+
     [Header("Spells")]
     [Tooltip("Спеллы, порождаемые при попадании / по времени / по дистанции")]
     public SpellSpawnTrigger[] spellTriggers;
@@ -63,6 +67,16 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     [Header("Targeting")]
     [Tooltip("Стратегия выбора цели (SO). Если пусто - используется Nearest")]
     public TargetingStrategy targetingStrategy;
+
+    [Header("Targeting Modifiers")]
+    [Tooltip("Сначала выбирать цели с этими тегами, если они есть")]
+    public UnitTag[] priorityTags;
+
+    [Tooltip("Игнорировать цели с этими тегами")]
+    public UnitTag[] excludedTags;
+
+    [Tooltip("Фиксация: не менять цель, пока та не погибнет или не выйдет из радиуса")]
+    public bool lockTarget;
 
     [Header("Baked")]
     [Baked] public Vector2[] collider;

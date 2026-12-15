@@ -62,6 +62,7 @@ public sealed class SpawnSystem : ISystem {
         };
         state.Stats.SetBase(StatType.MoveSpeed, config.speed);
         state.Abilities.Init(config, fr.Tick);
+        state.Tags.Set(config.tags);
 
         fr.AddUnit(state);
         Debug.Log(

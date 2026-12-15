@@ -15,6 +15,16 @@ public sealed class TurretConfig : ScriptableObject, EntityConfig, TypedEntity {
     [Tooltip("Стратегия выбора цели (SO). Если пусто - используется Nearest")]
     public TargetingStrategy targetingStrategy;
 
+    [Header("Targeting Modifiers")]
+    [Tooltip("Сначала выбирать цели с этими тегами, если они есть")]
+    public UnitTag[] priorityTags;
+
+    [Tooltip("Игнорировать цели с этими тегами")]
+    public UnitTag[] excludedTags;
+
+    [Tooltip("Фиксация: не менять цель, пока та не погибнет или не выйдет из радиуса")]
+    public bool lockTarget;
+
     [Header("Baked")]
     [Baked] public AttackTicks[] attackTicks;
 

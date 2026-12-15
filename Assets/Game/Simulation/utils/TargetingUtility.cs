@@ -3,14 +3,19 @@ using UnityEngine;
 public static class TargetingUtility {
     private static TargetingStrategy _defaultStrategy;
 
-    public static TargetingContext ContextFor(UnitConfig config) {
+    public static TargetingContext ContextFor(UnitConfig config, UnitState unit) {
         return new TargetingContext(
             config.attackType == UnitAttackType.Ranged,
-            config.attackType == UnitAttackType.Ranged ? config.attackRangeRanged : config.attackRangeMelee);
+            config.attackType == UnitAttackType.Ranged ? config.attackRangeRanged : config.attackRangeMelee,
+            unit.Id,
+            config.priorityTags,
+            config.excludedTags,
+            config.lockTarget);
     }
 
-    public static TargetingContext ContextFor(TurretConfig config) {
-        return new TargetingContext(true, config.attackRange);
+    public static TargetingContext ContextFor(TurretConfig config, TurretState turret) {
+        return new TargetingContext(true, config.attackRange, turret.Id, config.priorityTags, config.excludedTags,
+            config.lockTarget);
     }
 
     /**

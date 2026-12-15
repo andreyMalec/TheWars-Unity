@@ -6,29 +6,65 @@ using UnityEngine;
 public readonly struct TargetingContext {
     public readonly bool CanTargetFlying;
     public readonly float AttackRange;
+    public readonly int SelfEntityId;
 
-    public TargetingContext(bool canTargetFlying, float attackRange) {
+    // Модификаторы выбора цели (задаются на UnitConfig/TurretConfig)
+    public readonly UnitTag[] PriorityTags;
+    public readonly UnitTag[] ExcludedTags;
+    public readonly bool LockTarget;
+
+    public TargetingContext(
+        bool canTargetFlying,
+        float attackRange,
+        int selfEntityId,
+        UnitTag[] priorityTags,
+        UnitTag[] excludedTags,
+        bool lockTarget
+    ) {
         CanTargetFlying = canTargetFlying;
         AttackRange = attackRange;
+        SelfEntityId = selfEntityId;
+        PriorityTags = priorityTags;
+        ExcludedTags = excludedTags;
+        LockTarget = lockTarget;
     }
+
+    public bool HasPriorityTags => PriorityTags is { Length: > 0 };
+    public bool HasExcludedTags => ExcludedTags is { Length: > 0 };
 }
 
 /**
  * Strategy pattern для выбора цели: ScriptableObject, на который ссылается UnitConfig/TurretConfig.
- * Базовый класс проводит общий конвейер (танк-провокация -> лучший юнит -> база),
- * наследники переопределяют метрику выбора юнита.
+ * Базовый класс проводит общий конвейер:
+ *   фиксация цели -> танк-провокация -> приоритетные теги -> лучший юнит -> база.
+ * Наследники переопределяют метрику выбора юнита.
  */
 public abstract class TargetingStrategy : ScriptableObject {
     [Tooltip("Предпочитать юнитов базе (иначе выбирается ближайшая/дальнейшая из двух целей)")]
     public bool preferUnits;
 
     public bool FindTarget(Frame fr, Team team, Vector2 origin, in TargetingContext ctx, out Damageable target) {
+        if (TryKeepLockedTarget(fr, team, origin, ctx, out target)) {
+            return true;
+        }
+
         if (TryFindTauntingTank(fr, team, origin, ctx, out var tank)) {
             target = tank;
             return true;
         }
 
-        var hasUnit = TryFindUnit(fr, team, origin, ctx, out var bestUnit);
+        var hasUnit = false;
+        UnitState bestUnit = null;
+
+        // Приоритетные теги: сначала ищем только среди них, иначе - среди всех
+        if (ctx.HasPriorityTags) {
+            hasUnit = TryFindUnit(fr, team, origin, ctx, true, out bestUnit);
+        }
+
+        if (!hasUnit) {
+            hasUnit = TryFindUnit(fr, team, origin, ctx, false, out bestUnit);
+        }
+
         var hasBase = TryFindNearestBase(fr, team, origin, out var bestBase, out var baseDistanceSqr);
 
         if (!hasUnit && !hasBase) {
@@ -52,7 +88,7 @@ public abstract class TargetingStrategy : ScriptableObject {
         }
 
         var unitDistanceSqr = (bestUnit.Position - origin).sqrMagnitude;
-        target = PreferUnitOverBase(unitDistanceSqr, baseDistanceSqr) ? (Damageable)bestUnit : (Damageable)bestBase;
+        target = PreferUnitOverBase(unitDistanceSqr, baseDistanceSqr) ? (Damageable)bestUnit : bestBase;
         return true;
     }
 
@@ -62,13 +98,77 @@ public abstract class TargetingStrategy : ScriptableObject {
     }
 
     protected abstract bool TryFindUnit(
-        Frame fr, Team team, Vector2 origin, in TargetingContext ctx, out UnitState best);
+        Frame fr,
+        Team team,
+        Vector2 origin,
+        in TargetingContext ctx,
+        bool requirePriorityTag,
+        out UnitState best
+    );
 
-    protected static bool IsTargetable(Frame fr, UnitState unit, Team team, in TargetingContext ctx) {
+    protected static bool IsTargetable(
+        Frame fr, UnitState unit, Team team, in TargetingContext ctx, bool requirePriorityTag
+    ) {
         if (unit.Team == team || !unit.IsAlive) return false;
         if (unit.Abilities.IsInvisible(fr.Tick)) return false;
         if (!ctx.CanTargetFlying && unit.Abilities.IsFlying) return false;
+
+        if (ctx.HasExcludedTags && unit.Tags.HasAny(ctx.ExcludedTags)) return false;
+        if (requirePriorityTag && !unit.Tags.HasAny(ctx.PriorityTags)) return false;
+
         return true;
+    }
+
+    /**
+     * Фиксация: пока цель жива и в радиусе атаки, она не меняется.
+     */
+    private static bool TryKeepLockedTarget(
+        Frame fr, Team team, Vector2 origin, in TargetingContext ctx, out Damageable target
+    ) {
+        target = null;
+        if (!ctx.LockTarget || ctx.SelfEntityId == 0) return false;
+
+        var currentId = 0;
+        if (fr.TryFindUnit(ctx.SelfEntityId, out var self)) {
+            currentId = self.TargetEntityId;
+        } else if (fr.TryFindTurret(ctx.SelfEntityId, out var turret)) {
+            currentId = turret.TargetEntityId;
+        }
+
+        if (currentId == 0) return false;
+
+        if (fr.TryFindUnit(currentId, out var unit)) {
+            if (!IsTargetable(fr, unit, team, ctx, false)) return false;
+            if (!InRange(fr, origin, unit, ctx.AttackRange)) return false;
+
+            target = unit;
+            return true;
+        }
+
+        if (fr.TryFindBase(currentId, out var baseState)) {
+            if (baseState.Team == team || baseState.Health <= 0) return false;
+            if (!InRange(fr, origin, baseState, ctx.AttackRange)) return false;
+
+            target = baseState;
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Проверка дистанции до края цели, а не до центра. */
+    private static bool InRange(Frame fr, Vector2 origin, Damageable target, float range) {
+        if (range <= 0f) return true;
+
+        var halfWidth = 0f;
+        if (fr.GetEntityWorldBounds(target.Id, out var min, out var max)) {
+            halfWidth = Mathf.Max(
+                Mathf.Abs(max.x - target.Position.x),
+                Mathf.Abs(target.Position.x - min.x));
+        }
+
+        var reach = range + halfWidth;
+        return (target.Position - origin).sqrMagnitude <= reach * reach;
     }
 
     private static bool TryFindTauntingTank(
@@ -81,7 +181,7 @@ public abstract class TargetingStrategy : ScriptableObject {
         foreach (var pair in fr.Units) {
             var unit = pair.Value;
             if (!unit.Abilities.Has(UnitAbility.Tank)) continue;
-            if (!IsTargetable(fr, unit, team, ctx)) continue;
+            if (!IsTargetable(fr, unit, team, ctx, false)) continue;
 
             var distanceSqr = (unit.Position - origin).sqrMagnitude;
             if (distanceSqr >= bestDistanceSqr) continue;
