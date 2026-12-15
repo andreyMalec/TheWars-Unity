@@ -26,13 +26,6 @@ public enum UnitAbility {
     Parry = 32,
 }
 
-public enum TargetingMode {
-    Nearest,
-    Furthest,
-    Fastest,
-    Cluster,
-}
-
 [CreateAssetMenu(menuName = "Game/Config/Unit Config")]
 public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     public ConfigId id { get; private set; }
@@ -63,11 +56,13 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     [ShowIf("_parry")] public StatusEffectConfig parryEffect;
     [ShowIf("_flying")] public float flyingHeight = 1f;
 
+    [Header("Ability Triggers")]
+    [Tooltip("Способности по триггерам (стратегии): интервал, порог здоровья, дистанция, по попаданию")]
+    public AbilityConfig[] abilityConfigs;
+
     [Header("Targeting")]
-    public TargetingMode targetingMode = TargetingMode.Nearest;
-    [Tooltip("Предпочитать юнитов базе")] public bool preferUnits = true;
-    [ShowIf("_cluster")] public float clusterRadius = 3f;
-    [ShowIf("_cluster")] public int clusterMinUnits = 2;
+    [Tooltip("Стратегия выбора цели (SO). Если пусто - используется Nearest")]
+    public TargetingStrategy targetingStrategy;
 
     [Header("Baked")]
     [Baked] public Vector2[] collider;
@@ -91,7 +86,6 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     private bool _invisible;
     private bool _parry;
     private bool _flying;
-    private bool _cluster;
 
     private void OnValidate() {
         _ranged = attackType == UnitAttackType.Ranged;
@@ -100,7 +94,6 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
         _invisible = (abilities & UnitAbility.Invisible) != 0;
         _parry = (abilities & UnitAbility.Parry) != 0;
         _flying = (abilities & UnitAbility.Flying) != 0;
-        _cluster = targetingMode == TargetingMode.Cluster;
         id = ConfigId.ForObject(this);
 
         Debug.Log($"UnitConfig {name}[{id}] OnValidate; projectileId={projectileId}");

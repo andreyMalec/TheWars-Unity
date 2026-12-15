@@ -321,7 +321,7 @@ MonoBehaviour:
   EntityId: 0
   rotateTowardsTarget: 1
   stuckInTarget: 1
-  projectileConfig: {fileID: 11400000, guid: 5d17898f5837a0a4a8bcfcad9d6163be, type: 2}
+  projectileConfig: {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}
   drawTrajectory: 1
   maxHistoryPoints: 64
   futureSteps: 24
@@ -338,4 +338,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad00dac5f79044f0aa0cecb1c3e92a89, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TheWars.Presentation::ProjectileConfigBaker
-  projectileConfig: {fileID: 11400000, guid: 5d17898f5837a0a4a8bcfcad9d6163be, type: 2}
+  projectileConfig: {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}

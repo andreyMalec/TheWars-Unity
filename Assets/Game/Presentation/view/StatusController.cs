@@ -11,13 +11,20 @@ public class StatusController : MonoBehaviour {
     private bool _reCheck;
 
     private void Awake() {
-        var sleep = Instantiate(PrefabCollectionManager.Instance.statusEffects[StatusEffectType.Sleep], head);
-        sleep.gameObject.SetActive(false);
-        _statusRoots[StatusEffectType.Sleep] = sleep.transform;
+        InstantiateStatus(StatusEffectType.Sleep);
+        InstantiateStatus(StatusEffectType.Stun);
+        InstantiateStatus(StatusEffectType.Fear);
+        InstantiateStatus(StatusEffectType.Charm);
+    }
 
-        var stun = Instantiate(PrefabCollectionManager.Instance.statusEffects[StatusEffectType.Stun], head);
-        stun.gameObject.SetActive(false);
-        _statusRoots[StatusEffectType.Stun] = stun.transform;
+    private void InstantiateStatus(StatusEffectType type) {
+        var prefabCollection = PrefabCollectionManager.Instance;
+        if (prefabCollection == null || prefabCollection.statusEffects == null) return;
+        if (!prefabCollection.statusEffects.TryGetValue(type, out var prefab) || prefab == null) return;
+
+        var instance = Instantiate(prefab, head);
+        instance.gameObject.SetActive(false);
+        _statusRoots[type] = instance.transform;
     }
 
     public void Present(in UnitState state) {
@@ -28,21 +35,16 @@ public class StatusController : MonoBehaviour {
 
         if (!_reCheck) return;
         _reCheck = false;
-        var sleepActive = false;
-        var stunActive = false;
 
-        foreach (var status in state.Statuses.Statuses) {
-            if (status.Spec.Type == StatusEffectType.Sleep) {
-                sleepActive = true;
-            }
-
-            if (status.Spec.Type == StatusEffectType.Stun) {
-                stunActive = true;
-            }
+        foreach (var pair in _statusRoots) {
+            pair.Value.gameObject.SetActive(false);
         }
 
-        _statusRoots[StatusEffectType.Sleep].gameObject.SetActive(sleepActive);
-        _statusRoots[StatusEffectType.Stun].gameObject.SetActive(stunActive);
+        foreach (var status in state.Statuses.Statuses) {
+            if (_statusRoots.TryGetValue(status.Spec.Type, out var root)) {
+                root.gameObject.SetActive(true);
+            }
+        }
     }
 
     public void OnEvent(UnitEvent e) {

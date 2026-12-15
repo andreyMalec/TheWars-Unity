@@ -22,6 +22,9 @@ public sealed class Simulation {
     public readonly Queue<SpellSpawnRequest> SpellSpawnRequests = new();
     public readonly Queue<int> ProjectileRemovalRequests = new();
 
+    // Счётчики попаданий для статусов с hitsToProc
+    public readonly StatusHitTracker StatusHits = new();
+
     public Simulation(ConfigDatabase configDatabase, int tickRate) {
         Frame = new Frame(1f / tickRate, configDatabase);
         SpawnQueue = new SpawnQueue();

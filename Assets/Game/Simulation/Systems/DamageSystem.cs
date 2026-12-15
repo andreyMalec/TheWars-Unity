@@ -43,13 +43,18 @@ public sealed class DamageSystem : ISystem {
             s.DamageRequests.Enqueue(new DamageRequest {
                 SourceEntityId = projectile.SourceEntityId,
                 TargetEntityId = unit.Id,
-                Amount = projectile.Damage,
+                Amount = Mathf.Max(0, Mathf.RoundToInt(projectile.Damage)),
                 Source = DamageSource.Projectile,
                 HitPoint = hitPoint,
                 ProjectileId = projectile.Id,
                 OnHit = config.statusOnHit,
                 Side = AffectSide.Enemies,
             });
+
+            if (!isBoomerang) {
+                // Урон слабеет после каждого пробития
+                projectile.Damage *= Mathf.Clamp01(config.pierceDamageMultiplier);
+            }
 
             if (!isBoomerang && projectile.HitsRemaining <= 0) {
                 s.ProjectileRemovalRequests.Enqueue(projectile.Id);
@@ -68,7 +73,7 @@ public sealed class DamageSystem : ISystem {
         s.DamageRequests.Enqueue(new DamageRequest {
             SourceEntityId = projectile.SourceEntityId,
             TargetEntityId = projectile.TargetEntityId,
-            Amount = projectile.Damage,
+            Amount = Mathf.Max(0, Mathf.RoundToInt(projectile.Damage)),
             Source = DamageSource.Projectile,
             ProjectileId = projectile.Id,
             HitPoint = baseState.Position,

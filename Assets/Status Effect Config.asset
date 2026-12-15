@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf8bc519a743e9c49af4487378497173, type: 3}
   m_Name: Status Effect Config
   m_EditorClassIdentifier: TheWars.Simulation::StatusEffectConfig
-  type: 1
-  durationTicks: 60
-  stacking: 1
+  type: 5
+  durationTicks: 120
+  stacking: 0
   maxStacks: 3
   periodTicks: 30
   damagePerPeriod: 1
@@ -23,3 +23,4 @@ MonoBehaviour:
   modifierValue: -0.2
   flags: 0
   wakesOnDamage: 1
+  side: 2

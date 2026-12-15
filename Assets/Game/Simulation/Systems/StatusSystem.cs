@@ -12,6 +12,40 @@ public sealed class StatusSystem : ISystem, IEventListener<UnitEvent> {
     public void Run(Simulation s, Frame fr) {
         ApplyRequests(s, fr);
         TickStatuses(s, fr);
+        ReconcileControlEffects(fr);
+    }
+
+    /**
+     * Charm подменяет команду юнита (он идёт и атакует как противник), Fear разворачивает движение.
+     * Здесь же отслеживается окончание этих эффектов, чтобы юнит разошёлся с соседями.
+     */
+    private static void ReconcileControlEffects(Frame fr) {
+        foreach (var pair in fr.Units) {
+            var unit = pair.Value;
+            if (!unit.IsAlive) continue;
+
+            var charmed = unit.Statuses.Charmed;
+            if (charmed && !unit.CharmedByStatus) {
+                unit.CharmOriginalTeam = unit.Team;
+                unit.Team = Opposite(unit.Team);
+                unit.CharmedByStatus = true;
+            } else if (!charmed && unit.CharmedByStatus) {
+                unit.Team = unit.CharmOriginalTeam;
+                unit.CharmedByStatus = false;
+                unit.NeedsSeparation = true;
+            }
+
+            var feared = unit.Statuses.Feared;
+            if (unit.WasFeared && !feared) {
+                unit.NeedsSeparation = true;
+            }
+
+            unit.WasFeared = feared;
+        }
+    }
+
+    private static Team Opposite(Team team) {
+        return team == Team.Left ? Team.Right : Team.Left;
     }
 
     public void OnEvent(UnitEvent e) {

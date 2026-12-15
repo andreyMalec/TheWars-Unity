@@ -28,7 +28,7 @@ public sealed class MovementSystem : ISystem {
             };
 
             var speed = state.Stats.Get(StatType.MoveSpeed);
-            var targetPosition = fr.GetEnemyBasePosition(state);
+            var targetPosition = ResolveWalkTarget(fr, state);
             var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
             var direction = UnitColliderUtility.ResolveDirection(state.Direction, desired.x - state.Position.x);
             state.Direction = direction;
@@ -42,7 +42,7 @@ public sealed class MovementSystem : ISystem {
 
             var context = map[id];
             var speed = state.Stats.Get(StatType.MoveSpeed);
-            var targetPosition = fr.GetEnemyBasePosition(state);
+            var targetPosition = ResolveWalkTarget(fr, state);
             var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
             if (CheckAttacking(fr, state, config) && CanMoveTo(fr, state.Team, id, desired, context, sortedIds, map)) {
                 state.IsMoving = (desired - state.Position).sqrMagnitude > 0.000001f;
@@ -53,9 +53,75 @@ public sealed class MovementSystem : ISystem {
 
             context.resolvedPosition = state.Position;
         }
+
+        ResolveSeparation(fr, sortedIds);
+    }
+
+    /**
+     * После окончания Fear/Charm юнит может оказаться внутри других юнитов.
+     * Пока пересечение не разрешено, он выталкивается из ближайшего соседа.
+     */
+    private static void ResolveSeparation(Frame fr, List<int> sortedIds) {
+        for (var i = 0; i < sortedIds.Count; i++) {
+            var unit = fr.Units[sortedIds[i]];
+            if (!unit.NeedsSeparation) continue;
+
+            var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
+            var radius = config.movementCenter.x;
+
+            var overlapFound = false;
+            var push = Vector2.zero;
+
+            for (var j = 0; j < sortedIds.Count; j++) {
+                if (j == i) continue;
+                var other = fr.Units[sortedIds[j]];
+                if (other.Statuses.Feared || other.Abilities.IsInvisible(fr.Tick)) continue;
+
+                var otherConfig = fr.FindConfig<UnitConfig>(other.ConfigId);
+                var otherRadius = otherConfig.movementCenter.x;
+
+                var minDistance = radius + otherRadius;
+                var delta = unit.Position - other.Position;
+                var distance = delta.magnitude;
+                if (distance >= minDistance) continue;
+
+                overlapFound = true;
+
+                if (distance < 0.0001f) {
+                    // Полное совпадение позиций - толкаем в сторону от базы противника
+                    push += new Vector2(unit.Team == Team.Left ? -1f : 1f, 0.5f) * minDistance;
+                    continue;
+                }
+
+                push += delta / distance * (minDistance - distance);
+            }
+
+            if (overlapFound) {
+                unit.Position += push;
+                unit.IsMoving = true;
+            } else {
+                unit.NeedsSeparation = false;
+            }
+        }
+    }
+
+    /**
+     * Куда юнит идёт: обычный юнит - к вражеской базе (Charm уже подменил Team, так что
+     * очарованный идёт к базе своих бывших союзников), испуганный - убегает к своей.
+     */
+    private static Vector2 ResolveWalkTarget(Frame fr, UnitState unit) {
+        // Очарованный уже имеет вражескую Team, но "своя" база для побега - исходная
+        var homeTeam = unit.CharmedByStatus ? unit.CharmOriginalTeam : unit.Team;
+        if (unit.Statuses.Feared && fr.TryFindBaseByTeam(homeTeam, out var ownBase)) {
+            return ownBase.Position;
+        }
+
+        return fr.GetEnemyBasePosition(unit);
     }
 
     private static bool CheckAttacking(Frame fr, UnitState unit, UnitConfig config) {
+        // Испуганный юнит не останавливается на атаку - он бежит
+        if (unit.Statuses.Feared) return true;
         if (unit.Statuses.BlocksMovement) return false;
 
         if (unit.Attack.IsAttacking(fr)) {
@@ -88,7 +154,11 @@ public sealed class MovementSystem : ISystem {
         var movementDirection = desiredPosition - context.startPosition;
         var hasMovement = movementDirection.sqrMagnitude > 0.00001f;
         var radius = context.radii;
-        var selfInvisible = frame.Units[unitId].Abilities.IsInvisible(frame.Tick);
+        var self = frame.Units[unitId];
+        var selfInvisible = self.Abilities.IsInvisible(frame.Tick);
+
+        // Fear позволяет проходить сквозь юнитов (в обе стороны)
+        var selfFeared = self.Statuses.Feared;
 
         for (var i = 0; i < sortedIds.Count; i++) {
             var otherId = sortedIds[i];
@@ -97,7 +167,8 @@ public sealed class MovementSystem : ISystem {
             }
 
             // Невидимость позволяет проходить сквозь юнитов в обе стороны
-            if (selfInvisible || frame.Units[otherId].Abilities.IsInvisible(frame.Tick)) {
+            var other = frame.Units[otherId];
+            if (selfInvisible || selfFeared || other.Abilities.IsInvisible(frame.Tick) || other.Statuses.Feared) {
                 continue;
             }
 

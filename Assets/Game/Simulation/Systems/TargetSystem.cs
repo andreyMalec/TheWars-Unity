@@ -7,20 +7,23 @@ public sealed class TargetSystem : ISystem {
             if (!unit.IsAlive) continue;
 
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
-            unit.TargetEntityId =
-                FindTargetId(fr, unit.Team, unit.Position, TargetingUtility.OptionsFor(config));
+            var strategy = TargetingUtility.StrategyFor(config);
+            var context = TargetingUtility.ContextFor(config);
+
+            unit.TargetEntityId = strategy.FindTarget(fr, unit.Team, unit.Position, context, out var target)
+                ? target.Id
+                : 0;
         }
 
         foreach (var pair in fr.Turrets) {
             var turret = pair.Value;
             var turretConfig = fr.FindConfig<TurretConfig>(turret.ConfigId);
-            turret.TargetEntityId =
-                FindTargetId(fr, turret.Team, turret.Position, TargetingUtility.OptionsFor(turretConfig));
-        }
-    }
+            var strategy = TargetingUtility.StrategyFor(turretConfig);
+            var context = TargetingUtility.ContextFor(turretConfig);
 
-    private static int FindTargetId(Frame fr, Team team, Vector2 origin, TargetingOptions options) {
-        TargetingUtility.FindTarget(fr, team, origin, options, out var damageable);
-        return damageable?.Id ?? 0;
+            turret.TargetEntityId = strategy.FindTarget(fr, turret.Team, turret.Position, context, out var target)
+                ? target.Id
+                : 0;
+        }
     }
 }

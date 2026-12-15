@@ -16,18 +16,15 @@ MonoBehaviour:
   entityType: 0
   cost: 5
   attackRange: 50
-  damage: 10
+  damage: 5
   rotateToTarget: 1
-  targetingMode: 0
-  preferUnits: 1
-  clusterRadius: 15
-  clusterMinUnits: 2
+  targetingStrategy: {fileID: 11400000, guid: 7e47e14f6234812449ad6c0d10d3fc55, type: 2}
   attackTicks:
   - type: 0
     value: 30
   - type: 1
     value: 30
-  projectilePrefab: {fileID: 9172579707124366618, guid: 9466c251b2ed287418a1421cf3ae8df2, type: 3}
+  projectilePrefab: {fileID: 9172579707124366618, guid: 1ae59b40723574d45abee9feed135bc5, type: 3}
   projectilePositions:
   - {x: 0.831, y: 0.017}
   prefab: {fileID: 9172579707124366618, guid: 8cf99a8940b77de47ac586fa161d9e20, type: 3}

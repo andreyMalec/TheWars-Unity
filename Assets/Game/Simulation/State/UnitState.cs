@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public enum UnitDirection {
@@ -22,6 +23,16 @@ public sealed class UnitState : Damageable {
     public StatSheet Stats { get; } = new();
     public StatusEffectSet Statuses { get; }
     public AbilityState Abilities { get; } = new();
+
+    // Charm подменяет команду юнита; здесь хранится исходная для восстановления
+    public bool CharmedByStatus;
+    public Team CharmOriginalTeam;
+    // После окончания Fear/Charm юнит должен разойтись с другими юнитами
+    public bool NeedsSeparation;
+    public bool WasFeared;
+
+    // Рантайм-состояние триггеров способностей, ключ - id конфига способности
+    public Dictionary<ConfigId, AbilityTriggerRuntime> AbilityRuntimes { get; } = new();
 
     public UnitState() {
         Statuses = new StatusEffectSet(Stats);

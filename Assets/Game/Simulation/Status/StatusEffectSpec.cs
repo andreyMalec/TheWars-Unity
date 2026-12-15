@@ -5,6 +5,8 @@ public enum StatusEffectType {
     Slow,
     Stun,
     Sleep,
+    Fear,
+    Charm,
 }
 
 public enum StackingRule {

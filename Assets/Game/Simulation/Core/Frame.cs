@@ -238,8 +238,10 @@ public sealed class Frame {
     }
 
     public Vector2 GetEnemyBasePosition(UnitState unit) {
+        // Очарованный юнит считается частью вражеской команды
+        var team = unit.CharmedByStatus ? unit.CharmOriginalTeam : unit.Team;
         foreach (var pair in _bases) {
-            if (pair.Value.Team != unit.Team) {
+            if (pair.Value.Team != team) {
                 return pair.Value.Position;
             }
         }
@@ -248,8 +250,9 @@ public sealed class Frame {
     }
 
     public BaseState GetEnemyBase(UnitState unit) {
+        var team = unit.CharmedByStatus ? unit.CharmOriginalTeam : unit.Team;
         foreach (var pair in _bases) {
-            if (pair.Value.Team != unit.Team) {
+            if (pair.Value.Team != team) {
                 return pair.Value;
             }
         }

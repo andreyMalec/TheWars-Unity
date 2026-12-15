@@ -8,6 +8,8 @@ public sealed class StatusEffectSet {
     public IReadOnlyList<ActiveStatus> Statuses => _statuses;
     public bool BlocksMovement { get; private set; }
     public bool BlocksAttack { get; private set; }
+    public bool Feared { get; private set; }
+    public bool Charmed { get; private set; }
 
     public StatusEffectSet(StatSheet stats) {
         _stats = stats;
@@ -83,10 +85,15 @@ public sealed class StatusEffectSet {
 
         BlocksMovement = false;
         BlocksAttack = false;
+        Feared = false;
+        Charmed = false;
 
         for (var i = 0; i < _statuses.Count; i++) {
             var active = _statuses[i];
             var spec = active.Spec;
+
+            if (spec.Type == StatusEffectType.Fear) Feared = true;
+            if (spec.Type == StatusEffectType.Charm) Charmed = true;
 
             if ((spec.Flags & StatusFlags.BlockMovement) != 0) BlocksMovement = true;
             if ((spec.Flags & StatusFlags.BlockAttack) != 0) BlocksAttack = true;

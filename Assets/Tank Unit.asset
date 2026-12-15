@@ -25,6 +25,7 @@ MonoBehaviour:
   canAttackWhileWalking: 0
   projectilePrefab: {fileID: 0}
   statusOnHit: []
+  spellTriggers: []
   abilities: 32
   shieldHits: 10
   evadeCharges: 10
@@ -32,10 +33,8 @@ MonoBehaviour:
   parryCooldown: 1
   parryEffect: {fileID: 11400000, guid: 02560fbfcd29650468c056779b8d0378, type: 2}
   flyingHeight: 1
-  targetingMode: 0
-  preferUnits: 0
-  clusterRadius: 3
-  clusterMinUnits: 2
+  abilityConfigs: []
+  targetingStrategy: {fileID: 0}
   collider:
   - {x: 0.12020469, y: 1.6442884}
   - {x: -0.40196553, y: 0.77497137}

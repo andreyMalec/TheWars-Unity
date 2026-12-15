@@ -7,7 +7,7 @@ public sealed class ProjectileState {
     public Team Team;
     public int SourceEntityId;
     public int TargetEntityId;
-    public int Damage;
+    public float Damage;
     public Vector2 Position;
     public Vector2 Velocity;
     public Vector2 Direction;

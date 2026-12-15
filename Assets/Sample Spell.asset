@@ -46,7 +46,7 @@ MonoBehaviour:
   damagePeriodSeconds: 0.25
   damageSide: 0
   explodeOnExpire: 1
-  explosionDamage: 20
+  explosionDamage: 5
   explosionRadius: 10
   explosionSide: 0
   explosionStatuses: []

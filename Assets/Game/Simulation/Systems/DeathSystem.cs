@@ -27,6 +27,18 @@ public sealed class DeathSystem : ISystem {
                 $"[DeathSystem] Unit (ID {_removeBuffer[i]}) has been removed from the world due to zero health.");
         }
 
+        // Смерть очарованного юнита сбрасывает чарм (иначе могут остаться висячие ссылки на его команду)
+        foreach (var pair in fr.Units) {
+            var unit = pair.Value;
+            if (!unit.CharmedByStatus) continue;
+            if (unit.IsAlive) continue;
+
+            unit.Team = unit.CharmOriginalTeam;
+            unit.CharmedByStatus = false;
+            unit.NeedsSeparation = false;
+            unit.WasFeared = false;
+        }
+
         foreach (var pair in fr.Bases) {
             if (pair.Value.Health <= 0) {
                 // TODO win/lose

@@ -1,7 +1,67 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class AbilitySystem : ISystem {
+public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
+    // Юниты, получившие урон в этом тике (для триггера OnHit)
+    private readonly HashSet<int> _damagedThisTick = new();
+    private readonly HashSet<int> _damagedBuffer = new();
+    private Simulation _simulation;
+
+    public void Init(Simulation simulation) {
+        _simulation = simulation;
+        simulation.Events.Subscribe(this);
+    }
+
     public void Run(Simulation s, Frame fr) {
+        TickInvisibility(s, fr);
+        TickAbilityTriggers(s, fr);
+    }
+
+    public void OnEvent(UnitEvent e) {
+        if (e is not UnitEvent.DamageTaken damage) return;
+        _damagedThisTick.Add(damage.EntityId);
+    }
+
+    private void TickAbilityTriggers(Simulation s, Frame fr) {
+        if (fr.Units.Count == 0) return;
+
+        // События урона приходят между запусками систем: снимок и очистка
+        _damagedBuffer.Clear();
+        foreach (var id in _damagedThisTick) {
+            _damagedBuffer.Add(id);
+        }
+
+        _damagedThisTick.Clear();
+
+        foreach (var pair in fr.Units) {
+            var unit = pair.Value;
+            if (!unit.IsAlive) continue;
+
+            var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
+            if (config?.abilityConfigs == null) continue;
+
+            var hitThisTick = _damagedBuffer.Contains(unit.Id);
+
+            for (var i = 0; i < config.abilityConfigs.Length; i++) {
+                var ability = config.abilityConfigs[i];
+                if (ability == null || ability.trigger == null || ability.action == null) continue;
+
+                if (!unit.AbilityRuntimes.TryGetValue(ability.id, out var runtime)) {
+                    runtime = new AbilityTriggerRuntime();
+                    unit.AbilityRuntimes[ability.id] = runtime;
+                }
+
+                var ctx = new AbilityTriggerContext(s, fr, unit, runtime, hitThisTick);
+                if (!ability.trigger.ShouldFire(ctx)) continue;
+
+                ability.trigger.OnFired(ctx);
+                runtime.Fired = true;
+                ability.action.Execute(s, fr, unit);
+            }
+        }
+    }
+
+    private void TickInvisibility(Simulation s, Frame fr) {
         foreach (var pair in fr.Units) {
             var unit = pair.Value;
             if (!unit.IsAlive) continue;

@@ -44,13 +44,15 @@ public sealed class StatusEffectConfig : ScriptableObject, EntityConfig {
 
         _damageOverTime = type == StatusEffectType.DamageOverTime;
         _statModifier = type == StatusEffectType.Slow;
-        _control = type == StatusEffectType.Stun || type == StatusEffectType.Sleep;
+        _control = type is StatusEffectType.Stun or StatusEffectType.Sleep or StatusEffectType.Fear;
         _sleep = type == StatusEffectType.Sleep;
         _stack = stacking == StackingRule.Stack;
 
-        if (_control && flags == StatusFlags.None) {
+        if (type == StatusEffectType.Fear) {
+            flags = StatusFlags.BlockAttack;
+        } else if (_control && flags == StatusFlags.None) {
             flags = StatusFlags.BlockMovement | StatusFlags.BlockAttack;
-        } else {
+        } else if (!_control) {
             flags = StatusFlags.None;
         }
     }
@@ -76,8 +78,11 @@ public sealed class StatusEffectConfig : ScriptableObject, EntityConfig {
 
 [System.Serializable]
 public struct StatusOnHit {
-    public StatusEffectConfig status;
+    [Expandable] public StatusEffectConfig status;
 
     [Tooltip("0 - использовать длительность из конфига статуса")]
     public int durationTicks;
+
+    [Tooltip("Сколько попаданий должно пройти, чтобы наложить статус (1 - каждое попадание)")]
+    public int hitsToProc;
 }

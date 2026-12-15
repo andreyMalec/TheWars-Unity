@@ -32,8 +32,8 @@ public sealed class UnitView : MonoBehaviour {
 
     public void Present(in UnitState state) {
         _state = state;
-        var scaleX = state.Direction == UnitDirection.Left ? -1f : 1f;
-        transform.localScale = new Vector3(scaleX, 1f, 1f);
+        var scaleX = state.Team == Team.Left ? 1f : -1f;
+        transform.localScale = Vector3.Lerp(transform.localScale, new Vector3(scaleX, 1f, 1f), 0.1f);
 
         var height = state.Abilities.IsFlying && unitConfig != null ? unitConfig.flyingHeight : 0f;
         if (state.IsAlive)
