@@ -11,7 +11,7 @@ using UnityEngine;
 public sealed class CorpseState : Damageable {
     public int Id { get; set; }
     public ConfigId ConfigId { get; set; }
-    public Vector2 Position { get; set; }
+    public EntityPosition Position { get; set; }
 
     public int Health { get; set; }
     public int MaxHealth { get; set; }

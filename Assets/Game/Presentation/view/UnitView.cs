@@ -35,9 +35,9 @@ public sealed class UnitView : MonoBehaviour {
         var scaleX = state.Team == Team.Left ? 1f : -1f;
         transform.localScale = Vector3.Lerp(transform.localScale, new Vector3(scaleX, 1f, 1f), 0.1f);
 
-        var height = state.Abilities.IsFlying && unitConfig != null ? unitConfig.flyingHeight : 0f;
+        var height = state.Position.height + (state.Abilities.IsFlying && unitConfig != null ? unitConfig.flyingHeight : 0f);
         if (state.IsAlive)
-            transform.position = new Vector3(state.Position.x, state.Position.y + height, state.Position.x / 100);
+            transform.position = new Vector3(state.Position.x, state.Position.y + height, state.Position.y / 100);
         else
             transform.position = new Vector3(state.Position.x, state.Position.y + height, 5f);
         _animator.Present(state);
@@ -58,7 +58,8 @@ public sealed class UnitView : MonoBehaviour {
                 _animator.PlayDeathAnimation();
                 break;
             case UnitEvent.DamageTaken damageTaken:
-                var hit = Instantiate(onHitPrefab, damageTaken.HitPoint, Quaternion.identity);
+                var hitPos = new Vector3(damageTaken.HitPoint.x, damageTaken.HitPoint.y + damageTaken.HitPoint.height, 0f);
+                var hit = Instantiate(onHitPrefab, hitPos, Quaternion.identity);
                 // hit.transform.SetParent(transform);
                 break;
         }

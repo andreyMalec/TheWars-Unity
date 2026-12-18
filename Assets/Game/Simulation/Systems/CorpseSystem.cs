@@ -8,11 +8,8 @@ using UnityEngine;
 public sealed class CorpseSystem : ISystem {
     private readonly List<CorpseState> _mergeBuffer = new();
     private readonly List<int> _removeBuffer = new();
-    private float _groundLevel;
-    private const float GroundOffset = .1f;
 
     public void Init(Simulation simulation) {
-        _groundLevel = simulation.World.ground;
     }
 
     public void Run(Simulation s, Frame fr) {
@@ -35,7 +32,8 @@ public sealed class CorpseSystem : ISystem {
     private void Spawn(Frame fr, CorpseConfig config, CorpseSpawnRequest request) {
         var weight = Mathf.Max(1, request.Weight);
         var mergeRadiusSqr = config.mergeRadius * config.mergeRadius;
-        var requestPosition = new Vector2(request.Position.x, _groundLevel + GroundOffset);
+        // Позиция трупа — точка в плоскости поля боя (изометрическая сетка)
+        var requestPosition = request.Position.Flat;
 
         CorpseState anchor = null;
         _mergeBuffer.Clear();
@@ -45,7 +43,7 @@ public sealed class CorpseSystem : ISystem {
             // Гора — финальный размер кучи: новые трупы рядом не прирастают к ней,
             // а образуют собственную кучу, которую тоже можно сломать
             if (corpse.IsMountain) continue;
-            if ((corpse.Position - requestPosition).sqrMagnitude > mergeRadiusSqr) continue;
+            if (corpse.Position.FlatSqrDistanceTo(requestPosition) > mergeRadiusSqr) continue;
 
             _mergeBuffer.Add(corpse);
             if (anchor == null || IsBetterAnchor(corpse, anchor, requestPosition)) {
@@ -94,7 +92,7 @@ public sealed class CorpseSystem : ISystem {
     private static bool IsBetterAnchor(CorpseState candidate, CorpseState current, Vector2 position) {
         if (candidate.Parts != current.Parts) return candidate.Parts > current.Parts;
 
-        return (candidate.Position - position).sqrMagnitude < (current.Position - position).sqrMagnitude;
+        return candidate.Position.FlatSqrDistanceTo(position) < current.Position.FlatSqrDistanceTo(position);
     }
 
     private void RemoveDestroyed(Frame fr) {

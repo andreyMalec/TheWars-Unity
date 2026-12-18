@@ -61,7 +61,7 @@ public sealed class ProjectileView : MonoBehaviour {
     }
 
     public void Present(ProjectileState state) {
-        var current = new Vector3(state.Position.x, state.Position.y, 0f);
+        var current = new Vector3(state.Position.x, state.Position.y + state.Height, 0f);
         transform.position = current;
         if (rotateTowardsTarget) {
             var dir = state.Direction;
@@ -109,22 +109,24 @@ public sealed class ProjectileView : MonoBehaviour {
         _futurePoints.Clear();
 
         var position = state.Position;
-        var velocity = state.Velocity;
-        if (velocity.sqrMagnitude <= Epsilon && state.Direction.sqrMagnitude > Epsilon) {
-            velocity = state.Direction * state.Speed;
-        }
+        var height = state.Height;
+        var velocity = state.Direction * state.Speed;
+
+        var verticalVelocity = state.VerticalVelocity;
+        var gravity = projectileConfig != null ? projectileConfig.gravity : 0f;
+        var isBallistic = state.Type == ProjectileType.Ballistic;
 
         var remainingLifetime = state.Lifetime;
-        _futurePoints.Add(new Vector3(position.x, position.y, 0f));
+        _futurePoints.Add(new Vector3(position.x, position.y + height, 0f));
 
         for (var i = 0; i < futureSteps && remainingLifetime > 0f; i++) {
             var step = Mathf.Min(futureStepTime, remainingLifetime);
-            if (state.Type == ProjectileType.Ballistic) {
-                velocity += Vector2.down * (projectileConfig.gravity * step);
-            }
-
             position += velocity * step;
-            _futurePoints.Add(new Vector3(position.x, position.y, 0f));
+            if (isBallistic) {
+                verticalVelocity -= gravity * step;
+                height += verticalVelocity * step;
+            }
+            _futurePoints.Add(new Vector3(position.x, position.y + height, 0f));
             remainingLifetime -= step;
         }
     }

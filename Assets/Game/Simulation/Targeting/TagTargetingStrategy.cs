@@ -22,7 +22,7 @@ public sealed class TagTargetingStrategy : TargetingStrategy {
             if (!IsTargetable(fr, unit, team, ctx, requirePriorityTag)) continue;
             if (!unit.Tags.Has(requiredTag)) continue;
 
-            var distanceSqr = (unit.Position - origin).sqrMagnitude;
+            var distanceSqr = unit.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr >= bestDistanceSqr) continue;
 
             best = unit;
@@ -30,9 +30,5 @@ public sealed class TagTargetingStrategy : TargetingStrategy {
         }
 
         return best != null;
-    }
-
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        return true;
     }
 }

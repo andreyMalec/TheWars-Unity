@@ -7,10 +7,10 @@ public interface ProjectileEvent : IEvent {
     public interface Hit : ProjectileEvent {
         public struct Unit : Hit {
             public int EntityId { get; }
-            public Vector2 HitPoint { get; }
+            public EntityPosition HitPoint { get; }
             [NotNull] public UnitState UnitTarget { get; }
 
-            public Unit(int entityId, Vector2 hitPoint, [NotNull] UnitState unitTarget) {
+            public Unit(int entityId, EntityPosition hitPoint, [NotNull] UnitState unitTarget) {
                 EntityId = entityId;
                 HitPoint = hitPoint;
                 UnitTarget = unitTarget;

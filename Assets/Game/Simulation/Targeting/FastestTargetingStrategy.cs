@@ -21,9 +21,4 @@ public sealed class FastestTargetingStrategy : TargetingStrategy {
 
         return best != null;
     }
-
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        // Скоростного юнита всегда предпочитаем базе
-        return true;
-    }
 }

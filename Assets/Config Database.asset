@@ -17,6 +17,12 @@ MonoBehaviour:
     ground: -3.2
     groundObject: {fileID: 0}
     corpseConfig: {fileID: 11400000, guid: 7b1e3d5a9c2f4a6e8b0d2f4a6c8e0a12, type: 2}
+    grid:
+      columns: 6
+      rows: 10
+      cellWidth: 8
+      cellHeight: 4
+      baseMargin: 2
   epoches:
   - {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   - {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}

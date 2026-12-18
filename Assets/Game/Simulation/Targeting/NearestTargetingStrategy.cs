@@ -12,7 +12,7 @@ public sealed class NearestTargetingStrategy : TargetingStrategy {
             var unit = pair.Value;
             if (!IsTargetable(fr, unit, team, ctx, requirePriorityTag)) continue;
 
-            var distanceSqr = (unit.Position - origin).sqrMagnitude;
+            var distanceSqr = unit.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr >= bestDistanceSqr) continue;
 
             best = unit;

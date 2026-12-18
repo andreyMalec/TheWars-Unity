@@ -21,12 +21,14 @@ public sealed class Frame {
 
     private readonly ConfigDatabase _configDatabase;
 
+    public IsometricGrid Grid { get; }
     public int Tick = 0;
     public float DeltaTime { get; private set; }
 
     public Frame(float tickDeltaTime, ConfigDatabase configDatabase) {
         DeltaTime = tickDeltaTime;
         _configDatabase = configDatabase;
+        Grid = new IsometricGrid(configDatabase.World.grid);
     }
 
     public ImmutableArray<Epoch> Epoches() {
@@ -145,7 +147,7 @@ public sealed class Frame {
         return false;
     }
 
-    public bool TryGetEntityPositionAndTeam(int entityId, out Vector2 position, out Team team) {
+    public bool TryGetEntityPositionAndTeam(int entityId, out EntityPosition position, out Team team) {
         if (TryGetEntityPosition(entityId, out position)) {
             return TryGetEntityTeam(entityId, out team);
         }
@@ -154,7 +156,7 @@ public sealed class Frame {
         return false;
     }
 
-    public bool TryGetEntityPosition(int entityId, out Vector2 position) {
+    public bool TryGetEntityPosition(int entityId, out EntityPosition position) {
         if (Units.TryGetValue(entityId, out var unit)) {
             position = unit.Position;
             return true;
@@ -185,7 +187,7 @@ public sealed class Frame {
             return true;
         }
 
-        position = Vector2.zero;
+        position = EntityPosition.Zero;
         return false;
     }
 
@@ -224,38 +226,6 @@ public sealed class Frame {
         return false;
     }
 
-    public bool GetEntityWorldBounds(int entityId, out Vector2 min, out Vector2 max) {
-        if (Units.TryGetValue(entityId, out var unit)) {
-            var config = FindConfig<UnitConfig>(unit.ConfigId);
-            UnitColliderUtility.GetWorldColliderBox(
-                config.colliderBox,
-                unit.Position,
-                UnitColliderUtility.IsMirrored(unit.Direction),
-                out min,
-                out max);
-            return true;
-        }
-
-        if (Bases.TryGetValue(entityId, out var baseState)) {
-            var config = FindConfig<BaseConfig>(baseState.ConfigId);
-            BaseBoundsUtility.GetWorldBounds(baseState, config, out min, out max);
-            return true;
-        }
-
-        if (Corpses.TryGetValue(entityId, out var corpse)) {
-            var config = FindConfig<CorpseConfig>(corpse.ConfigId);
-            var radius = config != null ? config.RadiusFor(corpse.Tier) : 1f;
-            var extent = new Vector2(radius, radius);
-            min = corpse.Position - extent;
-            max = corpse.Position + extent;
-            return true;
-        }
-
-        min = Vector2.zero;
-        max = Vector2.zero;
-        return false;
-    }
-
     public bool TryGetUnit(int entityId, out UnitState unit, out UnitConfig config) {
         if (Units.TryGetValue(entityId, out unit)) {
             config = FindConfig<UnitConfig>(unit.ConfigId);
@@ -266,7 +236,38 @@ public sealed class Frame {
         return false;
     }
 
-    public Vector2 GetEnemyBasePosition(int entityId) {
+    /** Радиус юнита/базы/кучи (круговая коллизия). */
+    public float GetEntityRadius(int entityId) {
+        if (Units.TryGetValue(entityId, out var unit)) {
+            var config = FindConfig<UnitConfig>(unit.ConfigId);
+            return config != null ? UnitColliderUtility.GetRadius(config) : 1f;
+        }
+
+        if (Bases.TryGetValue(entityId, out var baseState)) {
+            var baseConfig = FindConfig<BaseConfig>(baseState.ConfigId);
+            if (baseConfig == null) return 3f;
+            var size = baseConfig.colliderSize;
+            var halfExtents = 0.5f * new Vector2(Mathf.Abs(size.x), Mathf.Abs(size.y));
+            return Mathf.Max(halfExtents.x, halfExtents.y);
+        }
+
+        if (Corpses.TryGetValue(entityId, out var corpse)) {
+            var corpseConfig = FindConfig<CorpseConfig>(corpse.ConfigId);
+            return corpseConfig != null ? corpseConfig.RadiusFor(corpse.Tier) : 1f;
+        }
+
+        return 0f;
+    }
+
+    /** Круговая проверка дальности в плоскости поля: расстояние между центрами минус радиус цели. */
+    public bool IsInRange(EntityPosition origin, Damageable target, float range) {
+        if (range <= 0f) return true;
+        var radius = GetEntityRadius(target.Id);
+        var reach = range + radius;
+        return target.Position.FlatSqrDistanceTo(origin) <= reach * reach;
+    }
+
+    public EntityPosition GetEnemyBasePosition(int entityId) {
         if (Units.TryGetValue(entityId, out var unit)) {
             return GetEnemyBasePosition(unit);
         }
@@ -274,7 +275,7 @@ public sealed class Frame {
         return Vector2.zero;
     }
 
-    public Vector2 GetEnemyBasePosition(UnitState unit) {
+    public EntityPosition GetEnemyBasePosition(UnitState unit) {
         // Очарованный юнит считается частью вражеской команды
         var team = unit.CharmedByStatus ? unit.CharmOriginalTeam : unit.Team;
         foreach (var pair in _bases) {
@@ -283,7 +284,7 @@ public sealed class Frame {
             }
         }
 
-        return Vector2.zero;
+        return EntityPosition.Zero;
     }
 
     public BaseState GetEnemyBase(UnitState unit) {

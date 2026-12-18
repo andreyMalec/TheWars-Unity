@@ -31,7 +31,7 @@ public sealed class DamageSystem : ISystem {
             var corpseConfig = fr.FindConfig<CorpseConfig>(corpse.ConfigId);
             var pileRadius = corpseConfig != null ? corpseConfig.RadiusFor(corpse.Tier) : 1f;
             var hitDistance = config.radius + pileRadius;
-            var toTarget = corpse.Position - projectile.Position;
+            var toTarget = corpse.Position.Flat - projectile.Position.Flat;
             if (toTarget.sqrMagnitude > hitDistance * hitDistance) continue;
 
             projectile.HitTargets.Add(corpse.Id);
@@ -72,7 +72,7 @@ public sealed class DamageSystem : ISystem {
             var unitConfig = fr.FindConfig<UnitConfig>(unit.ConfigId);
             var targetRadius = UnitColliderUtility.GetRadius(unitConfig);
             var hitDistance = config.radius + targetRadius;
-            var toTarget = unit.Position - projectile.Position;
+            var toTarget = unit.Position.Flat - projectile.Position.Flat;
             if (toTarget.sqrMagnitude > hitDistance * hitDistance) continue;
 
             projectile.HitTargets.Add(unit.Id);
@@ -110,8 +110,10 @@ public sealed class DamageSystem : ISystem {
     private void TryDamageBase(Simulation s, Frame fr, ProjectileState projectile, ProjectileConfig config) {
         if (!fr.TryFindBase(projectile.TargetEntityId, out var baseState)) return;
 
-        var hitDistance = config.radius;
-        var toTarget = baseState.Position - projectile.Position;
+        var baseConfig = fr.FindConfig<BaseConfig>(baseState.ConfigId);
+        var baseRadius = baseConfig != null ? BaseBoundsUtility.GetRadius(baseConfig) : 0f;
+        var hitDistance = config.radius + baseRadius;
+        var toTarget = baseState.Position.Flat - projectile.Position.Flat;
         if (toTarget.sqrMagnitude > hitDistance * hitDistance) return;
 
         s.DamageRequests.Enqueue(new DamageRequest {
@@ -179,13 +181,13 @@ public sealed class DamageSystem : ISystem {
         }
     }
 
-    private static void TriggerSpellOnHit(Simulation s, Frame fr, DamageRequest request, Vector2 targetPosition) {
+    private static void TriggerSpellOnHit(Simulation s, Frame fr, DamageRequest request, EntityPosition targetPosition) {
         // Спелл-урон не должен сам по себе порождать on-hit спеллы (иначе AoE спамит их каждый период)
         if (request.Source != DamageSource.Melee && request.Source != DamageSource.Projectile) return;
 
         if (!fr.TryGetEntityPosition(request.SourceEntityId, out var sourcePosition)) return;
 
-        var direction = targetPosition - sourcePosition;
+        var direction = targetPosition.Flat - sourcePosition.Flat;
         if (direction.sqrMagnitude <= 0.0001f) {
             direction = Vector2.right;
         }

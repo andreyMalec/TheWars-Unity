@@ -46,7 +46,7 @@ public sealed class SpellView : MonoBehaviour {
 
     public void Present(SpellState state) {
         _state = state;
-        transform.position = new Vector3(state.Position.x, state.Position.y, 0f);
+        transform.position = new Vector3(state.Position.x, state.Position.y + state.Position.height, 0f);
 
         var scale = Mathf.Max(0f, state.Scale);
         var radius = Mathf.Max(0f, state.Radius);
@@ -70,7 +70,7 @@ public sealed class SpellView : MonoBehaviour {
             case SpellEvent.Exploded exploded:
                 if (spellConfig != null && spellConfig.explosionPrefab != null) {
                     var explosion = Instantiate(spellConfig.explosionPrefab,
-                        new Vector3(exploded.Position.x, exploded.Position.y, 0f),
+                        new Vector3(exploded.Position.x, exploded.Position.y + exploded.Position.height, 0f),
                         Quaternion.identity);
                     explosion.transform.localScale = Vector3.one * exploded.Radius;
                 }

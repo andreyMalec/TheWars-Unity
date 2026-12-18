@@ -60,7 +60,9 @@ public sealed class TurretWeaponSystem : ISystem {
 
         turret.LastTargetPosition = targetPosition;
 
-        var inRange = (targetPosition - turret.Position).sqrMagnitude <= config.attackRange * config.attackRange;
+        var targetRadius = fr.GetEntityRadius(turret.TargetEntityId);
+        var reach = config.attackRange + targetRadius;
+        var inRange = (targetPosition - turret.Position).sqrMagnitude <= reach * reach;
 
         if (!inRange) {
             turret.AttackIndex = 0;
@@ -76,9 +78,9 @@ public sealed class TurretWeaponSystem : ISystem {
             return;
         }
 
-        if (turret.LastTargetPosition == Vector2.zero) return;
+        if (turret.LastTargetPosition.x == 0f && turret.LastTargetPosition.y == 0f) return;
 
-        var toTarget = turret.LastTargetPosition - turret.Position;
+        var toTarget = turret.LastTargetPosition.Flat - turret.Position.Flat;
         if (toTarget.sqrMagnitude <= Epsilon) return;
 
         var direction = toTarget.normalized;
@@ -86,14 +88,18 @@ public sealed class TurretWeaponSystem : ISystem {
 
         if (projectileConfig.type == ProjectileType.Ballistic) {
             var targetVelocity = BallisticsUtility.ResolveTargetVelocity(fr, turret.TargetEntityId);
-            direction = BallisticsUtility.CalculateAimedBallisticDirection(
-                turret.Position,
-                turret.LastTargetPosition,
+            var planeVelocity = BallisticsUtility.CalculateAimedBallisticVelocity(
+                turret.Position.Flat,
+                turret.Position.height,
+                turret.LastTargetPosition.Flat,
+                turret.LastTargetPosition.height,
                 targetVelocity,
                 projectileConfig.speed,
                 projectileConfig.gravity,
                 projectileConfig.highArc,
-                projectileConfig.autoSwitchArcRoot);
+                projectileConfig.autoSwitchArcRoot,
+                out _);
+            direction = planeVelocity.sqrMagnitude > Epsilon ? planeVelocity.normalized : direction;
         }
 
         turret.Rotation = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
@@ -105,31 +111,39 @@ public sealed class TurretWeaponSystem : ISystem {
         TurretConfig config
     ) {
         fr.TryGetEntityPosition(turret.TargetEntityId, out var targetPosition);
-        if (targetPosition == Vector2.zero)
+        if (targetPosition.x == 0f && targetPosition.y == 0f)
             targetPosition = turret.LastTargetPosition;
 
-        var rotated = Vector3.RotateTowards(config.projectilePositions[turret.AttackIndex], turret.Position,
+        var rotated = Vector3.RotateTowards(config.projectilePositions[turret.AttackIndex], (Vector3)turret.Position.Flat,
             turret.Rotation * Mathf.Deg2Rad, 0f);
         var projectilePosition = UnitColliderUtility.ToWorldPoint(
             rotated,
-            turret.Position,
+            turret.Position.Flat,
             turret.Team == Team.Right);
+        var projectileHeight = turret.Position.height;
 
         var projConfig = fr.FindConfig<ProjectileConfig>(config.projectileId);
-        var direction = (targetPosition - projectilePosition).normalized;
-        var velocity = Vector2.zero;
+        var direction = (targetPosition.Flat - projectilePosition).normalized;
+        var speed = projConfig.speed;
+        var verticalVelocity = 0f;
 
         if (projConfig.type == ProjectileType.Ballistic) {
             var targetVelocity = BallisticsUtility.ResolveTargetVelocity(fr, turret.TargetEntityId);
-            direction = BallisticsUtility.CalculateAimedBallisticDirection(
+            var planeVelocity = BallisticsUtility.CalculateAimedBallisticVelocity(
                 projectilePosition,
-                targetPosition,
+                projectileHeight,
+                targetPosition.Flat,
+                targetPosition.height,
                 targetVelocity,
                 projConfig.speed,
                 projConfig.gravity,
                 projConfig.highArc,
-                projConfig.autoSwitchArcRoot);
-            velocity = direction * projConfig.speed;
+                projConfig.autoSwitchArcRoot,
+                out verticalVelocity);
+            if (planeVelocity.sqrMagnitude > 0.000001f) {
+                direction = planeVelocity.normalized;
+                speed = planeVelocity.magnitude;
+            }
         }
 
         var state = new ProjectileState {
@@ -139,10 +153,10 @@ public sealed class TurretWeaponSystem : ISystem {
             SourceEntityId = turret.Id,
             TargetEntityId = turret.TargetEntityId,
             Damage = config.damage,
-            Position = projectilePosition,
+            Position = new EntityPosition(projectilePosition, projectileHeight),
             Direction = direction,
-            Velocity = velocity,
-            Speed = projConfig.speed,
+            Speed = speed,
+            VerticalVelocity = verticalVelocity,
             Type = projConfig.type,
             HitsRemaining = 1 + Mathf.Max(0, projConfig.pierceCount),
         };

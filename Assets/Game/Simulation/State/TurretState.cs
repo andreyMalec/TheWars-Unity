@@ -12,10 +12,10 @@ public sealed class TurretState {
     public Team Team;
     public ConfigId ConfigId;
     public TurretSlot Slot;
-    public Vector2 Position;
+    public EntityPosition Position;
     public float Rotation;
     public int TargetEntityId;
-    public Vector2 LastTargetPosition;
+    public EntityPosition LastTargetPosition;
     public int RecoveryTick;
     public int ExecuteTick;
     public int AttackIndex;

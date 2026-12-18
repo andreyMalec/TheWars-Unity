@@ -1,14 +1,13 @@
-using System;
-using Unity.Mathematics;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class SpawnSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
-        SpawnTeam(fr, s.SpawnQueue, Team.Left);
-        SpawnTeam(fr, s.SpawnQueue, Team.Right);
+        SpawnTeam(s, fr, s.SpawnQueue, Team.Left);
+        SpawnTeam(s, fr, s.SpawnQueue, Team.Right);
     }
 
-    private void SpawnTeam(Frame fr, SpawnQueue queue, Team team) {
+    private void SpawnTeam(Simulation s, Frame fr, SpawnQueue queue, Team team) {
         if (!fr.TryFindBaseByTeam(team, out var baseState)) return;
 
         while (queue.Count(team) > 0 ) {
@@ -26,7 +25,7 @@ public sealed class SpawnSystem : ISystem {
         if (baseState.SpawnQueue.Count > 0 && baseState.SpawnProgress == null) {
             var r = baseState.SpawnQueue.Dequeue();
             var unitConfig = fr.FindConfig<UnitConfig>(r.UnitConfigId);
-            
+
             baseState.SpawnProgress = new SpawnProgress() {
                 Request = r,
                 Timer = unitConfig.spawnTicks,
@@ -40,17 +39,18 @@ public sealed class SpawnSystem : ISystem {
             return;
         }
 
-        var baseConfig = fr.FindConfig<BaseConfig>(baseState.ConfigId);
-        if (IsSpawnAreaOccupied(fr, baseState, baseConfig)) {
+        var config = fr.FindConfig<UnitConfig>(request.UnitConfigId);
+        var grid = fr.Grid;
+        if (!TrySelectSpawnCell(fr, grid, request, config, out var cell)) {
+            // Все клетки домашнего ряда заняты — ждём следующий тик
             return;
         }
 
-        var config = fr.FindConfig<UnitConfig>(request.UnitConfigId);
         var state = new UnitState {
             Id = fr.GenerateEntityId(),
             Team = request.Team,
             ConfigId = request.UnitConfigId,
-            Position = baseState.Position - Vector3.up * config.movementCenter,
+            Position = grid.CellCenter(cell),
             Direction = team == Team.Left ? UnitDirection.Right : UnitDirection.Left,
             Health = config.maxHealth,
             MaxHealth = config.maxHealth,
@@ -66,18 +66,56 @@ public sealed class SpawnSystem : ISystem {
 
         fr.AddUnit(state);
         Debug.Log(
-            $"[SpawnSystem] Spawned unit (Team {team}, Config {state.ConfigId}). Remaining resources: {baseState.Resources}");
+            $"[SpawnSystem] Spawned unit (Team {team}, Config {state.ConfigId}) at cell ({cell.Column},{cell.Row}). Remaining resources: {baseState.Resources}");
         baseState.SpawnProgress = null;
     }
 
-    private static bool IsSpawnAreaOccupied(Frame frame, BaseState baseState, BaseConfig baseConfig) {
-        foreach (var pair in frame.Units) {
-            var unit = pair.Value;
-            if (BaseBoundsUtility.ContainsPoint(baseState, baseConfig, unit.Position)) {
-                return true;
+    private static bool TrySelectSpawnCell(
+        Frame frame, IsometricGrid grid, SpawnUnitRequest request, UnitConfig config, out GridCoord cell
+    ) {
+        // Ручной выбор клетки на своей половине (на будущее)
+        if (request.HasSpawnCell &&
+            grid.IsInTeamHalf(request.Team, request.SpawnCell) &&
+            IsCellFree(frame, request.Team, config, grid, request.SpawnCell)) {
+            cell = request.SpawnCell;
+            return true;
+        }
+
+        // Пока — случайная свободная клетка в ряду у своей базы
+        var freeCells = new List<GridCoord>();
+        foreach (var homeCell in grid.GetHomeCells(request.Team)) {
+            if (IsCellFree(frame, request.Team, config, grid, homeCell)) {
+                freeCells.Add(homeCell);
             }
         }
 
-        return false;
+        if (freeCells.Count == 0) {
+            cell = default;
+            return false;
+        }
+
+        cell = freeCells[Random.Range(0, freeCells.Count)];
+        return true;
+    }
+
+    private static bool IsCellFree(
+        Frame frame, Team team, UnitConfig config, IsometricGrid grid, GridCoord cell
+    ) {
+        var cellCenter = grid.CellCenter(cell);
+        var radius = config.movementCenter.x;
+
+        foreach (var pair in frame.Units) {
+            var unit = pair.Value;
+            if (!unit.IsAlive) continue;
+
+            var otherConfig = frame.FindConfig<UnitConfig>(unit.ConfigId);
+            var otherRadius = otherConfig != null ? otherConfig.movementCenter.x : radius;
+            var minDistance = radius + otherRadius;
+            if (unit.Position.FlatSqrDistanceTo(cellCenter) < minDistance * minDistance) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

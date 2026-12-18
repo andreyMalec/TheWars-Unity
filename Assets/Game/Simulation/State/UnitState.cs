@@ -10,7 +10,7 @@ public sealed class UnitState : Damageable {
     public int Id { get; set; }
     public Team Team { get; set; }
     public ConfigId ConfigId { get; set; }
-    public Vector2 Position { get; set; }
+    public EntityPosition Position { get; set; }
     public bool IsMoving;
     public bool IsAlive;
     public int DeathTick;
@@ -18,7 +18,7 @@ public sealed class UnitState : Damageable {
     public int Health { get; set; }
     public int MaxHealth { get; set; }
     public int TargetEntityId { get; set; }
-    public Vector2 LastTargetPosition;
+    public EntityPosition LastTargetPosition;
     public AttackState Attack;
     public StatSheet Stats { get; } = new();
     public StatusEffectSet Statuses { get; }

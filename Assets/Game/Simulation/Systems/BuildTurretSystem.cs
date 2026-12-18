@@ -18,7 +18,10 @@ public sealed class BuildTurretSystem : ISystem {
                 Id = fr.GenerateEntityId(),
                 Team = request.Team,
                 ConfigId = request.TurretConfigId,
-                Position = baseConfig.slotPositions[(int)request.Slot] + baseState.Position,
+                Position = UnitColliderUtility.ToWorldPoint(
+                    baseConfig.slotPositions[(int)request.Slot],
+                    baseState.Position,
+                    request.Team == Team.Right),
                 Slot = request.Slot,
                 TargetEntityId = 0,
                 RecoveryTick = fr.Tick + 1

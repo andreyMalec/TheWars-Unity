@@ -6,5 +6,5 @@ public interface Damageable {
     public Team Team { get; }
     public int Health { get; }
     public int MaxHealth { get; }
-    public Vector2 Position { get; }
+    public EntityPosition Position { get; }
 }

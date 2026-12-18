@@ -15,6 +15,94 @@ public static class BallisticsUtility {
         return Vector2.zero;
     }
 
+    /**
+     * Прицеливание в изометрической плоскости (2D): направление на упреждённую точку
+     * с учётом скорости цели. Гравитация/высота не используются.
+     */
+    /**
+     * Баллистическое прицеливание с третьей координатой (высотой):
+     *   origin/target — точки в плоскости поля (x, y), originHeight/targetHeight — высоты над полем.
+     * Возвращает горизонтальную скорость (в плоскости x,y), verticalVelocity — начальную вертикальную скорость.
+     * Полёт считается по параболе под действием gravity; горизонтальная скорость постоянна.
+     */
+    public static Vector2 CalculateAimedBallisticVelocity(
+        Vector2 originPlane,
+        float originHeight,
+        Vector2 targetPlane,
+        float targetHeight,
+        Vector2 targetVelocity,
+        float launchSpeed,
+        float gravity,
+        bool preferredHighArc,
+        bool autoSwitchArcRoot,
+        out float verticalVelocity
+    ) {
+        verticalVelocity = 0f;
+        var toTarget = targetPlane - originPlane;
+        var horizontalDistance = toTarget.magnitude;
+        var planeDir = horizontalDistance > Epsilon ? toTarget / horizontalDistance : Vector2.right;
+
+        if (launchSpeed <= Epsilon || gravity <= Epsilon || horizontalDistance <= Epsilon) {
+            return planeDir * launchSpeed;
+        }
+
+        var heightDelta = targetHeight - originHeight;
+        var interceptTime = CalculateInterceptTime(toTarget, targetVelocity, launchSpeed);
+        var planeVelocity = planeDir * launchSpeed;
+
+        for (var i = 0; i < 2; i++) {
+            var predictedPosition = targetPlane + targetVelocity * interceptTime;
+            var toPredicted = predictedPosition - originPlane;
+            var distance = toPredicted.magnitude;
+            if (distance <= Epsilon) {
+                return planeDir * launchSpeed;
+            }
+
+            if (!TryCalculateBallisticLaunchWithFallback(
+                    new Vector2(distance, heightDelta),
+                    launchSpeed,
+                    gravity,
+                    preferredHighArc,
+                    autoSwitchArcRoot,
+                    out var launchDirection,
+                    out var flightTime)) {
+                planeVelocity = toPredicted / distance * launchSpeed;
+                verticalVelocity = 0f;
+                break;
+            }
+
+            // launchDirection.x — косинус угла (доля горизонтальной скорости),
+            // launchDirection.y — синус угла (доля вертикальной скорости)
+            var directionInPlane = toPredicted / distance;
+            planeVelocity = directionInPlane * (launchDirection.x * launchSpeed);
+            verticalVelocity = launchDirection.y * launchSpeed;
+            interceptTime = flightTime;
+        }
+
+        return planeVelocity;
+    }
+
+    public static Vector2 CalculateAimedDirection(
+        Vector2 origin,
+        Vector2 targetPosition,
+        Vector2 targetVelocity,
+        float projectileSpeed
+    ) {
+        var toTarget = targetPosition - origin;
+        if (toTarget.sqrMagnitude <= Epsilon) {
+            return Vector2.right;
+        }
+
+        if (projectileSpeed <= Epsilon || targetVelocity.sqrMagnitude <= Epsilon) {
+            return toTarget.normalized;
+        }
+
+        var interceptTime = CalculateInterceptTime(toTarget, targetVelocity, projectileSpeed);
+        var predicted = targetPosition + targetVelocity * interceptTime;
+        var toPredicted = predicted - origin;
+        return toPredicted.sqrMagnitude > Epsilon ? toPredicted.normalized : toTarget.normalized;
+    }
+
     public static Vector2 CalculateAimedBallisticDirection(
         Vector2 origin,
         Vector2 targetPosition,
@@ -36,8 +124,8 @@ public static class BallisticsUtility {
         for (var i = 0; i < 2; i++) {
             var predictedPosition = targetPosition + targetVelocity * interceptTime;
             var toPredicted = predictedPosition - origin;
-            if (!TryCalculateBallisticLaunchWithFallback(toPredicted, launchSpeed, gravity, preferredHighArc,
-                    autoSwitchArcRoot,
+            if (!TryCalculateBallisticLaunchWithFallback(new Vector2(toPredicted.magnitude, 0f), launchSpeed,
+                    gravity, preferredHighArc, autoSwitchArcRoot,
                     out var ballisticDirection, out var flightTime)) {
                 if (toPredicted.sqrMagnitude > Epsilon) {
                     direction = toPredicted.normalized;
@@ -46,7 +134,10 @@ public static class BallisticsUtility {
                 break;
             }
 
-            direction = ballisticDirection;
+            // ballisticDirection.x — доля горизонтальной скорости, .y — вертикальной (в 2D-плоскости не используется)
+            direction = toPredicted.sqrMagnitude > Epsilon
+                ? toPredicted.normalized * ballisticDirection.x
+                : Vector2.right;
             interceptTime = flightTime;
         }
 

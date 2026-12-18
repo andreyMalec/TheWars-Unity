@@ -6,7 +6,7 @@ public sealed class SpellState {
     public Team Team;
     public int SourceEntityId;
     public int InitialTargetEntityId;
-    public Vector2 Position;
+    public EntityPosition Position;
     public Vector2 Direction;
     public Vector2 CasterOffset;
     public float Speed;

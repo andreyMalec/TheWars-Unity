@@ -23,8 +23,4 @@ public sealed class WeakestTargetingStrategy : TargetingStrategy {
 
         return best != null;
     }
-
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        return true;
-    }
 }

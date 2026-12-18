@@ -5,6 +5,7 @@ public sealed class ProjectileSystem : ISystem {
 
     public void Run(Simulation s, Frame fr) {
         var dt = fr.DeltaTime;
+        var ground = s.World.ground;
 
         foreach (var pair in fr.Projectiles) {
             var projectile = pair.Value;
@@ -15,19 +16,20 @@ public sealed class ProjectileSystem : ISystem {
                 continue;
             }
 
-            if (projectile.Position.y <= s.World.ground) {
+            // Полёт в 3D: (x, y) — изометрическая плоскость, height — высота над полем
+            switch (projectile.Type) {
+                case ProjectileType.Linear: MoveLinear(fr, projectile, dt); break;
+                case ProjectileType.Homing: MoveHoming(fr, projectile, dt); break;
+                case ProjectileType.Ballistic: MoveBallistic(fr, projectile, dt); break;
+            }
+
+            // Снаряд приземлился: высота опустилась до уровня поля
+            if (projectile.Type == ProjectileType.Ballistic && projectile.Height <= ground) {
                 projectile.TargetEntityId = 0;
                 s.Events.Publish(new ProjectileEvent.Hit.Ground(projectile.Id));
                 SpellUtility.EnqueueOnHit(s, fr, projectile.SourceEntityId, projectile.Id, projectile.Position,
                     projectile.Direction.normalized);
                 s.ProjectileRemovalRequests.Enqueue(projectile.Id);
-                continue;
-            }
-
-            switch (projectile.Type) {
-                case ProjectileType.Linear: MoveLinear(fr, projectile, dt); break;
-                case ProjectileType.Homing: MoveHoming(fr, projectile, dt); break;
-                case ProjectileType.Ballistic: MoveBallistic(fr, projectile, dt); break;
             }
         }
     }
@@ -47,7 +49,7 @@ public sealed class ProjectileSystem : ISystem {
         }
 
         var step = projectile.Speed * dt;
-        projectile.Position += projectile.Direction * step;
+        projectile.Position = projectile.Position.Offset(projectile.Direction * step);
         projectile.Travelled += step;
 
         var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
@@ -63,32 +65,27 @@ public sealed class ProjectileSystem : ISystem {
             return;
         }
 
-        var toSource = sourcePosition - projectile.Position;
+        var toSource = sourcePosition.Flat - projectile.Position.Flat;
         var distance = toSource.magnitude;
         var step = projectile.Speed * dt;
 
         if (distance <= step + Epsilon) {
-            projectile.Position = sourcePosition;
+            projectile.Position = projectile.Position.WithFlat(sourcePosition.Flat);
             projectile.Lifetime = 0f;
             return;
         }
 
         projectile.Direction = toSource / distance;
-        projectile.Position += projectile.Direction * step;
+        projectile.Position = projectile.Position.Offset(projectile.Direction * step);
     }
 
     private void MoveBallistic(Frame fr, ProjectileState projectile, float dt) {
         var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
-        if (projectile.Velocity == Vector2.zero && projectile.Direction.sqrMagnitude > Epsilon) {
-            projectile.Velocity = projectile.Direction * projectile.Speed;
-        }
 
-        projectile.Velocity += Vector2.down * (config.gravity * dt);
-        projectile.Position += projectile.Velocity * dt;
-        if (projectile.Velocity.sqrMagnitude > Epsilon) {
-            projectile.Direction = projectile.Velocity.normalized;
-            projectile.Speed = projectile.Velocity.magnitude;
-        }
+        // Горизонтальная скорость постоянна, вертикальная меняется под гравитацией
+        projectile.Position = projectile.Position.Offset(projectile.Direction * (projectile.Speed * dt));
+        projectile.VerticalVelocity -= config.gravity * dt;
+        projectile.Height += projectile.VerticalVelocity * dt;
     }
 
     private void MoveHoming(Frame fr, ProjectileState projectile, float dt) {
@@ -107,9 +104,9 @@ public sealed class ProjectileSystem : ISystem {
             }
         }
 
-        var desiredPosition = projectile.Position + dir * (projectile.Speed * dt);
-        var movementDirection = desiredPosition - projectile.Position;
-        var toOther = targetPosition - projectile.Position;
+        var desiredPosition = projectile.Position.Offset(dir * (projectile.Speed * dt));
+        var movementDirection = desiredPosition.Flat - projectile.Position.Flat;
+        var toOther = targetPosition.Flat - projectile.Position.Flat;
         if (Vector2.Dot(movementDirection, toOther) <= 0f) {
             projectile.Position = desiredPosition;
         } else {

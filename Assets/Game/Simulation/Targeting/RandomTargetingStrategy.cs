@@ -39,10 +39,6 @@ public sealed class RandomTargetingStrategy : TargetingStrategy {
         return false;
     }
 
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        return true;
-    }
-
     private static uint Hash(int window, int selfEntityId) {
         unchecked {
             var h = (uint)(selfEntityId * 73856093) ^ (uint)(window * 19349663);

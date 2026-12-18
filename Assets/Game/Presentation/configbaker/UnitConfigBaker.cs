@@ -56,26 +56,20 @@ public class UnitConfigBaker : MonoBehaviour {
         if (unitConfig.collider.Length == 0) return;
         var mirrored = transform.localScale.x < 0f;
         var origin = (Vector2)transform.position;
-        var facingSign = mirrored ? -1f : 1f;
 
         UnitColliderUtility.GetWorldColliderBox(unitConfig.colliderBox, origin, mirrored, out var boxMin, out var boxMax);
 
-        // Melee attack box: anchored at the origin, extending attackRangeMelee in the facing direction,
-        // with the collider's vertical extent. Mirrors UnitWeaponSystem.
-        var meleeFar = origin.x + unitConfig.attackRangeMelee * facingSign;
-        DrawBox(new Vector2(Mathf.Min(origin.x, meleeFar), boxMin.y),
-            new Vector2(Mathf.Max(origin.x, meleeFar), boxMax.y), Color.lightSkyBlue);
+        // Атака считается круговой от центра юнита (см. Frame.IsInRange)
+        Gizmos.color = Color.lightSkyBlue;
+        Gizmos.DrawWireSphere(origin, unitConfig.attackRangeMelee);
 
         if (unitConfig.attackType == UnitAttackType.Ranged) {
-            var projectileStart = UnitColliderUtility.ToWorldPoint(unitConfig.projectilePosition, origin, mirrored);
-            var rangedFar = projectileStart.x + unitConfig.attackRangeRanged * facingSign;
-            DrawBox(new Vector2(Mathf.Min(projectileStart.x, rangedFar), boxMin.y),
-                new Vector2(Mathf.Max(projectileStart.x, rangedFar), boxMax.y), Color.deepSkyBlue);
+            Gizmos.color = Color.deepSkyBlue;
+            Gizmos.DrawWireSphere(origin, unitConfig.attackRangeRanged);
         }
 
         Gizmos.color = Color.darkGoldenRod;
-        Gizmos.DrawWireSphere(new Vector3(origin.x, origin.y - unitConfig.movementCenter.y, 0f),
-            unitConfig.movementCenter.x);
+        Gizmos.DrawWireSphere(origin, unitConfig.movementCenter.x);
 
         Gizmos.color = Color.red;
         for (int i = 0; i < unitConfig.collider.Length - 1; i++) {

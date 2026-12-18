@@ -9,7 +9,7 @@ public sealed class AbilityTriggerRuntime {
     public int LastFireTick;
     public int NextTick;
     public int HitCount;
-    public Vector2 LastPosition;
+    public EntityPosition LastPosition;
     public float Distance;
 }
 

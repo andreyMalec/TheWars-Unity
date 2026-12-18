@@ -8,7 +8,15 @@ public sealed class ProjectileState {
     public int SourceEntityId;
     public int TargetEntityId;
     public float Damage;
-    public Vector2 Position;
+    public EntityPosition Position;
+
+    // Высота над полем боя (третья координата Position); для Ballistic меняется под гравитацией
+    public float Height {
+        get => Position.height;
+        set => Position.height = value;
+    }
+    // Вертикальная скорость снаряда (Ballistic)
+    public float VerticalVelocity;
     public Vector2 Velocity;
     public Vector2 Direction;
     public float Speed;

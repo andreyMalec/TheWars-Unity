@@ -4,6 +4,7 @@
   "references": [
     "TheWars.Simulation",
     "Unity.TextMeshPro",
+    "Unity.InputSystem",
     "NaughtyAttributes.Core"
   ],
   "includePlatforms": [],

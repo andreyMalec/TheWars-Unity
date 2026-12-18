@@ -12,7 +12,7 @@ public sealed class MovementSystem : ISystem {
     }
 
     public void Run(Simulation s, Frame fr) {
-        var dt = fr.DeltaTime;
+        var dt = fr.DeltaTime; // движение свободное, по 2D-плоскости, без привязки к клеткам
         var sortedIds = new List<int>(fr.Units.Values.Where(u => u.IsAlive).Select(u => u.Id));
         sortedIds.Sort();
 
@@ -48,8 +48,8 @@ public sealed class MovementSystem : ISystem {
             var blockingCorpseId = FindBlockingCorpseMountain(fr, state, desired, context);
 
             if (CheckAttacking(fr, state, config) && CanMoveTo(fr, state.Team, id, desired, context, sortedIds, map)) {
-                state.IsMoving = (desired - state.Position).sqrMagnitude > 0.000001f;
-                state.Position = desired;
+                state.IsMoving = (desired - state.Position.Flat).sqrMagnitude > 0.000001f;
+                state.Position = state.Position.WithFlat(desired);
                 if (state.IsMoving) {
                     state.BlockedCorpseId = 0;
                 }
@@ -90,7 +90,7 @@ public sealed class MovementSystem : ISystem {
                 var otherRadius = otherConfig.movementCenter.x;
 
                 var minDistance = radius + otherRadius;
-                var delta = unit.Position - other.Position;
+                var delta = unit.Position.Flat - other.Position.Flat;
                 var distance = delta.magnitude;
                 if (distance >= minDistance) continue;
 
@@ -125,7 +125,7 @@ public sealed class MovementSystem : ISystem {
             return ownBase.Position;
         }
 
-        return fr.GetEnemyBasePosition(unit);
+        return fr.TryGetEntityPosition(unit.TargetEntityId, out var targetPosition) ? targetPosition : fr.GetEnemyBasePosition(unit);
     }
 
     private static bool CheckAttacking(Frame fr, UnitState unit, UnitConfig config) {
@@ -152,7 +152,7 @@ public sealed class MovementSystem : ISystem {
         List<int> sortedIds,
         Dictionary<int, MovementContext> map
     ) {
-        if (IsBlockedByEnemyBaseBounds(frame, unitTeam, context.startPosition, desiredPosition, context.radii)) {
+        if (IsBlockedByEnemyBase(frame, unitTeam, context.startPosition, desiredPosition, context.radii)) {
             return false;
         }
 
@@ -204,20 +204,13 @@ public sealed class MovementSystem : ISystem {
         return true;
     }
 
-    private static bool IsBlockedByEnemyBaseBounds(
+    private static bool IsBlockedByEnemyBase(
         Frame frame,
         Team unitTeam,
         Vector2 currentPosition,
         Vector2 desiredPosition,
-        float halfWidth
+        float unitRadius
     ) {
-        // Test the unit's leading edge (facing the enemy base), not its center,
-        // so the body stops at the base bounds instead of walking through them.
-        var leadingSign = unitTeam == Team.Left ? 1f : -1f;
-        var edgeOffset = new Vector2(leadingSign * halfWidth, 0f);
-        var currentEdge = currentPosition + edgeOffset;
-        var desiredEdge = desiredPosition + edgeOffset;
-
         foreach (var pair in frame.Bases) {
             var baseState = pair.Value;
             if (baseState.Team == unitTeam) {
@@ -225,7 +218,8 @@ public sealed class MovementSystem : ISystem {
             }
 
             var baseConfig = frame.FindConfig<BaseConfig>(baseState.ConfigId);
-            if (BaseBoundsUtility.SegmentIntersects(baseState, baseConfig, currentEdge, desiredEdge)) {
+            var radius = BaseBoundsUtility.GetRadius(baseConfig) + unitRadius;
+            if (CircleUtility.SegmentIntersectsCircle(currentPosition, desiredPosition, baseState.Position, radius)) {
                 return true;
             }
         }
@@ -248,9 +242,9 @@ public sealed class MovementSystem : ISystem {
             if (minDistance <= 0f) continue;
 
             // Юнит уже внутри горы — она не считается препятствием, он выходит
-            if ((state.Position - corpse.Position).sqrMagnitude <= minDistance * minDistance) continue;
+            if (state.Position.FlatSqrDistanceTo(corpse.Position) <= minDistance * minDistance) continue;
 
-            if (SegmentCircleDistanceSqr(state.Position, desired, corpse.Position) < minDistance * minDistance) {
+            if (CircleUtility.SegmentIntersectsCircle(state.Position, desired, corpse.Position.Flat, minDistance)) {
                 return corpse.Id;
             }
         }
@@ -271,10 +265,9 @@ public sealed class MovementSystem : ISystem {
             if (minDistance <= 0f) continue;
 
             // Юнит уже внутри горы — не запираем, даём выйти
-            if ((currentPosition - corpse.Position).sqrMagnitude <= minDistance * minDistance) continue;
+            if ((currentPosition - corpse.Position.Flat).sqrMagnitude <= minDistance * minDistance) continue;
 
-            if (SegmentCircleDistanceSqr(currentPosition, desiredPosition, corpse.Position) <
-                minDistance * minDistance) {
+            if (CircleUtility.SegmentIntersectsCircle(currentPosition, desiredPosition, corpse.Position.Flat, minDistance)) {
                 return true;
             }
         }
@@ -293,10 +286,10 @@ public sealed class MovementSystem : ISystem {
             if (minDistance <= 0f) continue;
 
             // Юнит уже внутри зоны (или у самого её края) — не запираем его, даём выйти
-            if ((currentPosition - spell.Position).sqrMagnitude <= minDistance * minDistance) continue;
+            if ((currentPosition - spell.Position.Flat).sqrMagnitude <= minDistance * minDistance) continue;
 
             // Блокируем, только если путь задевает круг спелла (учитывая радиус юнита)
-            if (SegmentCircleDistanceSqr(currentPosition, desiredPosition, spell.Position) < minDistance * minDistance) {
+            if (CircleUtility.SegmentIntersectsCircle(currentPosition, desiredPosition, spell.Position.Flat, minDistance)) {
                 return true;
             }
         }
@@ -304,22 +297,10 @@ public sealed class MovementSystem : ISystem {
         return false;
     }
 
-    private static float SegmentCircleDistanceSqr(Vector2 from, Vector2 to, Vector2 center) {
-        var segment = to - from;
-        var lengthSqr = segment.sqrMagnitude;
-        if (lengthSqr <= 0.000001f) {
-            return (center - from).sqrMagnitude;
-        }
-
-        var t = Mathf.Clamp01(Vector2.Dot(center - from, segment) / lengthSqr);
-        var closest = from + segment * t;
-        return (center - closest).sqrMagnitude;
-    }
-
     private static Vector2 CalculateDesiredPosition(
         Vector2 origin, Vector2 destination, float speed, float dt, float stopRange
     ) {
-        var dst = new Vector2(destination.x, origin.y);
+        var dst = destination;
         var delta = dst - origin;
         var distance = delta.magnitude;
 

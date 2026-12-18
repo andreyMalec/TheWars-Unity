@@ -11,6 +11,12 @@ public static class BaseBoundsUtility {
         return AabbUtility.SegmentIntersects(min, max, from, to);
     }
 
+    /** Радиус базы как круга (по максимальной полуоси коллайдера). */
+    public static float GetRadius(BaseConfig baseConfig) {
+        var size = baseConfig.colliderSize;
+        return Mathf.Max(Mathf.Abs(size.x), Mathf.Abs(size.y)) * 0.5f;
+    }
+
     public static void GetWorldBounds(BaseState baseState, BaseConfig baseConfig, out Vector2 min, out Vector2 max) {
         var origin = baseState.Position;
         var offset = baseConfig.colliderOffset;

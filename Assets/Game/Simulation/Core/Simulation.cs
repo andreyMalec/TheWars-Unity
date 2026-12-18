@@ -9,6 +9,7 @@ public sealed class Simulation {
     private readonly CommandQueue _commandQueue = new();
 
     public World World { get; }
+    public IsometricGrid Grid => Frame.Grid;
     public Frame Frame { get; }
     public EventBus Events { get; }
     public SpawnQueue SpawnQueue { get; }

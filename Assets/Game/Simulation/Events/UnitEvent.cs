@@ -23,9 +23,9 @@ public interface UnitEvent : IEvent {
 
     public struct DamageTaken : UnitEvent {
         public int EntityId { get; }
-        public Vector2 HitPoint { get; }
+        public EntityPosition HitPoint { get; }
 
-        public DamageTaken(int entityId, Vector2 hitPoint) {
+        public DamageTaken(int entityId, EntityPosition hitPoint) {
             EntityId = entityId;
             HitPoint = hitPoint;
         }

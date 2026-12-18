@@ -25,7 +25,7 @@ public sealed class BaseState : Damageable {
     public int ResourcesCollected { get; set; }
     public int ResourcesToUpgrade { get; set; }
     public int Resources { get; set; }
-    public Vector2 Position { get; set; }
+    public EntityPosition Position { get; set; }
     public Slot[] Slots { get; set; }
     public Queue<SpawnUnitRequest> SpawnQueue;
     public SpawnProgress SpawnProgress;

@@ -5,13 +5,14 @@ using UnityEngine;
 public sealed class GameStartup : MonoBehaviour {
     [SerializeField] private GameObject playerUiPrefab;
     [SerializeField] private ConfigDatabase configDatabase;
-    [SerializeField] private Vector2[] initialBasePositions = { new Vector2(-8f, 0f), new Vector2(8f, 0f) };
+    [SerializeField] private float cameraPadding = 4f;
 
     private void Awake() {
         configDatabase.RebuildCache();
 
         var compositionRoot = new GameCompositionRoot(configDatabase, Simulation.TickRate);
         InitializeBases(compositionRoot.Simulation);
+        InitializeCamera(compositionRoot.Simulation);
 
         var runner = gameObject.AddComponent<SimulationRunner>();
         runner.Initialize(compositionRoot.Simulation, compositionRoot.TickManager);
@@ -27,19 +28,29 @@ public sealed class GameStartup : MonoBehaviour {
         var presenter = gameObject.AddComponent<FramePresenter>();
         presenter.Initialize(compositionRoot.Simulation, playerUiView);
 
+        InitializeGridRenderer(compositionRoot.Simulation);
+
         DontDestroyOnLoad(gameObject);
+    }
+
+    private void InitializeGridRenderer(Simulation simulation) {
+        var rendererObject = new GameObject("BattleGrid");
+        var renderer = rendererObject.AddComponent<BattleGridRenderer>();
+        renderer.Initialize(simulation.Grid);
     }
 
     private void InitializeBases(Simulation simulation) {
         var count = 2;
+        var grid = simulation.Grid;
 
         for (var i = 0; i < count; i++) {
             var config = configDatabase.GetConfig<BaseConfig>(configDatabase.Epoches[0], EntityType.Type1);
+            var baseRadius = BaseBoundsUtility.GetRadius(config);
             var state = new BaseState {
                 Id = simulation.Frame.GenerateEntityId(),
                 Team = (Team)i,
                 ConfigId = config.id,
-                Position = initialBasePositions[i],
+                Position = grid.GetBasePosition((Team)i, baseRadius),
                 Health = config.startHealth,
                 MaxHealth = config.startHealth,
                 Epoch = configDatabase.Epoches[0],
@@ -56,5 +67,23 @@ public sealed class GameStartup : MonoBehaviour {
 
             simulation.Frame.AddBase(state);
         }
+    }
+
+    private void InitializeCamera(Simulation simulation) {
+        var camera = Camera.main;
+        if (camera == null) return;
+
+        var gridBounds = simulation.Grid.GetWorldBounds();
+        var boundsCenter = gridBounds.center;
+        var boundsSize = gridBounds.size + Vector2.one * (cameraPadding * 2f);
+
+        camera.transform.position = new Vector3(boundsCenter.x, boundsCenter.y, camera.transform.position.z);
+
+        var controller = camera.GetComponent<CameraPanZoom>();
+        if (controller == null) {
+            controller = camera.gameObject.AddComponent<CameraPanZoom>();
+        }
+
+        controller.SetBounds(boundsCenter, boundsSize);
     }
 }

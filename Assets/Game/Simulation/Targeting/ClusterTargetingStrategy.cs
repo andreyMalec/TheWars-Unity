@@ -32,7 +32,7 @@ public sealed class ClusterTargetingStrategy : TargetingStrategy {
 
             if (count < clusterMinUnits) continue;
 
-            var distanceSqr = (center.Position - origin).sqrMagnitude;
+            var distanceSqr = center.Position.FlatSqrDistanceTo(origin);
             if (best != null && (count < bestCount || (count == bestCount && distanceSqr >= bestDistanceSqr))) {
                 continue;
             }
@@ -43,10 +43,5 @@ public sealed class ClusterTargetingStrategy : TargetingStrategy {
         }
 
         return best != null;
-    }
-
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        // Кластер всегда предпочтительнее базы
-        return true;
     }
 }

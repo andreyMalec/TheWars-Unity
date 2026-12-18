@@ -112,7 +112,7 @@ public sealed class SpellSystem : ISystem {
             case SpellMovementMode.FollowCaster:
                 if (spell.SourceEntityId != 0 &&
                     fr.TryGetEntityPosition(spell.SourceEntityId, out var casterPosition)) {
-                    spell.Position = casterPosition + spell.CasterOffset;
+                    spell.Position = casterPosition.Offset(spell.CasterOffset);
                 }
 
                 break;
@@ -180,11 +180,10 @@ public sealed class SpellSystem : ISystem {
             var baseConfig = fr.FindConfig<BaseConfig>(baseState.ConfigId);
             if (baseConfig == null) continue;
 
-            BaseBoundsUtility.GetWorldBounds(baseState, baseConfig, out var min, out var max);
-            var closest = new Vector2(
-                Mathf.Clamp(spell.Position.x, min.x, max.x),
-                Mathf.Clamp(spell.Position.y, min.y, max.y));
-            if ((closest - spell.Position).sqrMagnitude > radius * radius) continue;
+            // База — круг: ближайшая точка на окружности (или центр, если спелл внутри круга)
+            var baseRadius = BaseBoundsUtility.GetRadius(baseConfig);
+            if (baseState.Position.FlatSqrDistanceTo(spell.Position) > (radius + baseRadius) * (radius + baseRadius)) continue;
+            var closest = CircleUtility.ClosestPointOnCircle(baseState.Position, baseRadius, spell.Position);
 
             s.DamageRequests.Enqueue(new DamageRequest {
                 SourceEntityId = spell.SourceEntityId,

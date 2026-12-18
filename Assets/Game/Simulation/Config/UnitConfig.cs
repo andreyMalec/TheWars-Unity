@@ -111,8 +111,12 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
         _flying = (abilities & UnitAbility.Flying) != 0;
         id = ConfigId.ForObject(this);
 
-        var projId = ConfigId.ForObject(projectileConfig);
-        projectileId = projId;
+        if (_ranged) {
+            var projId = ConfigId.ForObject(projectileConfig);
+            projectileId = projId;
+        } else {
+            projectileId = default;
+        }
 
         Debug.Log($"UnitConfig {name}[{id}] OnValidate; projectileId={projectileId}");
     }

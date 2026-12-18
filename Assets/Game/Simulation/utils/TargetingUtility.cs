@@ -53,7 +53,7 @@ public static class TargetingUtility {
                 continue;
             }
 
-            var distanceSqr = (unit.Position - origin).sqrMagnitude;
+            var distanceSqr = unit.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr < bestDistanceSqr) {
                 bestDistanceSqr = distanceSqr;
                 best = unit;
@@ -66,7 +66,7 @@ public static class TargetingUtility {
                 continue;
             }
 
-            var distanceSqr = (baseState.Position - origin).sqrMagnitude;
+            var distanceSqr = baseState.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr < bestDistanceSqr) {
                 bestDistanceSqr = distanceSqr;
                 best = baseState;
@@ -93,9 +93,9 @@ public static class TargetingUtility {
                 continue;
             }
 
-            var distanceSqr = (unit.Position - origin).sqrMagnitude;
+            var distanceSqr = unit.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr < bestDistanceSqr) {
-                var toOther = unit.Position - origin;
+                var toOther = unit.Position.Flat - origin;
                 if (Vector2.Dot(direction, toOther) <= 0f) {
                     continue;
                 }

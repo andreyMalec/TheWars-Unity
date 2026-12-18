@@ -12,7 +12,7 @@ public sealed class FurthestTargetingStrategy : TargetingStrategy {
             var unit = pair.Value;
             if (!IsTargetable(fr, unit, team, ctx, requirePriorityTag)) continue;
 
-            var distanceSqr = (unit.Position - origin).sqrMagnitude;
+            var distanceSqr = unit.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr <= bestDistanceSqr) continue;
 
             best = unit;
@@ -20,9 +20,5 @@ public sealed class FurthestTargetingStrategy : TargetingStrategy {
         }
 
         return best != null;
-    }
-
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        return unitDistanceSqr >= baseDistanceSqr;
     }
 }

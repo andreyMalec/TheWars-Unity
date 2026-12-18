@@ -47,42 +47,30 @@ public sealed class UnitWeaponSystem : ISystem {
 
             unit.LastTargetPosition = targetPosition;
 
-            if (!fr.GetEntityWorldBounds(unit.TargetEntityId, out var targetMin, out var targetMax)) {
+            Damageable target;
+            if (fr.TryFindUnit(unit.TargetEntityId, out var targetUnit)) {
+                target = targetUnit;
+            } else if (fr.TryFindBase(unit.TargetEntityId, out var targetBase)) {
+                target = targetBase;
+            } else if (fr.TryFindCorpse(unit.TargetEntityId, out var targetCorpse)) {
+                target = targetCorpse;
+            } else {
                 unit.TargetEntityId = 0;
                 continue;
             }
 
-            var mirrored = UnitColliderUtility.IsMirrored(unit.Direction);
-            var facingSign = mirrored ? -1f : 1f;
-            UnitColliderUtility.GetWorldColliderBox(config.colliderBox, unit.Position, mirrored, out var selfMin,
-                out var selfMax);
-
             var attackTicks = config.attackTicks.standingMelee;
             AttackType attackType = AttackType.StandingMelee;
-
-            // Melee range box: anchored at the unit origin, extending attackRangeMelee along the facing
-            // direction (matches UnitConfigBaker's melee gizmo line), using the unit's own collider height.
-            var meleeFar = unit.Position.x + config.attackRangeMelee * facingSign;
-            var meleeMin = new Vector2(Mathf.Min(unit.Position.x, meleeFar), selfMin.y);
-            var meleeMax = new Vector2(Mathf.Max(unit.Position.x, meleeFar), selfMax.y);
-            var meleeIntersects = AabbUtility.Intersects(meleeMin, meleeMax, targetMin, targetMax);
+            var inMeleeRange = fr.IsInRange(unit.Position, target, config.attackRangeMelee);
 
             if (config.attackType == UnitAttackType.Melee) {
-                if (!meleeIntersects)
+                if (!inMeleeRange)
                     continue;
             } else {
-                // Ranged range box: anchored at the projectile spawn point (matches the ranged gizmo line).
-                var projectileStart =
-                    UnitColliderUtility.ToWorldPoint(config.projectilePosition, unit.Position, mirrored);
-                var rangedFar = projectileStart.x + config.attackRangeRanged * facingSign;
-                var rangedMin = new Vector2(Mathf.Min(projectileStart.x, rangedFar), selfMin.y);
-                var rangedMax = new Vector2(Mathf.Max(projectileStart.x, rangedFar), selfMax.y);
-                var rangedIntersects = AabbUtility.Intersects(rangedMin, rangedMax, targetMin, targetMax);
-
-                if (!rangedIntersects)
+                if (!fr.IsInRange(unit.Position, target, config.attackRangeRanged))
                     continue;
 
-                if (!meleeIntersects) {
+                if (!inMeleeRange) {
                     if (unit.IsMoving) {
                         attackType = AttackType.WalkingRanged;
                         attackTicks = config.attackTicks.walkingRanged;
@@ -107,29 +95,41 @@ public sealed class UnitWeaponSystem : ISystem {
         UnitConfig config
     ) {
         fr.TryGetEntityPosition(unit.TargetEntityId, out var targetPosition);
-        if (targetPosition == Vector2.zero)
+        if (targetPosition.x == 0f && targetPosition.y == 0f)
             targetPosition = unit.LastTargetPosition;
         if (unit.Attack.AttackType == AttackType.WalkingRanged || unit.Attack.AttackType == AttackType.StandingRanged) {
             var projectilePosition = UnitColliderUtility.ToWorldPoint(
                 config.projectilePosition,
-                unit.Position,
+                unit.Position.Flat,
                 UnitColliderUtility.IsMirrored(unit.Direction));
 
             var projConfig = fr.FindConfig<ProjectileConfig>(config.projectileId);
-            var direction = (targetPosition - projectilePosition).normalized;
-            var velocity = Vector2.zero;
+            var direction = (targetPosition.Flat - projectilePosition).normalized;
+            var speed = projConfig.speed;
+            var verticalVelocity = 0f;
 
             if (projConfig.type == ProjectileType.Ballistic) {
                 var targetVelocity = BallisticsUtility.ResolveTargetVelocity(fr, unit.TargetEntityId);
-                direction = BallisticsUtility.CalculateAimedBallisticDirection(
+                fr.TryFindUnit(unit.TargetEntityId, out var targetUnit);
+                fr.TryFindBase(unit.TargetEntityId, out var targetBase);
+                var targetHeight = targetUnit != null
+                    ? targetUnit.Position.height
+                    : (targetBase != null ? targetBase.Position.height : 0f);
+                var planeVelocity = BallisticsUtility.CalculateAimedBallisticVelocity(
                     projectilePosition,
-                    targetPosition,
+                    unit.Position.height,
+                    targetPosition.Flat,
+                    targetHeight,
                     targetVelocity,
                     projConfig.speed,
                     projConfig.gravity,
                     projConfig.highArc,
-                    projConfig.autoSwitchArcRoot);
-                velocity = direction * projConfig.speed;
+                    projConfig.autoSwitchArcRoot,
+                    out verticalVelocity);
+                if (planeVelocity.sqrMagnitude > 0.000001f) {
+                    direction = planeVelocity.normalized;
+                    speed = planeVelocity.magnitude;
+                }
             }
 
             var state = new ProjectileState {
@@ -139,10 +139,10 @@ public sealed class UnitWeaponSystem : ISystem {
                 SourceEntityId = unit.Id,
                 TargetEntityId = unit.TargetEntityId,
                 Damage = config.damage,
-                Position = projectilePosition,
+                Position = new EntityPosition(projectilePosition, unit.Position.height),
                 Direction = direction,
-                Velocity = velocity,
-                Speed = projConfig.speed,
+                Speed = speed,
+                VerticalVelocity = verticalVelocity,
                 Type = projConfig.type,
                 HitsRemaining = 1 + Mathf.Max(0, projConfig.pierceCount),
             };

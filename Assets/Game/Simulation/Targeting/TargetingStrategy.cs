@@ -105,19 +105,10 @@ public abstract class TargetingStrategy : ScriptableObject {
             return true;
         }
 
-        var unitDistanceSqr = (bestUnit.Position - origin).sqrMagnitude;
-        if (mountainWins) {
-            target = PreferUnitOverBase(unitDistanceSqr, mountainDistanceSqr) ? (Damageable)bestUnit : bestMountain;
-            return true;
-        }
-
-        target = PreferUnitOverBase(unitDistanceSqr, baseDistanceSqr) ? (Damageable)bestUnit : bestBase;
+        // Юниты важнее базы: пока на карте есть враги, гоняемся за ними,
+        // и только пустое поле отправляет юнита бить базу.
+        target = bestUnit;
         return true;
-    }
-
-    /** Может ли база оказаться предпочтительнее юнита (например, Farthest берёт дальнюю цель). */
-    protected virtual bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        return unitDistanceSqr <= baseDistanceSqr;
     }
 
     protected abstract bool TryFindUnit(
@@ -187,19 +178,9 @@ public abstract class TargetingStrategy : ScriptableObject {
         return false;
     }
 
-    /** Проверка дистанции до края цели, а не до центра. */
+    /** Круговая проверка дальности: до края цели (её радиуса), а не до центра. */
     private static bool InRange(Frame fr, Vector2 origin, Damageable target, float range) {
-        if (range <= 0f) return true;
-
-        var halfWidth = 0f;
-        if (fr.GetEntityWorldBounds(target.Id, out var min, out var max)) {
-            halfWidth = Mathf.Max(
-                Mathf.Abs(max.x - target.Position.x),
-                Mathf.Abs(target.Position.x - min.x));
-        }
-
-        var reach = range + halfWidth;
-        return (target.Position - origin).sqrMagnitude <= reach * reach;
+        return fr.IsInRange(origin, target, range);
     }
 
     private static bool TryFindTauntingTank(
@@ -214,7 +195,7 @@ public abstract class TargetingStrategy : ScriptableObject {
             if (!unit.Abilities.Has(UnitAbility.Tank)) continue;
             if (!IsTargetable(fr, unit, team, ctx, false)) continue;
 
-            var distanceSqr = (unit.Position - origin).sqrMagnitude;
+            var distanceSqr = unit.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr >= bestDistanceSqr) continue;
 
             best = unit;
@@ -234,7 +215,7 @@ public abstract class TargetingStrategy : ScriptableObject {
             var baseState = pair.Value;
             if (baseState.Team == team || baseState.Health <= 0) continue;
 
-            var distanceSqr = (baseState.Position - origin).sqrMagnitude;
+            var distanceSqr = baseState.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr >= bestDistanceSqr) continue;
 
             best = baseState;
@@ -254,7 +235,7 @@ public abstract class TargetingStrategy : ScriptableObject {
             var corpse = pair.Value;
             if (!corpse.IsMountain || corpse.Health <= 0) continue;
 
-            var distanceSqr = (corpse.Position - origin).sqrMagnitude;
+            var distanceSqr = corpse.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr >= bestDistanceSqr) continue;
 
             best = corpse;

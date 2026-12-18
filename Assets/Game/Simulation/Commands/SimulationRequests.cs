@@ -5,6 +5,10 @@ public struct SpawnUnitRequest {
     public Team Team;
     public ConfigId UnitConfigId;
     public EntityType EntityType;
+    // Задел на будущий ручной выбор клетки на своей половине карты.
+    // Пока HasSpawnCell == false, спавн идёт в случайную свободную клетку домашнего ряда.
+    public bool HasSpawnCell;
+    public GridCoord SpawnCell;
 }
 
 public struct BuildTurretRequest {
@@ -43,7 +47,7 @@ public struct DamageRequest {
     public int Amount;
     public DamageSource Source;
     // Точка попадания (для VFX); 0 для мгновенного урона
-    public Vector2 HitPoint;
+    public EntityPosition HitPoint;
     // 0 для ближнего боя и мгновенного урона
     public int ProjectileId;
     public StatusOnHit[] OnHit;
@@ -60,7 +64,7 @@ public struct StatusRequest {
 public struct SpellSpawnRequest {
     public Team Team;
     public ConfigId SpellConfigId;
-    public Vector2 Position;
+    public EntityPosition Position;
     public Vector2 Direction;
     public int SourceEntityId;
     public int InitialTargetEntityId;
@@ -68,7 +72,7 @@ public struct SpellSpawnRequest {
 
 public struct CorpseSpawnRequest {
     public Team Team;
-    public Vector2 Position;
+    public EntityPosition Position;
     // Вес трупа: 1 для обычного юнита, больше для крупного
     public int Weight;
     public ConfigId SourceUnitConfigId;

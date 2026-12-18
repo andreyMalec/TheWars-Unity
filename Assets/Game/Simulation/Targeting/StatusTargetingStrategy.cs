@@ -20,7 +20,7 @@ public sealed class StatusTargetingStrategy : TargetingStrategy {
             if (!IsTargetable(fr, unit, team, ctx, requirePriorityTag)) continue;
             if (!unit.Statuses.Has(status)) continue;
 
-            var distanceSqr = (unit.Position - origin).sqrMagnitude;
+            var distanceSqr = unit.Position.FlatSqrDistanceTo(origin);
             if (distanceSqr >= bestDistanceSqr) continue;
 
             best = unit;
@@ -28,9 +28,5 @@ public sealed class StatusTargetingStrategy : TargetingStrategy {
         }
 
         return best != null;
-    }
-
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        return true;
     }
 }

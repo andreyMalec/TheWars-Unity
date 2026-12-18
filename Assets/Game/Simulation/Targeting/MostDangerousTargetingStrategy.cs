@@ -26,10 +26,6 @@ public sealed class MostDangerousTargetingStrategy : TargetingStrategy {
         return best != null;
     }
 
-    protected override bool PreferUnitOverBase(float unitDistanceSqr, float baseDistanceSqr) {
-        return true;
-    }
-
     private static float Dps(Frame fr, UnitState unit) {
         var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
         if (config == null) return 0f;
