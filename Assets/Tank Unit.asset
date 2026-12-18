@@ -25,6 +25,8 @@ MonoBehaviour:
   canAttackWhileWalking: 0
   projectilePrefab: {fileID: 0}
   statusOnHit: []
+  tags:
+  - {fileID: 11400000, guid: 43f5010b806346b79e0dfa511110775f, type: 2}
   spellTriggers: []
   abilities: 32
   shieldHits: 10
@@ -35,6 +37,9 @@ MonoBehaviour:
   flyingHeight: 1
   abilityConfigs: []
   targetingStrategy: {fileID: 0}
+  priorityTags: []
+  excludedTags: []
+  lockTarget: 0
   collider:
   - {x: 0.12020469, y: 1.6442884}
   - {x: -0.40196553, y: 0.77497137}

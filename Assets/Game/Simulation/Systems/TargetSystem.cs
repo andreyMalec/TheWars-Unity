@@ -6,6 +6,16 @@ public sealed class TargetSystem : ISystem {
             var unit = pair.Value;
             if (!unit.IsAlive) continue;
 
+            // Гора трупов перекрывает путь — пока не сломаем, идём только на неё
+            if (unit.BlockedCorpseId != 0 &&
+                fr.TryFindCorpse(unit.BlockedCorpseId, out var blockingCorpse) &&
+                blockingCorpse.IsMountain && blockingCorpse.Health > 0) {
+                unit.TargetEntityId = unit.BlockedCorpseId;
+                continue;
+            }
+
+            unit.BlockedCorpseId = 0;
+
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
             var strategy = TargetingUtility.StrategyFor(config);
             var context = TargetingUtility.ContextFor(config, unit);

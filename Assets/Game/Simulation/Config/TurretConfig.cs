@@ -11,6 +11,8 @@ public sealed class TurretConfig : ScriptableObject, EntityConfig, TypedEntity {
     public int damage;
     public bool rotateToTarget;
 
+    public ProjectileConfig projectileConfig;
+
     [Header("Targeting")]
     [Tooltip("Стратегия выбора цели (SO). Если пусто - используется Nearest")]
     public TargetingStrategy targetingStrategy;
@@ -28,14 +30,14 @@ public sealed class TurretConfig : ScriptableObject, EntityConfig, TypedEntity {
     [Header("Baked")]
     [Baked] public AttackTicks[] attackTicks;
 
-    [Baked] public GameObject projectilePrefab;
-
     [Baked] public ConfigId projectileId;
     [Baked] public Vector2[] projectilePositions;
     [Baked] public GameObject prefab;
 
     private void OnValidate() {
         id = ConfigId.ForObject(this);
+        var projId = ConfigId.ForObject(projectileConfig);
+        projectileId = projId;
         Debug.Log($"TurretConfig {name}[{id}] OnValidate; projectileId={projectileId}");
     }
 

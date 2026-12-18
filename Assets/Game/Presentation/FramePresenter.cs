@@ -9,6 +9,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
     private readonly Dictionary<int, TurretView> _turretViews = new Dictionary<int, TurretView>();
     private readonly Dictionary<int, ProjectileView> _projectileViews = new Dictionary<int, ProjectileView>();
     private readonly Dictionary<int, SpellView> _spellViews = new Dictionary<int, SpellView>();
+    private readonly Dictionary<int, CorpseView> _corpseViews = new Dictionary<int, CorpseView>();
     private readonly List<int> _removeBuffer = new List<int>();
 
     private Simulation _simulation;
@@ -31,6 +32,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         PresentTurrets();
         PresentProjectiles();
         PresentSpells();
+        PresentCorpses();
     }
 
     public void OnEvent(UnitEvent e) {
@@ -134,6 +136,22 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         CleanupMissing(_spellViews, spells);
     }
 
+    private void PresentCorpses() {
+        var corpses = _simulation.Frame.Corpses;
+        foreach (var pair in corpses) {
+            var state = pair.Value;
+            var config = _simulation.Frame.FindConfig<CorpseConfig>(state.ConfigId);
+            if (config == null || config.PrefabFor(state.Tier) == null) continue;
+
+            var view = GetOrCreateCorpseView(pair.Key, config, state.Tier);
+            if (view == null) continue;
+
+            view.Present(state);
+        }
+
+        CleanupMissing(_corpseViews, corpses);
+    }
+
     private BaseView GetOrCreateBaseView(int entityId, BaseConfig config) {
         if (_baseViews.TryGetValue(entityId, out var view)) {
             return view;
@@ -191,6 +209,30 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         var newView = viewObject.GetComponent<SpellView>();
         newView.Bind(entityId, config);
         _spellViews.Add(entityId, newView);
+        return newView;
+    }
+
+    private CorpseView GetOrCreateCorpseView(int entityId, CorpseConfig config, CorpsePileTier tier) {
+        if (_corpseViews.TryGetValue(entityId, out var view)) {
+            if (view.Tier == tier) return view;
+
+            // Куча выросла: маленькая -> большая -> гора, нужен другой префаб
+            Destroy(view.gameObject);
+            _corpseViews.Remove(entityId);
+        }
+
+        var prefab = config.PrefabFor(tier);
+        if (prefab == null) return null;
+
+        var viewObject = Instantiate(prefab);
+        var newView = viewObject.GetComponent<CorpseView>();
+        if (newView == null) {
+            Destroy(viewObject);
+            return null;
+        }
+
+        newView.Bind(entityId, config, tier);
+        _corpseViews.Add(entityId, newView);
         return newView;
     }
 

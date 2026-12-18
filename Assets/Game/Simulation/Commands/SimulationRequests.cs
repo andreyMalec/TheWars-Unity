@@ -65,3 +65,13 @@ public struct SpellSpawnRequest {
     public int SourceEntityId;
     public int InitialTargetEntityId;
 }
+
+public struct CorpseSpawnRequest {
+    public Team Team;
+    public Vector2 Position;
+    // Вес трупа: 1 для обычного юнита, больше для крупного
+    public int Weight;
+    public ConfigId SourceUnitConfigId;
+    // Теги трупа (Свежий, Механический...): определяются по тегам погибшего юнита
+    public CorpseTag[] Tags;
+}

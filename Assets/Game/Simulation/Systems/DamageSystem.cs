@@ -7,11 +7,55 @@ public sealed class DamageSystem : ISystem {
             var projectile = pair.Value;
             var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
 
+            TryDamageCorpses(s, fr, projectile, config);
             TryDamageUnits(s, fr, projectile, config);
             TryDamageBase(s, fr, projectile, config);
         }
 
         ApplyRequests(s, fr);
+    }
+
+    /**
+     * Гора трупов — физическое препятствие: снаряд врезается в неё и не летит дальше.
+     * Своя или вражеская — неважно, куча блокирует всех.
+     */
+    private void TryDamageCorpses(Simulation s, Frame fr, ProjectileState projectile, ProjectileConfig config) {
+        var isBoomerang = config.boomerangDistance > 0f;
+
+        foreach (var pair in fr.Corpses) {
+            var corpse = pair.Value;
+            if (!corpse.IsMountain || corpse.Health <= 0) continue;
+            if (projectile.HitTargets.Contains(corpse.Id)) continue;
+            if (!isBoomerang && projectile.HitsRemaining <= 0) continue;
+
+            var corpseConfig = fr.FindConfig<CorpseConfig>(corpse.ConfigId);
+            var pileRadius = corpseConfig != null ? corpseConfig.RadiusFor(corpse.Tier) : 1f;
+            var hitDistance = config.radius + pileRadius;
+            var toTarget = corpse.Position - projectile.Position;
+            if (toTarget.sqrMagnitude > hitDistance * hitDistance) continue;
+
+            projectile.HitTargets.Add(corpse.Id);
+            if (!isBoomerang) projectile.HitsRemaining--;
+
+            s.DamageRequests.Enqueue(new DamageRequest {
+                SourceEntityId = projectile.SourceEntityId,
+                TargetEntityId = corpse.Id,
+                Amount = Mathf.Max(0, Mathf.RoundToInt(projectile.Damage)),
+                Source = DamageSource.Projectile,
+                HitPoint = corpse.Position,
+                ProjectileId = projectile.Id,
+                Side = AffectSide.Everything,
+            });
+
+            if (!isBoomerang) {
+                projectile.Damage *= Mathf.Clamp01(config.pierceDamageMultiplier);
+            }
+
+            if (!isBoomerang && projectile.HitsRemaining <= 0) {
+                s.ProjectileRemovalRequests.Enqueue(projectile.Id);
+                return;
+            }
+        }
     }
 
     private void TryDamageUnits(Simulation s, Frame fr, ProjectileState projectile, ProjectileConfig config) {
@@ -114,6 +158,15 @@ public sealed class DamageSystem : ISystem {
 
                 TriggerSpellOnHit(s, fr, request, unit.Position);
 
+                continue;
+            }
+
+            if (fr.TryFindCorpse(request.TargetEntityId, out var corpseState)) {
+                if (corpseState.Health <= 0) continue;
+
+                // Гора нейтральна: любой урон по ней проходит, проверка команды не нужна
+                corpseState.Health = Math.Max(0, corpseState.Health - request.Amount);
+                TriggerSpellOnHit(s, fr, request, corpseState.Position);
                 continue;
             }
 

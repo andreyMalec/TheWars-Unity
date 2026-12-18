@@ -44,11 +44,20 @@ public sealed class MovementSystem : ISystem {
             var speed = state.Stats.Get(StatType.MoveSpeed);
             var targetPosition = ResolveWalkTarget(fr, state);
             var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
+            // Запоминаем гору трупов, перекрывающую путь: юнит должен её сломать
+            var blockingCorpseId = FindBlockingCorpseMountain(fr, state, desired, context);
+
             if (CheckAttacking(fr, state, config) && CanMoveTo(fr, state.Team, id, desired, context, sortedIds, map)) {
                 state.IsMoving = (desired - state.Position).sqrMagnitude > 0.000001f;
                 state.Position = desired;
+                if (state.IsMoving) {
+                    state.BlockedCorpseId = 0;
+                }
             } else {
                 state.IsMoving = false;
+                if (blockingCorpseId != 0) {
+                    state.BlockedCorpseId = blockingCorpseId;
+                }
             }
 
             context.resolvedPosition = state.Position;
@@ -151,6 +160,10 @@ public sealed class MovementSystem : ISystem {
             return false;
         }
 
+        if (IsBlockedByCorpseMountain(frame, context.startPosition, desiredPosition, context.radii)) {
+            return false;
+        }
+
         var movementDirection = desiredPosition - context.startPosition;
         var hasMovement = movementDirection.sqrMagnitude > 0.00001f;
         var radius = context.radii;
@@ -213,6 +226,55 @@ public sealed class MovementSystem : ISystem {
 
             var baseConfig = frame.FindConfig<BaseConfig>(baseState.ConfigId);
             if (BaseBoundsUtility.SegmentIntersects(baseState, baseConfig, currentEdge, desiredEdge)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Возвращает id горы трупов, перекрывающей путь юнита (или 0). Индентичен проверке
+     * блокировки в CanMoveTo, но не отменяет движение — цель ставит TargetSystem.
+     */
+    private static int FindBlockingCorpseMountain(Frame frame, UnitState state, Vector2 desired, MovementContext context) {
+        foreach (var pair in frame.Corpses) {
+            var corpse = pair.Value;
+            if (!corpse.IsMountain || corpse.Health <= 0) continue;
+
+            var config = frame.FindConfig<CorpseConfig>(corpse.ConfigId);
+            var pileRadius = config != null ? config.RadiusFor(corpse.Tier) : 1f;
+            var minDistance = pileRadius + context.radii;
+            if (minDistance <= 0f) continue;
+
+            // Юнит уже внутри горы — она не считается препятствием, он выходит
+            if ((state.Position - corpse.Position).sqrMagnitude <= minDistance * minDistance) continue;
+
+            if (SegmentCircleDistanceSqr(state.Position, desired, corpse.Position) < minDistance * minDistance) {
+                return corpse.Id;
+            }
+        }
+
+        return 0;
+    }
+
+    private static bool IsBlockedByCorpseMountain(
+        Frame frame, Vector2 currentPosition, Vector2 desiredPosition, float radius
+    ) {
+        foreach (var pair in frame.Corpses) {
+            var corpse = pair.Value;
+            if (!corpse.IsMountain || corpse.Health <= 0) continue;
+
+            var config = frame.FindConfig<CorpseConfig>(corpse.ConfigId);
+            var pileRadius = config != null ? config.RadiusFor(corpse.Tier) : 1f;
+            var minDistance = pileRadius + radius;
+            if (minDistance <= 0f) continue;
+
+            // Юнит уже внутри горы — не запираем, даём выйти
+            if ((currentPosition - corpse.Position).sqrMagnitude <= minDistance * minDistance) continue;
+
+            if (SegmentCircleDistanceSqr(currentPosition, desiredPosition, corpse.Position) <
+                minDistance * minDistance) {
                 return true;
             }
         }

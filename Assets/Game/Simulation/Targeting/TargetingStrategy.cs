@@ -12,6 +12,7 @@ public readonly struct TargetingContext {
     public readonly UnitTag[] PriorityTags;
     public readonly UnitTag[] ExcludedTags;
     public readonly bool LockTarget;
+    public readonly bool TargetCorpse;
 
     public TargetingContext(
         bool canTargetFlying,
@@ -19,7 +20,8 @@ public readonly struct TargetingContext {
         int selfEntityId,
         UnitTag[] priorityTags,
         UnitTag[] excludedTags,
-        bool lockTarget
+        bool lockTarget,
+        bool targetCorpse
     ) {
         CanTargetFlying = canTargetFlying;
         AttackRange = attackRange;
@@ -27,6 +29,7 @@ public readonly struct TargetingContext {
         PriorityTags = priorityTags;
         ExcludedTags = excludedTags;
         LockTarget = lockTarget;
+        TargetCorpse = targetCorpse;
     }
 
     public bool HasPriorityTags => PriorityTags is { Length: > 0 };
@@ -67,18 +70,33 @@ public abstract class TargetingStrategy : ScriptableObject {
 
         var hasBase = TryFindNearestBase(fr, team, origin, out var bestBase, out var baseDistanceSqr);
 
-        if (!hasUnit && !hasBase) {
+        // Горы трупов — нейтральные препятствия; ближе базы — сначала ломаем гору
+        CorpseState bestMountain;
+        bool mountainWins;
+        float mountainDistanceSqr;
+        if (ctx.TargetCorpse) {
+            var hasMountain = TryFindNearestMountain(fr, origin, out bestMountain, out mountainDistanceSqr);
+            mountainWins = hasMountain && (!hasBase || mountainDistanceSqr < baseDistanceSqr);
+        } else {
+            mountainWins = false;
+            bestMountain = null;
+            mountainDistanceSqr = float.MaxValue;
+        }
+
+        var hasFallback = hasBase || mountainWins;
+
+        if (!hasUnit && !hasFallback) {
             target = null;
             return false;
         }
 
-        if (hasUnit && !hasBase) {
+        if (hasUnit && !hasFallback) {
             target = bestUnit;
             return true;
         }
 
         if (!hasUnit) {
-            target = bestBase;
+            target = mountainWins ? (Damageable)bestMountain : bestBase;
             return true;
         }
 
@@ -88,6 +106,11 @@ public abstract class TargetingStrategy : ScriptableObject {
         }
 
         var unitDistanceSqr = (bestUnit.Position - origin).sqrMagnitude;
+        if (mountainWins) {
+            target = PreferUnitOverBase(unitDistanceSqr, mountainDistanceSqr) ? (Damageable)bestUnit : bestMountain;
+            return true;
+        }
+
         target = PreferUnitOverBase(unitDistanceSqr, baseDistanceSqr) ? (Damageable)bestUnit : bestBase;
         return true;
     }
@@ -153,6 +176,14 @@ public abstract class TargetingStrategy : ScriptableObject {
             return true;
         }
 
+        if (fr.TryFindCorpse(currentId, out var corpse)) {
+            if (!corpse.IsMountain || corpse.Health <= 0) return false;
+            if (!InRange(fr, origin, corpse, ctx.AttackRange)) return false;
+
+            target = corpse;
+            return true;
+        }
+
         return false;
     }
 
@@ -207,6 +238,26 @@ public abstract class TargetingStrategy : ScriptableObject {
             if (distanceSqr >= bestDistanceSqr) continue;
 
             best = baseState;
+            bestDistanceSqr = distanceSqr;
+        }
+
+        return best != null;
+    }
+
+    private static bool TryFindNearestMountain(
+        Frame fr, Vector2 origin, out CorpseState best, out float bestDistanceSqr
+    ) {
+        best = null;
+        bestDistanceSqr = float.MaxValue;
+
+        foreach (var pair in fr.Corpses) {
+            var corpse = pair.Value;
+            if (!corpse.IsMountain || corpse.Health <= 0) continue;
+
+            var distanceSqr = (corpse.Position - origin).sqrMagnitude;
+            if (distanceSqr >= bestDistanceSqr) continue;
+
+            best = corpse;
             bestDistanceSqr = distanceSqr;
         }
 

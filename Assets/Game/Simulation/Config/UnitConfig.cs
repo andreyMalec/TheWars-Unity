@@ -40,7 +40,7 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     public float attackRangeMelee;
     [ShowIf("_ranged")] public float attackRangeRanged;
     [ShowIf("_ranged")] public bool canAttackWhileWalking;
-    [ShowIf("_ranged")] public GameObject projectilePrefab;
+    [ShowIf("_ranged")] public ProjectileConfig projectileConfig;
     public StatusOnHit[] statusOnHit;
 
     [Header("Tags")]
@@ -53,6 +53,7 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
 
     [Header("Abilities")]
     [EnumFlags] public UnitAbility abilities;
+
     [ShowIf("_shielded")] public int shieldHits = 1;
     [ShowIf("_evasive")] public int evadeCharges = 1;
     [ShowIf("_invisible")] public float invisibleDuration = 5f;
@@ -61,7 +62,7 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     [ShowIf("_flying")] public float flyingHeight = 1f;
 
     [Header("Ability Triggers")]
-    [Tooltip("Способности по триггерам (стратегии): интервал, порог здоровья, дистанция, по попаданию")]
+    [Expandable] [Tooltip("Способности по триггерам (стратегии): интервал, порог здоровья, дистанция, по попаданию")]
     public AbilityConfig[] abilityConfigs;
 
     [Header("Targeting")]
@@ -109,6 +110,9 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
         _parry = (abilities & UnitAbility.Parry) != 0;
         _flying = (abilities & UnitAbility.Flying) != 0;
         id = ConfigId.ForObject(this);
+
+        var projId = ConfigId.ForObject(projectileConfig);
+        projectileId = projId;
 
         Debug.Log($"UnitConfig {name}[{id}] OnValidate; projectileId={projectileId}");
     }

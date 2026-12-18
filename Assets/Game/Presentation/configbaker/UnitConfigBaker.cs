@@ -21,8 +21,7 @@ public class UnitConfigBaker : MonoBehaviour {
         unitConfig.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(thisPrefab);
 
         if (_ranged) {
-            var d = unitConfig.projectilePrefab.GetComponent<ProjectileConfigBaker>();
-            var projId = ConfigId.ForObject(d.projectileConfig);
+            var projId = ConfigId.ForObject(unitConfig.projectileConfig);
             unitConfig.projectileId = projId;
         }
 

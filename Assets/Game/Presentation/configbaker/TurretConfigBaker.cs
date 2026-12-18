@@ -15,8 +15,7 @@ public class TurretConfigBaker : MonoBehaviour {
         if (string.IsNullOrEmpty(thisPrefab)) return;
         turretConfig.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(thisPrefab);
 
-        var d = turretConfig.projectilePrefab.GetComponent<ProjectileConfigBaker>();
-        var projId = ConfigId.ForObject(d.projectileConfig);
+        var projId = ConfigId.ForObject(turretConfig.projectileConfig);
         turretConfig.projectileId = projId;
 
         Debug.Log($"[TurretConfigBaker] Baked turret config for {thisPrefab}");

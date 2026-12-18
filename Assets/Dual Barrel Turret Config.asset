@@ -15,13 +15,14 @@ MonoBehaviour:
   epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   entityType: 2
   cost: 5
-  attackRange: 30
+  attackRange: 40
   damage: 5
   rotateToTarget: 1
-  targetingMode: 0
-  preferUnits: 1
-  clusterRadius: 3
-  clusterMinUnits: 2
+  projectileConfig: {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}
+  targetingStrategy: {fileID: 0}
+  priorityTags: []
+  excludedTags: []
+  lockTarget: 0
   attackTicks:
   - type: 0
     value: 12
@@ -29,7 +30,6 @@ MonoBehaviour:
     value: 12
   - type: 1
     value: 38
-  projectilePrefab: {fileID: 9172579707124366618, guid: 9466c251b2ed287418a1421cf3ae8df2, type: 3}
   projectilePositions:
   - {x: 1.295, y: -0.221}
   - {x: 1.361, y: 0.314}

@@ -10,12 +10,14 @@ public sealed class Frame {
     public IReadOnlyDictionary<int, TurretState> Turrets => _turrets;
     public IReadOnlyDictionary<int, ProjectileState> Projectiles => _projectiles;
     public IReadOnlyDictionary<int, SpellState> Spells => _spells;
+    public IReadOnlyDictionary<int, CorpseState> Corpses => _corpses;
 
     private readonly Dictionary<int, BaseState> _bases = new();
     private readonly Dictionary<int, UnitState> _units = new();
     private readonly Dictionary<int, TurretState> _turrets = new();
     private readonly Dictionary<int, ProjectileState> _projectiles = new();
     private readonly Dictionary<int, SpellState> _spells = new();
+    private readonly Dictionary<int, CorpseState> _corpses = new();
 
     private readonly ConfigDatabase _configDatabase;
 
@@ -115,6 +117,18 @@ public sealed class Frame {
         return _spells.TryGetValue(id, out state);
     }
 
+    public void AddCorpse(CorpseState state) {
+        _corpses[state.Id] = state;
+    }
+
+    public bool RemoveCorpse(int id) {
+        return _corpses.Remove(id);
+    }
+
+    public bool TryFindCorpse(int id, out CorpseState state) {
+        return _corpses.TryGetValue(id, out state);
+    }
+
     public bool IsAlive(int entityId) {
         if (Units.TryGetValue(entityId, out var unit)) {
             return unit.IsAlive;
@@ -122,6 +136,10 @@ public sealed class Frame {
 
         if (Bases.ContainsKey(entityId)) {
             return true;
+        }
+
+        if (Corpses.TryGetValue(entityId, out var corpse)) {
+            return corpse.Health > 0;
         }
 
         return false;
@@ -162,6 +180,11 @@ public sealed class Frame {
             return true;
         }
 
+        if (Corpses.TryGetValue(entityId, out var corpse)) {
+            position = corpse.Position;
+            return true;
+        }
+
         position = Vector2.zero;
         return false;
     }
@@ -192,6 +215,11 @@ public sealed class Frame {
             return true;
         }
 
+        if (Corpses.TryGetValue(entityId, out var corpse)) {
+            team = corpse.Team;
+            return true;
+        }
+
         team = 0;
         return false;
     }
@@ -211,6 +239,15 @@ public sealed class Frame {
         if (Bases.TryGetValue(entityId, out var baseState)) {
             var config = FindConfig<BaseConfig>(baseState.ConfigId);
             BaseBoundsUtility.GetWorldBounds(baseState, config, out min, out max);
+            return true;
+        }
+
+        if (Corpses.TryGetValue(entityId, out var corpse)) {
+            var config = FindConfig<CorpseConfig>(corpse.ConfigId);
+            var radius = config != null ? config.RadiusFor(corpse.Tier) : 1f;
+            var extent = new Vector2(radius, radius);
+            min = corpse.Position - extent;
+            max = corpse.Position + extent;
             return true;
         }
 

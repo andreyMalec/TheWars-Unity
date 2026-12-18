@@ -49,6 +49,20 @@ public sealed class UnitTagSet {
         _tags.Add(tag);
     }
 
+    public void AddRange(IReadOnlyList<UnitTag> tags) {
+        if (tags == null) return;
+        for (var i = 0; i < tags.Count; i++) {
+            Add(tags[i]);
+        }
+    }
+
+    public void RemoveRange(IReadOnlyList<UnitTag> tags) {
+        if (tags == null) return;
+        for (var i = 0; i < tags.Count; i++) {
+            Remove(tags[i]);
+        }
+    }
+
     public bool Remove(UnitTag tag) {
         return tag != null && _tags.Remove(tag);
     }

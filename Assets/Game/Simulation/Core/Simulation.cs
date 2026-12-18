@@ -20,6 +20,7 @@ public sealed class Simulation {
     public readonly Queue<DamageRequest> DamageRequests = new();
     public readonly Queue<StatusRequest> StatusRequests = new();
     public readonly Queue<SpellSpawnRequest> SpellSpawnRequests = new();
+    public readonly Queue<CorpseSpawnRequest> CorpseSpawnRequests = new();
     public readonly Queue<int> ProjectileRemovalRequests = new();
 
     // Счётчики попаданий для статусов с hitsToProc
@@ -49,6 +50,7 @@ public sealed class Simulation {
         _systems.Add(new DamageSystem());
         _systems.Add(new StatusSystem());
         _systems.Add(new DeathSystem());
+        _systems.Add(new CorpseSystem());
         _systems.Add(new AISystem());
 
         for (var i = 0; i < _systems.Count; i++) {

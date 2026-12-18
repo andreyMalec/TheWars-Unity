@@ -10,12 +10,13 @@ public static class TargetingUtility {
             unit.Id,
             config.priorityTags,
             config.excludedTags,
-            config.lockTarget);
+            config.lockTarget,
+            true);
     }
 
     public static TargetingContext ContextFor(TurretConfig config, TurretState turret) {
         return new TargetingContext(true, config.attackRange, turret.Id, config.priorityTags, config.excludedTags,
-            config.lockTarget);
+            config.lockTarget, false);
     }
 
     /**

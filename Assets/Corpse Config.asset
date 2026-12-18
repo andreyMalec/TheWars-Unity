@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee447e1107294cd44b6e44a02c418def, type: 3}
+  m_Name: Corpse Config
+  m_EditorClassIdentifier: TheWars.Simulation::CorpseConfig
+  mergeRadius: 0.6
+  bigTag: {fileID: 11400000, guid: 4f2a9c7e1b3d48e5a6c8d0f2b4e6a8c1, type: 2}
+  bigUnitWeight: 2
+  bigPileParts: 3
+  mountainPileParts: 6
+  smallRadius: 0.45
+  bigRadius: 0.7
+  mountainRadius: 1.1
+  healthPerPart: 30
+  unitTagMappings:
+  - unitTag: {fileID: 11400000, guid: 33f9d97717cb47f0aa3cc37c25f14097, type: 2}
+    corpseTags:
+    - {fileID: 11400000, guid: 682a8e7a84184b40912220025aad8352, type: 2}
+  - unitTag: {fileID: 11400000, guid: 43f5010b806346b79e0dfa511110775f, type: 2}
+    corpseTags:
+    - {fileID: 11400000, guid: d72dd312e6ab49eaae3c73297422eca5, type: 2}
+  defaultCorpseTags:
+  - {fileID: 11400000, guid: d72dd312e6ab49eaae3c73297422eca5, type: 2}
+  smallPrefab: {fileID: 5446948785082978985, guid: c1a62f792554cea4285a67125ed72411, type: 3}
+  bigPrefab: {fileID: 5446948785082978985, guid: 15392ad2817bfce4995f7240abeffd37, type: 3}
+  mountainPrefab: {fileID: 5446948785082978985, guid: 9b95efd93e716d44c87a30f8400a7f3b, type: 3}

@@ -21,9 +21,6 @@ MonoBehaviour:
   pierceCount: 0
   pierceDamageMultiplier: 1
   boomerangDistance: 0
-  spellTriggers:
-  - spell: {fileID: 11400000, guid: 877d5d23ad47451680aacb8f99166878, type: 2}
-    type: 0
-    interval: 0
+  spellTriggers: []
   radius: 0.67
   prefab: {fileID: 9172579707124366618, guid: 1ae59b40723574d45abee9feed135bc5, type: 3}

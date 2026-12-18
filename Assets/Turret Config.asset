@@ -16,15 +16,18 @@ MonoBehaviour:
   entityType: 0
   cost: 5
   attackRange: 50
-  damage: 5
+  damage: 20
   rotateToTarget: 1
+  projectileConfig: {fileID: 11400000, guid: 5d17898f5837a0a4a8bcfcad9d6163be, type: 2}
   targetingStrategy: {fileID: 11400000, guid: 7e47e14f6234812449ad6c0d10d3fc55, type: 2}
+  priorityTags: []
+  excludedTags: []
+  lockTarget: 0
   attackTicks:
   - type: 0
     value: 30
   - type: 1
     value: 30
-  projectilePrefab: {fileID: 9172579707124366618, guid: 1ae59b40723574d45abee9feed135bc5, type: 3}
   projectilePositions:
   - {x: 0.831, y: 0.017}
   prefab: {fileID: 9172579707124366618, guid: 8cf99a8940b77de47ac586fa161d9e20, type: 3}

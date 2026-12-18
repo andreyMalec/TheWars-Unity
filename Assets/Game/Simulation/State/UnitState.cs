@@ -32,6 +32,9 @@ public sealed class UnitState : Damageable {
     public bool NeedsSeparation;
     public bool WasFeared;
 
+    // Гора трупов, перекрывающая путь: юнит атакует её, пока не сломает
+    public int BlockedCorpseId;
+
     // Рантайм-состояние триггеров способностей, ключ - id конфига способности
     public Dictionary<ConfigId, AbilityTriggerRuntime> AbilityRuntimes { get; } = new();
 
