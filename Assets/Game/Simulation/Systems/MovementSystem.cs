@@ -47,11 +47,24 @@ public sealed class MovementSystem : ISystem {
             // Запоминаем гору трупов, перекрывающую путь: юнит должен её сломать
             var blockingCorpseId = FindBlockingCorpseMountain(fr, state, desired, context);
 
-            if (CheckAttacking(fr, state, config) && CanMoveTo(fr, state.Team, id, desired, context, sortedIds, map)) {
-                state.IsMoving = (desired - state.Position.Flat).sqrMagnitude > 0.000001f;
-                state.Position = state.Position.WithFlat(desired);
-                if (state.IsMoving) {
-                    state.BlockedCorpseId = 0;
+            if (CheckAttacking(fr, state, config)) {
+                var move = desired;
+                if (!CanMoveTo(fr, state.Team, id, desired, context, sortedIds, map)) {
+                    // Путь перекрыт юнитом спереди — пробуем обойти препятствие боком
+                    move = FindAvoidancePosition(fr, state.Team, id, state.Position.Flat, desired, context, sortedIds, map);
+                }
+
+                if (CanMoveTo(fr, state.Team, id, move, context, sortedIds, map)) {
+                    state.IsMoving = (move - state.Position.Flat).sqrMagnitude > 0.000001f;
+                    state.Position = state.Position.WithFlat(move);
+                    if (state.IsMoving) {
+                        state.BlockedCorpseId = 0;
+                    }
+                } else {
+                    state.IsMoving = false;
+                    if (blockingCorpseId != 0) {
+                        state.BlockedCorpseId = blockingCorpseId;
+                    }
                 }
             } else {
                 state.IsMoving = false;
@@ -64,6 +77,51 @@ public sealed class MovementSystem : ISystem {
         }
 
         ResolveSeparation(fr, sortedIds);
+    }
+
+    private static readonly float[] AvoidanceAngles = { 35f, -35f, 70f, -70f, 105f, -105f };
+
+    /**
+     * Когда прямое движение заблокировано, ищем ближайшее свободное боковое направление:
+     * поворачиваем шаг на увеличивающиеся углы в стороны, пока не найдём проходимый.
+     */
+    private static Vector2 FindAvoidancePosition(
+        Frame frame,
+        Team unitTeam,
+        int unitId,
+        Vector2 startPosition,
+        Vector2 desiredPosition,
+        MovementContext context,
+        List<int> sortedIds,
+        Dictionary<int, MovementContext> map
+    ) {
+        var step = desiredPosition - startPosition;
+        if (step.sqrMagnitude <= 0.000001f) {
+            return startPosition;
+        }
+
+        // Чётные юниты сначала пробуют одну сторону, нечётные — другую,
+        // чтобы колонна расходилась равномерно
+        var side = unitId % 2 == 0 ? 1f : -1f;
+
+        for (var i = 0; i < AvoidanceAngles.Length; i++) {
+            var angle = AvoidanceAngles[i] * side;
+            if (i % 2 == 1) {
+                angle = -angle; // чередуем стороны: 35, -35, 70, -70...
+            }
+
+            var rad = angle * Mathf.Deg2Rad;
+            var cos = Mathf.Cos(rad);
+            var sin = Mathf.Sin(rad);
+            var rotated = new Vector2(step.x * cos - step.y * sin, step.x * sin + step.y * cos);
+            var candidate = startPosition + rotated;
+
+            if (CanMoveTo(frame, unitTeam, unitId, candidate, context, sortedIds, map)) {
+                return candidate;
+            }
+        }
+
+        return startPosition;
     }
 
     /**
