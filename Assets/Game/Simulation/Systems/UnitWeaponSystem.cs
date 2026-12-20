@@ -2,6 +2,7 @@ using UnityEngine;
 
 public sealed class UnitWeaponSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBattlePhase) return;
         foreach (var pair in fr.Units) {
             var unit = pair.Value;
             if (!unit.IsAlive) continue;

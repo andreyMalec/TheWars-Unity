@@ -11,6 +11,8 @@ public sealed class UnitState : Damageable {
     public Team Team { get; set; }
     public ConfigId ConfigId { get; set; }
     public EntityPosition Position { get; set; }
+    // Клетка, на которую юнит выставлен в фазе закупки; после боя он возвращается сюда
+    public GridCoord HomeCell;
     public bool IsMoving;
     public bool IsAlive;
     public int DeathTick;

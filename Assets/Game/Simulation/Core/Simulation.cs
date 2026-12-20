@@ -12,12 +12,15 @@ public sealed class Simulation {
     public IsometricGrid Grid => Frame.Grid;
     public Frame Frame { get; }
     public EventBus Events { get; }
-    public SpawnQueue SpawnQueue { get; }
+    public readonly Queue<BuyUnitRequest> BuyUnitRequests = new();
+    public readonly Queue<SpawnUnitRequest> SpawnRequests = new();
+    public readonly Queue<MoveUnitRequest> MoveUnitRequests = new();
     public readonly Queue<BuildTurretRequest> BuildTurretRequests = new();
     public readonly Queue<DestroyTurretRequest> DestroyTurretRequests = new();
     public readonly Queue<BuySlotRequest> BuySlotRequests = new();
     public readonly Queue<UpgradeBaseRequest> UpgradeRequests = new();
     public readonly Queue<SpecialWeaponRequest> SpecialWeaponRequests = new();
+    public readonly Queue<StartBattleRequest> StartBattleRequests = new();
     public readonly Queue<DamageRequest> DamageRequests = new();
     public readonly Queue<StatusRequest> StatusRequests = new();
     public readonly Queue<SpellSpawnRequest> SpellSpawnRequests = new();
@@ -29,12 +32,12 @@ public sealed class Simulation {
 
     public Simulation(ConfigDatabase configDatabase, int tickRate) {
         Frame = new Frame(1f / tickRate, configDatabase);
-        SpawnQueue = new SpawnQueue();
         Events = new EventBus();
         var w = configDatabase.World;
         w.groundObject = GameObject.FindGameObjectWithTag("Ground");
         World = w;
 
+        _systems.Add(new PhaseSystem());
         _systems.Add(new EconomySystem());
         _systems.Add(new BuildTurretSystem());
         _systems.Add(new DestroyTurretSystem());

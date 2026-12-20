@@ -11,6 +11,7 @@ public sealed class StatusSystem : ISystem, IEventListener<UnitEvent> {
 
     public void Run(Simulation s, Frame fr) {
         ApplyRequests(s, fr);
+        if (!fr.IsBattlePhase) return;
         TickStatuses(s, fr);
         ReconcileControlEffects(fr);
     }

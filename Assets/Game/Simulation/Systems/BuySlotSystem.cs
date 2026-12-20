@@ -1,5 +1,10 @@
 public sealed class BuySlotSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBuyPhase) {
+            s.BuySlotRequests.Clear();
+            return;
+        }
+
         while (s.BuySlotRequests.Count > 0) {
             var request = s.BuySlotRequests.Dequeue();
 

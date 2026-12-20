@@ -1,45 +1,49 @@
 using System.Collections.Generic;
-using UnityEngine;
 
-public sealed class EconomySystem : ISystem, IEventListener<UnitEvent> {
-    private float _secondTimer;
+/// <summary>
+/// Экономика: награды за убийства юнитов и доход после фазы боя.
+/// </summary>
+public sealed class EconomySystem : ISystem, IEventListener<UnitEvent>, IEventListener<PhaseEvent> {
     private readonly Queue<int> _deaths = new();
+    private Frame _frame;
 
     public void Init(Simulation simulation) {
-        simulation.Events.Subscribe(this);
+        simulation.Events.Subscribe((IEventListener<UnitEvent>)this);
+        simulation.Events.Subscribe((IEventListener<PhaseEvent>)this);
     }
 
     public void Run(Simulation s, Frame fr) {
+        _frame = fr;
         RewardKill(fr);
+    }
 
-        var dt = fr.DeltaTime;
-        _secondTimer += dt;
-        if (_secondTimer < 1f) return;
-        _secondTimer -= 1f;
+    public void OnEvent(UnitEvent e) {
+        if (e is UnitEvent.DeathStarted death) {
+            _deaths.Enqueue(death.EntityId);
+        }
+    }
 
-        foreach (var pair in fr.Bases) {
+    public void OnEvent(PhaseEvent e) {
+        if (e.Phase != GamePhase.Buy) return;
+        // Фаза боя закончилась — выплачиваем доход каждой базе
+        if (_frame == null) return;
+        foreach (var pair in _frame.Bases) {
             var state = pair.Value;
-            var config = fr.FindConfig<BaseConfig>(state.ConfigId);
-            state.Resources += config.incomePerSecond;
-            state.ResourcesCollected += config.incomePerSecond;
-            // Debug.Log(
-            //     $"[EconomySystem] Base (Team {state.Team}) generated {config.IncomePerTick} resources. Total: {state.Resources}");
+            var config = _frame.FindConfig<BaseConfig>(state.ConfigId);
+            if (config == null) continue;
+            state.Resources += config.incomePerPhase;
+            state.ResourcesCollected += config.incomePerPhase;
         }
     }
 
     private void RewardKill(Frame fr) {
         while (_deaths.Count > 0) {
             var entityId = _deaths.Dequeue();
-            fr.TryGetUnit(entityId, out var unit, out var config);
+            if (!fr.TryGetUnit(entityId, out var unit, out var config)) continue;
             var enemyBase = fr.GetEnemyBase(unit);
+            if (enemyBase == null) continue;
             enemyBase.Resources += config.cost;
             enemyBase.ResourcesCollected += config.cost;
-        }
-    }
-
-    public void OnEvent(UnitEvent e) {
-        if (e is UnitEvent.DeathStarted death) {
-            _deaths.Enqueue(death.EntityId);
         }
     }
 }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public readonly struct GridCoord {
+public readonly struct GridCoord : System.IEquatable<GridCoord> {
     public readonly int Column;
     public readonly int Row;
 
@@ -9,6 +9,13 @@ public readonly struct GridCoord {
         Column = column;
         Row = row;
     }
+
+    public bool Equals(GridCoord other) => Column == other.Column && Row == other.Row;
+    public override bool Equals(object obj) => obj is GridCoord other && Equals(other);
+    public override int GetHashCode() => System.HashCode.Combine(Column, Row);
+    public static bool operator ==(GridCoord a, GridCoord b) => a.Equals(b);
+    public static bool operator !=(GridCoord a, GridCoord b) => !a.Equals(b);
+    public override string ToString() => $"({Column},{Row})";
 }
 
 /**
@@ -67,6 +74,18 @@ public sealed class IsometricGrid {
         var column = Mathf.FloorToInt((a + b) * 0.5f + 0.5f);
         var row = Mathf.FloorToInt((b - a) * 0.5f + 0.5f);
         return new GridCoord(Mathf.Clamp(column, 0, Columns - 1), Mathf.Clamp(row, 0, Rows - 1));
+    }
+
+    /** Клетка под точкой; false, если точка вне поля. */
+    public bool TryWorldToCell(Vector2 worldPosition, out GridCoord cell) {
+        var x = worldPosition.x + _centerOffset.x;
+        var y = worldPosition.y + _centerOffset.y;
+        var a = x / HalfWidth;
+        var b = y / HalfHeight;
+        cell = new GridCoord(
+            Mathf.FloorToInt((a + b) * 0.5f + 0.5f),
+            Mathf.FloorToInt((b - a) * 0.5f + 0.5f));
+        return IsInside(cell);
     }
 
     public Team TeamForRow(int row) {

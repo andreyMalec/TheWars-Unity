@@ -4,6 +4,7 @@ public sealed class TurretWeaponSystem : ISystem {
     private const float Epsilon = 0.0001f;
 
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBattlePhase) return;
         foreach (var pair in fr.Turrets) {
             var turret = pair.Value;
             var config = fr.FindConfig<TurretConfig>(turret.ConfigId);

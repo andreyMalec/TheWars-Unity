@@ -25,6 +25,33 @@ public sealed class Frame {
     public int Tick = 0;
     public float DeltaTime { get; private set; }
 
+    public GamePhase Phase { get; private set; } = GamePhase.Buy;
+    public int PhaseTicksRemaining { get; private set; }
+    public int PhaseTotalTicks { get; private set; }
+
+    public bool IsBuyPhase => Phase == GamePhase.Buy;
+    public bool IsBattlePhase => Phase == GamePhase.Battle;
+    public float PhaseSecondsRemaining => PhaseTicksRemaining / (float)Simulation.TickRate;
+    // false — фаза без ограничения по времени (закупка)
+    public bool IsPhaseTimed { get; private set; }
+
+    /** durationTicks <= 0 — фаза без таймера, заканчивается только по событию. */
+    public void SetPhase(GamePhase phase, int durationTicks) {
+        Phase = phase;
+        IsPhaseTimed = durationTicks > 0;
+        PhaseTicksRemaining = Mathf.Max(0, durationTicks);
+        PhaseTotalTicks = PhaseTicksRemaining;
+        Debug.Log($"Phase changed to {phase} for {durationTicks} ticks.");
+    }
+
+    public bool AdvancePhaseTick() {
+        if (!IsPhaseTimed) return false;
+        if (PhaseTicksRemaining > 0) {
+            PhaseTicksRemaining--;
+        }
+        return PhaseTicksRemaining <= 0;
+    }
+
     public Frame(float tickDeltaTime, ConfigDatabase configDatabase) {
         DeltaTime = tickDeltaTime;
         _configDatabase = configDatabase;

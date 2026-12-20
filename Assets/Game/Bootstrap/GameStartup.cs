@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 [DefaultExecutionOrder(-10000)]
@@ -28,9 +27,25 @@ public sealed class GameStartup : MonoBehaviour {
         var presenter = gameObject.AddComponent<FramePresenter>();
         presenter.Initialize(compositionRoot.Simulation, playerUiView);
 
+        InitializeDeployment(compositionRoot.Simulation, playerInputController, presenter);
+
         InitializeGridRenderer(compositionRoot.Simulation);
 
         DontDestroyOnLoad(gameObject);
+    }
+
+    /** Рука с карточками купленных юнитов и перетаскивание юнитов на поле. */
+    private void InitializeDeployment(Simulation simulation, PlayerInputController input, FramePresenter presenter) {
+        var dragObject = new GameObject("DeploymentDrag");
+        dragObject.transform.SetParent(transform, false);
+        var drag = dragObject.AddComponent<DeploymentDragController>();
+        drag.Initialize(simulation, input);
+
+        var handObject = new GameObject("PlayerHand");
+        handObject.transform.SetParent(transform, false);
+        var hand = handObject.AddComponent<HandView>();
+        hand.Initialize(configDatabase, drag);
+        presenter.SetHandView(hand);
     }
 
     private void InitializeGridRenderer(Simulation simulation) {
@@ -57,7 +72,6 @@ public sealed class GameStartup : MonoBehaviour {
                 Resources = config.startResources,
                 ResourcesToUpgrade = config.upgradeCost,
                 Slots = new Slot[config.slotPositions.Length],
-                SpawnQueue = new Queue<SpawnUnitRequest>()
             };
             for (int j = 0; j < state.Slots.Length; j++) {
                 state.Slots[j] = new Slot();

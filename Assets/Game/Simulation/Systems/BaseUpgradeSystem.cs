@@ -1,5 +1,10 @@
 public sealed class BaseUpgradeSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBuyPhase) {
+            s.UpgradeRequests.Clear();
+            return;
+        }
+
         while (s.UpgradeRequests.Count > 0) {
             var request = s.UpgradeRequests.Dequeue();
 

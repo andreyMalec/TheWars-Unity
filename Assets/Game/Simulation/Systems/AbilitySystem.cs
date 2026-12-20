@@ -13,6 +13,7 @@ public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
     }
 
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBattlePhase) return;
         TickInvisibility(s, fr);
         TickAbilityTriggers(s, fr);
     }

@@ -1,14 +1,24 @@
 
 using UnityEngine;
 
+public struct BuyUnitRequest {
+    public Team Team;
+    public ConfigId UnitConfigId;
+}
+
+/** Выставить юнита из руки на поле. */
 public struct SpawnUnitRequest {
     public Team Team;
     public ConfigId UnitConfigId;
-    public EntityType EntityType;
-    // Задел на будущий ручной выбор клетки на своей половине карты.
-    // Пока HasSpawnCell == false, спавн идёт в случайную свободную клетку домашнего ряда.
+    // Клетка, выбранная игроком; при HasSpawnCell == false берётся случайная свободная клетка своей половины
     public bool HasSpawnCell;
     public GridCoord SpawnCell;
+}
+
+public struct MoveUnitRequest {
+    public Team Team;
+    public int UnitId;
+    public GridCoord Cell;
 }
 
 public struct BuildTurretRequest {
@@ -31,6 +41,10 @@ public struct UpgradeBaseRequest {
 }
 
 public struct SpecialWeaponRequest {
+    public Team Team;
+}
+
+public struct StartBattleRequest {
     public Team Team;
 }
 

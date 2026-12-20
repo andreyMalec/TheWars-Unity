@@ -3,6 +3,7 @@ using UnityEngine;
 
 public sealed class DamageSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBattlePhase) return;
         foreach (var pair in fr.Projectiles) {
             var projectile = pair.Value;
             var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
@@ -174,6 +175,8 @@ public sealed class DamageSystem : ISystem {
 
             if (fr.TryFindBase(request.TargetEntityId, out var baseState)) {
                 if (!IsSideAllowed(fr, request.SourceEntityId, side, baseState.Team)) continue;
+                Debug.Log(
+                    $"[DamageSystem] Base (Team {baseState.Team}, Config {baseState.ConfigId}) took {request.Amount} damage. Remaining health: {baseState.Health}");
 
                 baseState.Health = Math.Max(0, baseState.Health - request.Amount);
                 TriggerSpellOnHit(s, fr, request, baseState.Position);

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,10 +21,14 @@ public class PlayerUiView : MonoBehaviour {
     [SerializeField] private TMP_Text moneyText;
     [SerializeField] private TMP_Text epochProgressText;
     [SerializeField] private ExpBar epochProgressBar;
+    [SerializeField] private TMP_Text phaseText;
+    [SerializeField] private Button startBattlePhaseButton;
 
     private PlayerInputController _inputController;
     private ConfigDatabase _db;
     private BaseState _state;
+    private GamePhase _phase = GamePhase.Buy;
+    private float _phaseSecondsRemaining;
 
     private void Awake() {
         _inputController = GetComponent<PlayerInputController>();
@@ -52,14 +55,34 @@ public class PlayerUiView : MonoBehaviour {
         HandleMenuStateChanged(_inputController.Menu);
     }
 
+    public void PresentPhase(GamePhase phase, float secondsRemaining) {
+        _phase = phase;
+        _phaseSecondsRemaining = secondsRemaining;
+    }
+
+    private void Update() {
+        if (phaseText == null) return;
+        var label = _phase == GamePhase.Buy ? "ЗАКУПКА" : "БОЙ";
+        if (_phaseSecondsRemaining < 0f) {
+            phaseText.text = label;
+        } else {
+            var seconds = Mathf.Max(0, Mathf.CeilToInt(_phaseSecondsRemaining));
+            phaseText.text = $"{label} {seconds}";
+        }
+        startBattlePhaseButton.gameObject.SetActive(_phase == GamePhase.Buy);
+    }
+
     private void HandleMenuStateChanged(PlayerInputController.MenuState menu) {
         backButton.gameObject.SetActive(menu != PlayerInputController.MenuState.Main);
 
         switch (menu) {
             case PlayerInputController.MenuState.Main:
+                var buyPhase = _inputController.BuyPhaseEnabled;
                 for (int i = 0; i < actionButtons.Length; i++) {
-                    actionButtons[i].gameObject.SetActive(true);
+                    actionButtons[i].gameObject.SetActive(buyPhase);
                 }
+
+                if (!buyPhase) break;
 
                 actionButtons[0].SetData(data.spawnUnit);
 
@@ -172,33 +195,12 @@ public class PlayerUiView : MonoBehaviour {
             var unitConfig = _db.GetConfig<UnitConfig>(_state.Epoch, (EntityType)i);
             if (unitConfig != null) {
                 var sprite = unitConfig.prefab.GetComponentInChildren<SpriteRenderer>().sprite;
-                if (_state.SpawnQueue.Count > 0 || _state.SpawnProgress != null) {
-                    float progress = 1;
-                    var queueCount = _state.SpawnQueue.Count(it => it.EntityType == (EntityType)i);
-                    var spawnInProgress = _state.SpawnProgress != null &&
-                                          _state.SpawnProgress.Request.EntityType == (EntityType)i;
-                    if (spawnInProgress) {
-                        progress = Mathf.Clamp01(_state.SpawnProgress.Timer /
-                                                 (float)_state.SpawnProgress.SpawnTicks);
-                    }
-
-                    var button = new ButtonData() {
-                        image = sprite,
-                        badge = data.empty.badge,
-                        text = unitConfig.cost.ToString(),
-                        spawnInProgress = spawnInProgress || queueCount > 0,
-                        queueCount = queueCount,
-                        queueProgress = progress,
-                    };
-                    actionButtons[i].SetData(button);
-                } else {
-                    var button = new ButtonData() {
-                        image = sprite,
-                        badge = data.empty.badge,
-                        text = unitConfig.cost.ToString(),
-                    };
-                    actionButtons[i].SetData(button);
-                }
+                var button = new ButtonData() {
+                    image = sprite,
+                    badge = data.empty.badge,
+                    text = unitConfig.cost.ToString(),
+                };
+                actionButtons[i].SetData(button);
             } else {
                 actionButtons[i].gameObject.SetActive(false);
             }

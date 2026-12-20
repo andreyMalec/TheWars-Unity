@@ -1,5 +1,10 @@
 public sealed class BuildTurretSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBuyPhase) {
+            s.BuildTurretRequests.Clear();
+            return;
+        }
+
         while (s.BuildTurretRequests.Count > 0) {
             var request = s.BuildTurretRequests.Dequeue();
             if (!fr.TryFindBaseByTeam(request.Team, out var baseState)) {

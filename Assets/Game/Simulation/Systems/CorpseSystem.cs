@@ -13,6 +13,7 @@ public sealed class CorpseSystem : ISystem {
     }
 
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBattlePhase) return;
         SpawnRequests(s, fr);
         RemoveDestroyed(fr);
     }

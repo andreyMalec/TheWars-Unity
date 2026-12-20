@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, IEventListener<TurretEvent>,
-    IEventListener<BaseEvent>, IEventListener<ProjectileEvent>, IEventListener<SpellEvent> {
+    IEventListener<BaseEvent>, IEventListener<ProjectileEvent>, IEventListener<SpellEvent>, IEventListener<PhaseEvent> {
     private readonly Dictionary<int, BaseView> _baseViews = new Dictionary<int, BaseView>();
     private readonly Dictionary<int, UnitView> _unitViews = new Dictionary<int, UnitView>();
     private readonly Dictionary<int, TurretView> _turretViews = new Dictionary<int, TurretView>();
@@ -14,15 +14,23 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
 
     private Simulation _simulation;
     private PlayerUiView _uiView;
+    private PlayerInputController _inputController;
+    private HandView _handView;
 
     public void Initialize(Simulation simulation, PlayerUiView uiView) {
         _simulation = simulation;
         _uiView = uiView;
+        _inputController = uiView.GetComponent<PlayerInputController>();
         _simulation.Events.Subscribe((IEventListener<UnitEvent>)this);
         _simulation.Events.Subscribe((IEventListener<TurretEvent>)this);
         _simulation.Events.Subscribe((IEventListener<BaseEvent>)this);
         _simulation.Events.Subscribe((IEventListener<ProjectileEvent>)this);
         _simulation.Events.Subscribe((IEventListener<SpellEvent>)this);
+        _simulation.Events.Subscribe((IEventListener<PhaseEvent>)this);
+    }
+
+    public void SetHandView(HandView handView) {
+        _handView = handView;
     }
 
     private void LateUpdate() {
@@ -33,6 +41,9 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         PresentProjectiles();
         PresentSpells();
         PresentCorpses();
+        var fr = _simulation.Frame;
+        // -1 — у фазы нет таймера
+        _uiView.PresentPhase(fr.Phase, fr.IsPhaseTimed ? fr.PhaseSecondsRemaining : -1f);
     }
 
     public void OnEvent(UnitEvent e) {
@@ -80,13 +91,34 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         view.OnEvent(e);
     }
 
+    public void OnEvent(PhaseEvent e) {
+        if (e.Phase == GamePhase.Battle) {
+            _inputController.SetBuyPhaseEnabled(false);
+            if (MenuStateOverlaysBattle(_inputController.Menu)) {
+                _inputController.ForceMenu(PlayerInputController.MenuState.Main);
+            }
+        } else {
+            _inputController.SetBuyPhaseEnabled(true);
+        }
+
+    }
+
+    private static bool MenuStateOverlaysBattle(PlayerInputController.MenuState menu) {
+        return menu is PlayerInputController.MenuState.SpawnUnit
+            or PlayerInputController.MenuState.BuyTurret
+            or PlayerInputController.MenuState.BuildTurret
+            or PlayerInputController.MenuState.DestroyTurret;
+    }
+
     private void PresentBases() {
         var bases = _simulation.Frame.Bases;
         foreach (var pair in bases) {
             var view = GetOrCreateBaseView(pair.Key, _simulation.Frame.FindConfig<BaseConfig>(pair.Value.ConfigId));
             view.Present(pair.Value);
-            if (pair.Value.Team == _simulation.Frame.LocalPlayerTeam())
+            if (pair.Value.Team == _simulation.Frame.LocalPlayerTeam()) {
                 _uiView.Present(pair.Value);
+                if (_handView != null) _handView.Present(pair.Value, _simulation.Frame.IsBuyPhase);
+            }
         }
 
         CleanupMissing(_baseViews, bases);

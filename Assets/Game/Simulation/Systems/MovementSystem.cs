@@ -12,6 +12,7 @@ public sealed class MovementSystem : ISystem {
     }
 
     public void Run(Simulation s, Frame fr) {
+        if (!fr.IsBattlePhase) return;
         var dt = fr.DeltaTime; // движение свободное, по 2D-плоскости, без привязки к клеткам
         var sortedIds = new List<int>(fr.Units.Values.Where(u => u.IsAlive).Select(u => u.Id));
         sortedIds.Sort();

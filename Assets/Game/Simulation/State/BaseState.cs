@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Slot {
@@ -9,17 +8,13 @@ public class Slot {
     public ConfigId TurretConfigId;
 }
 
-public class SpawnProgress {
-    public SpawnUnitRequest Request;
-    public int Timer;
-    public int SpawnTicks;
-}
-
 public sealed class BaseState : Damageable {
     public int Id { get; set; }
     public ConfigId ConfigId { get; set; }
     public Team Team { get; set; }
     public int Health { get; set; }
+    // Здоровье базы на момент начала текущего боя (для досрочного завершения боя)
+    public int BattleStartHealth { get; set; }
     public int MaxHealth { get; set; }
     public Epoch Epoch { get; set; }
     public int ResourcesCollected { get; set; }
@@ -27,8 +22,8 @@ public sealed class BaseState : Damageable {
     public int Resources { get; set; }
     public EntityPosition Position { get; set; }
     public Slot[] Slots { get; set; }
-    public Queue<SpawnUnitRequest> SpawnQueue;
-    public SpawnProgress SpawnProgress;
+    // Купленные, но ещё не выставленные юниты
+    public UnitHand Hand { get; } = new();
 
     public int NextSlotCost(BaseConfig config, out int index) {
         for (var i = 0; i < Slots.Length; i++) {

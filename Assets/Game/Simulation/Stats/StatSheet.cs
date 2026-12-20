@@ -43,6 +43,10 @@ public sealed class StatSheet {
         _modifiers.Add(modifier);
     }
 
+    public void ClearModifiers() {
+        _modifiers.Clear();
+    }
+
     public void RemoveModifiers(StatModifierSource source) {
         for (var i = _modifiers.Count - 1; i >= 0; i--) {
             if (_modifiers[i].Source == source) {

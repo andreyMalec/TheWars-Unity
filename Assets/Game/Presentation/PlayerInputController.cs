@@ -7,6 +7,7 @@ public class PlayerInputController : MonoBehaviour {
     [SerializeField] private Button specialWeaponButton;
     [SerializeField] private Button[] actionButtons;
     [SerializeField] private Button backButton;
+    [SerializeField] private Button startBattlePhaseButton;
 
     public event Action<MenuState> OnMenuStateChanged;
 
@@ -21,6 +22,20 @@ public class PlayerInputController : MonoBehaviour {
 
     private PlayerInputListener _listener;
     private int _turretIndex;
+    private bool _buyPhaseEnabled = true;
+
+    public bool BuyPhaseEnabled => _buyPhaseEnabled;
+
+    public void SetBuyPhaseEnabled(bool enabled) {
+        _buyPhaseEnabled = enabled;
+        OnMenuStateChanged?.Invoke(_menu);
+    }
+
+    public void ForceMenu(MenuState menu) {
+        if (_menu == menu) return;
+        _menu = menu;
+        OnMenuStateChanged?.Invoke(_menu);
+    }
 
     public enum MenuState {
         Main,
@@ -37,6 +52,7 @@ public class PlayerInputController : MonoBehaviour {
     private void OnEnable() {
         upgradeBaseButton.onClick.AddListener(() => HandleInput(new PlayerInput.UpgradeBase()));
         specialWeaponButton.onClick.AddListener(() => HandleInput(new PlayerInput.SpecialWeapon()));
+        startBattlePhaseButton.onClick.AddListener(() => HandleInput(new PlayerInput.StartBattle()));
         for (int i = 0; i < actionButtons.Length; i++) {
             int index = i; // Capture the current index
             actionButtons[i].onClick.AddListener(() => HandleAction(index));
@@ -48,6 +64,7 @@ public class PlayerInputController : MonoBehaviour {
     private void OnDisable() {
         upgradeBaseButton.onClick.RemoveAllListeners();
         specialWeaponButton.onClick.RemoveAllListeners();
+        startBattlePhaseButton.onClick.RemoveAllListeners();
         foreach (var button in actionButtons) {
             button.onClick.RemoveAllListeners();
         }
@@ -64,18 +81,27 @@ public class PlayerInputController : MonoBehaviour {
     }
 
     private void HandleAction(int buttonIndex) {
+        if (!_buyPhaseEnabled && Menu != MenuState.Main) return;
         switch (Menu) {
             case MenuState.Main:
                 switch (buttonIndex) {
-                    case 0: Menu = MenuState.SpawnUnit; break;
-                    case 1: HandleInput(new PlayerInput.BuySlot()); break;
-                    case 2: Menu = MenuState.BuyTurret; break;
-                    case 3: Menu = MenuState.DestroyTurret; break;
+                    case 0:
+                        if (_buyPhaseEnabled) Menu = MenuState.SpawnUnit;
+                        break;
+                    case 1:
+                        if (_buyPhaseEnabled) HandleInput(new PlayerInput.BuySlot());
+                        break;
+                    case 2:
+                        if (_buyPhaseEnabled) Menu = MenuState.BuyTurret;
+                        break;
+                    case 3:
+                        if (_buyPhaseEnabled) Menu = MenuState.DestroyTurret;
+                        break;
                 }
 
                 break;
             case MenuState.SpawnUnit:
-                HandleInput(new PlayerInput.SpawnUnit(buttonIndex));
+                HandleInput(new PlayerInput.BuyUnit(buttonIndex));
                 break;
             case MenuState.BuyTurret:
                 _turretIndex = buttonIndex;
@@ -90,6 +116,11 @@ public class PlayerInputController : MonoBehaviour {
                 Menu = MenuState.Main;
                 break;
         }
+    }
+
+    /** Ввод не из кнопок меню (перетаскивание карточек и юнитов). */
+    public void SendInput(PlayerInput playerInput) {
+        HandleInput(playerInput);
     }
 
     private void HandleInput(PlayerInput playerInput) {

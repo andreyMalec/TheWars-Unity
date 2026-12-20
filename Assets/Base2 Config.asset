@@ -16,7 +16,7 @@ MonoBehaviour:
   entityType: 0
   startHealth: 600
   startResources: 20
-  incomePerSecond: 5
+  incomePerPhase: 5
   upgradeCost: 200
   slotCost:
   - key: 0

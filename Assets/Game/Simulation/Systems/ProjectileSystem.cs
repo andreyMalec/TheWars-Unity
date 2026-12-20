@@ -11,7 +11,7 @@ public sealed class ProjectileSystem : ISystem {
             var projectile = pair.Value;
 
             projectile.Lifetime -= dt;
-            if (projectile.Lifetime <= 0f) {
+            if (!fr.IsBattlePhase || projectile.Lifetime <= 0f) {
                 s.ProjectileRemovalRequests.Enqueue(projectile.Id);
                 continue;
             }

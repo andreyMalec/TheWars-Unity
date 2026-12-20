@@ -8,7 +8,7 @@ public sealed class BaseConfig : ScriptableObject, EntityConfig, TypedEntity {
     public EntityType entityType;
     public int startHealth;
     public int startResources;
-    public int incomePerSecond;
+    public int incomePerPhase;
     public int upgradeCost;
     [SerializeField] public Dictionary<TurretSlot, int> slotCost;
     public int healthPerUpgrade;

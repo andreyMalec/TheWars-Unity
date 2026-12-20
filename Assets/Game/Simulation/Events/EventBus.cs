@@ -4,6 +4,7 @@ public class EventBus {
     private readonly EventChannel<BaseEvent> _base = new();
     private readonly EventChannel<ProjectileEvent> _proj = new();
     private readonly EventChannel<SpellEvent> _spell = new();
+    private readonly EventChannel<PhaseEvent> _phase = new();
 
     public void Subscribe(IEventListener<UnitEvent> listener) {
         _unit.Subscribe(listener);
@@ -63,5 +64,17 @@ public class EventBus {
 
     public void Publish(SpellEvent e) {
         _spell.Publish(e);
+    }
+
+    public void Subscribe(IEventListener<PhaseEvent> listener) {
+        _phase.Subscribe(listener);
+    }
+
+    public void Unsubscribe(IEventListener<PhaseEvent> listener) {
+        _phase.Unsubscribe(listener);
+    }
+
+    public void Publish(PhaseEvent e) {
+        _phase.Publish(e);
     }
 }

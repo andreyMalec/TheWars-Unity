@@ -5,11 +5,34 @@ public interface PlayerInput {
     public sealed class SpecialWeapon : PlayerInput {
     }
 
-    public sealed class SpawnUnit : PlayerInput {
+    /** Покупка юнита в руку (индекс кнопки = EntityType в текущей эпохе). */
+    public sealed class BuyUnit : PlayerInput {
         public int UnitIndex { get; }
 
-        public SpawnUnit(int unitIndex) {
+        public BuyUnit(int unitIndex) {
             UnitIndex = unitIndex;
+        }
+    }
+
+    /** Выставить карточку юнита из руки на клетку поля. */
+    public sealed class PlaceUnit : PlayerInput {
+        public ConfigId UnitConfigId { get; }
+        public GridCoord Cell { get; }
+
+        public PlaceUnit(ConfigId unitConfigId, GridCoord cell) {
+            UnitConfigId = unitConfigId;
+            Cell = cell;
+        }
+    }
+
+    /** Перенести выставленного юнита на другую клетку. */
+    public sealed class MoveUnit : PlayerInput {
+        public int UnitId { get; }
+        public GridCoord Cell { get; }
+
+        public MoveUnit(int unitId, GridCoord cell) {
+            UnitId = unitId;
+            Cell = cell;
         }
     }
 
@@ -32,5 +55,8 @@ public interface PlayerInput {
         public DestroyTurret(int slotIndex) {
             SlotIndex = slotIndex;
         }
+    }
+
+    public sealed class StartBattle : PlayerInput {
     }
 }

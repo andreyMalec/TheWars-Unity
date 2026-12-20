@@ -23,6 +23,8 @@ MonoBehaviour:
       cellWidth: 8
       cellHeight: 4
       baseMargin: 2
+    battlePhaseSeconds: 30
+    battleEndBaseDamage: 0.1
   epoches:
   - {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   - {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}
