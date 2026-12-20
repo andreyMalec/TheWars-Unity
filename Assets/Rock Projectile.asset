@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWars.Simulation::ProjectileConfig
   speed: 60
   type: 2
-  gravity: 20
+  gravity: 50
   highArc: 0
   autoSwitchArcRoot: 1
   statusOnHit: []

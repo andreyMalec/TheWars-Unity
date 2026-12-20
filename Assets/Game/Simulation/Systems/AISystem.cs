@@ -6,6 +6,7 @@ public sealed class AISystem : ISystem {
     }
 
     public void Run(Simulation s, Frame fr) {
+        if (!s.AiAutoPlay) return;
         if (!fr.IsBuyPhase) return;
         if (!fr.TryFindBaseByTeam(Team.Right, out var baseState)) return;
 

@@ -53,50 +53,36 @@ public class UnitConfigBaker : MonoBehaviour {
 
     private void OnDrawGizmos() {
         if (unitConfig == null) return;
-        if (unitConfig.collider.Length == 0) return;
-        var mirrored = transform.localScale.x < 0f;
-        var origin = (Vector2)transform.position;
 
-        UnitColliderUtility.GetWorldColliderBox(unitConfig.colliderBox, origin, mirrored, out var boxMin, out var boxMax);
-
-        // Атака считается круговой от центра юнита (см. Frame.IsInRange)
+        // Дальности атаки и радиус юнита — круги на земле (см. Frame.IsInRange, MovementSystem)
+        var ground = GizmoUtility.GroundUnder(transform);
         Gizmos.color = Color.lightSkyBlue;
-        Gizmos.DrawWireSphere(origin, unitConfig.attackRangeMelee);
+        GizmoUtility.FlatCircle(ground, unitConfig.attackRangeMelee);
 
         if (unitConfig.attackType == UnitAttackType.Ranged) {
             Gizmos.color = Color.deepSkyBlue;
-            Gizmos.DrawWireSphere(origin, unitConfig.attackRangeRanged);
+            GizmoUtility.FlatCircle(ground, unitConfig.attackRangeRanged);
         }
 
         Gizmos.color = Color.darkGoldenRod;
-        Gizmos.DrawWireSphere(origin, unitConfig.movementCenter.x);
+        GizmoUtility.FlatCircle(ground, unitConfig.movementCenter.x);
 
-        Gizmos.color = Color.red;
-        for (int i = 0; i < unitConfig.collider.Length - 1; i++) {
-            var point1 = UnitColliderUtility.ToWorldPoint(unitConfig.collider[i], origin, mirrored);
-            var point2 = UnitColliderUtility.ToWorldPoint(unitConfig.collider[i + 1], origin, mirrored);
-            Gizmos.DrawLine(new Vector3(point1.x, point1.y, 0f), new Vector3(point2.x, point2.y, 0f));
+        // Коллайдер и точка вылета снаряда — в плоскости спрайта
+        if (unitConfig.collider != null && unitConfig.collider.Length > 0) {
+            Gizmos.color = Color.red;
+            GizmoUtility.SpritePolygon(transform, unitConfig.collider);
         }
 
-        var lastPoint =
-            UnitColliderUtility.ToWorldPoint(unitConfig.collider[unitConfig.collider.Length - 1], origin, mirrored);
-        var firstPoint = UnitColliderUtility.ToWorldPoint(unitConfig.collider[0], origin, mirrored);
-        Gizmos.DrawLine(
-            new Vector3(lastPoint.x, lastPoint.y, 0f),
-            new Vector3(firstPoint.x, firstPoint.y, 0f));
+        if (unitConfig.colliderBox != null && unitConfig.colliderBox.Length == 2) {
+            Gizmos.color = new Color(1f, 0f, 0f, .25f);
+            var p0 = unitConfig.colliderBox[0];
+            var p1 = unitConfig.colliderBox[1];
+            GizmoUtility.SpriteRect(transform, Vector2.Min(p0, p1), Vector2.Max(p0, p1));
+        }
 
-        DrawBox(boxMin, boxMax, new Color(1f, 0.0f, 0.0f, .25f));
-    }
-
-    private static void DrawBox(Vector2 min, Vector2 max, Color color) {
-        Gizmos.color = color;
-        var a = new Vector3(min.x, min.y, 0f);
-        var b = new Vector3(min.x, max.y, 0f);
-        var c = new Vector3(max.x, max.y, 0f);
-        var d = new Vector3(max.x, min.y, 0f);
-        Gizmos.DrawLine(a, b);
-        Gizmos.DrawLine(b, c);
-        Gizmos.DrawLine(c, d);
-        Gizmos.DrawLine(d, a);
+        if (unitConfig.attackType == UnitAttackType.Ranged) {
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireSphere(GizmoUtility.SpritePoint(transform, unitConfig.projectilePosition), 0.15f);
+        }
     }
 }

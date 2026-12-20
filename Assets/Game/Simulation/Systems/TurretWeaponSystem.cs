@@ -59,7 +59,9 @@ public sealed class TurretWeaponSystem : ISystem {
             return false;
         }
 
-        turret.LastTargetPosition = targetPosition;
+        // Запоминаем центр коллайдера цели (по нему же целятся снаряды)
+        AimUtility.TryGetAimPosition(fr, turret.TargetEntityId, out var aimPosition);
+        turret.LastTargetPosition = aimPosition;
 
         var targetRadius = fr.GetEntityRadius(turret.TargetEntityId);
         var reach = config.attackRange + targetRadius;
@@ -111,17 +113,17 @@ public sealed class TurretWeaponSystem : ISystem {
         TurretState turret,
         TurretConfig config
     ) {
-        fr.TryGetEntityPosition(turret.TargetEntityId, out var targetPosition);
+        // Целимся в центр коллайдера цели, а не в точку на земле
+        AimUtility.TryGetAimPosition(fr, turret.TargetEntityId, out var targetPosition);
         if (targetPosition.x == 0f && targetPosition.y == 0f)
             targetPosition = turret.LastTargetPosition;
 
-        var rotated = Vector3.RotateTowards(config.projectilePositions[turret.AttackIndex], (Vector3)turret.Position.Flat,
-            turret.Rotation * Mathf.Deg2Rad, 0f);
-        var projectilePosition = UnitColliderUtility.ToWorldPoint(
-            rotated,
-            turret.Position.Flat,
-            turret.Team == Team.Right);
-        var projectileHeight = turret.Position.height;
+        // Точка вылета: x спрайта — вынос ствола вдоль направления прицела по земле, y спрайта — высота
+        var muzzleLocal = config.projectilePositions[turret.AttackIndex];
+        var aimAngle = turret.Rotation * Mathf.Deg2Rad;
+        var aim = new Vector2(Mathf.Cos(aimAngle), Mathf.Sin(aimAngle));
+        var projectilePosition = turret.Position.Flat + aim * Mathf.Abs(muzzleLocal.x);
+        var projectileHeight = turret.Position.height + muzzleLocal.y;
 
         var projConfig = fr.FindConfig<ProjectileConfig>(config.projectileId);
         var direction = (targetPosition.Flat - projectilePosition).normalized;
@@ -145,6 +147,12 @@ public sealed class TurretWeaponSystem : ISystem {
                 direction = planeVelocity.normalized;
                 speed = planeVelocity.magnitude;
             }
+        }
+
+        if (projConfig.type != ProjectileType.Ballistic) {
+            // Прямой снаряд снижается/поднимается к центру цели
+            verticalVelocity = AimUtility.LinearVerticalVelocity(
+                new EntityPosition(projectilePosition, projectileHeight), targetPosition, speed);
         }
 
         var state = new ProjectileState {

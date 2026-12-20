@@ -30,9 +30,9 @@ public sealed class DeploymentDragController : MonoBehaviour {
     private PlayerInputController _input;
     private Camera _camera;
 
+    private Transform _ghostRoot;
     private SpriteRenderer _ghost;
     private LineRenderer _highlight;
-    private Vector2 _ghostOffset;
 
     private DragSource _source = DragSource.None;
     private ConfigId _cardConfigId;
@@ -72,13 +72,17 @@ public sealed class DeploymentDragController : MonoBehaviour {
     public void UpdateDrag(Vector2 screenPosition) {
         if (!IsDragging) return;
 
-        var world = ScreenToWorld(screenPosition);
-        if (Frame.Grid.TryWorldToCell(world, out var cell)) {
+        if (!TryScreenToGround(screenPosition, out var ground)) {
+            _highlight.enabled = false;
+            return;
+        }
+
+        if (Frame.Grid.TryWorldToCell(ground, out var cell)) {
             var center = Frame.Grid.CellCenter(cell);
             SetGhostPosition(center);
             ShowHighlight(cell, IsValidTarget(cell));
         } else {
-            SetGhostPosition(world);
+            SetGhostPosition(ground);
             _highlight.enabled = false;
         }
     }
@@ -86,8 +90,8 @@ public sealed class DeploymentDragController : MonoBehaviour {
     public void EndDrag(Vector2 screenPosition) {
         if (!IsDragging) return;
 
-        var world = ScreenToWorld(screenPosition);
-        if (Frame.IsBuyPhase && Frame.Grid.TryWorldToCell(world, out var cell) && IsValidTarget(cell)) {
+        if (Frame.IsBuyPhase && TryScreenToGround(screenPosition, out var ground) &&
+            Frame.Grid.TryWorldToCell(ground, out var cell) && IsValidTarget(cell)) {
             if (_source == DragSource.Card) {
                 _input.SendInput(new PlayerInput.PlaceUnit(_cardConfigId, cell));
             } else if (_source == DragSource.Field) {
@@ -133,14 +137,15 @@ public sealed class DeploymentDragController : MonoBehaviour {
 
         if (!pointer.press.wasPressedThisFrame || !CanStartDrag) return;
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+        if (AiDebugMenu.IsPointerOver(position)) return;
 
         TryBeginFieldDrag(position);
 #endif
     }
 
     private void TryBeginFieldDrag(Vector2 screenPosition) {
-        var world = ScreenToWorld(screenPosition);
-        if (!Frame.Grid.TryWorldToCell(world, out var cell)) return;
+        if (!TryScreenToGround(screenPosition, out var ground)) return;
+        if (!Frame.Grid.TryWorldToCell(ground, out var cell)) return;
         if (!UnitDeployUtility.TryFindUnitAtCell(Frame, LocalTeam, cell, out var unit)) return;
 
         var config = Frame.FindConfig<UnitConfig>(unit.ConfigId);
@@ -159,17 +164,21 @@ public sealed class DeploymentDragController : MonoBehaviour {
 
     // ---------- Визуал ----------
 
-    private Vector2 ScreenToWorld(Vector2 screenPosition) {
+    private bool TryScreenToGround(Vector2 screenPosition, out Vector2 ground) {
         if (_camera == null) _camera = Camera.main;
-        if (_camera == null) return Vector2.zero;
-        var world = _camera.ScreenToWorldPoint(new Vector3(screenPosition.x, screenPosition.y, -_camera.transform.position.z));
-        return new Vector2(world.x, world.y);
+        return WorldSpace.TryScreenToGround(_camera, screenPosition, out ground);
     }
 
     private void CreateGhost() {
-        var go = new GameObject("DragGhost");
-        go.transform.SetParent(transform, false);
-        _ghost = go.AddComponent<SpriteRenderer>();
+        // Корень-билборд в точке на земле, спрайт — дочерний со смещением как в префабе юнита
+        var root = new GameObject("DragGhost");
+        root.transform.SetParent(transform, false);
+        Billboard.Ensure(root);
+        _ghostRoot = root.transform;
+
+        var spriteObject = new GameObject("Sprite");
+        spriteObject.transform.SetParent(_ghostRoot, false);
+        _ghost = spriteObject.AddComponent<SpriteRenderer>();
         _ghost.sortingOrder = ghostSortingOrder;
         _ghost.enabled = false;
     }
@@ -184,14 +193,15 @@ public sealed class DeploymentDragController : MonoBehaviour {
         _ghost.sprite = source.sprite;
         _ghost.flipX = source.flipX;
         _ghost.color = new Color(1f, 1f, 1f, ghostAlpha);
+        var prefabRoot = config.prefab.transform;
+        _ghost.transform.localPosition = prefabRoot.InverseTransformPoint(source.transform.position);
         _ghost.transform.localScale = source.transform.lossyScale;
-        _ghostOffset = source.transform.position - config.prefab.transform.position;
+        _ghostRoot.localScale = prefabRoot.localScale;
         _ghost.enabled = true;
     }
 
-    private void SetGhostPosition(Vector2 position) {
-        var p = position + _ghostOffset;
-        _ghost.transform.position = new Vector3(p.x, p.y, 0f);
+    private void SetGhostPosition(Vector2 ground) {
+        _ghostRoot.position = ground.ToWorld();
     }
 
     private void CreateHighlight() {
@@ -205,6 +215,9 @@ public sealed class DeploymentDragController : MonoBehaviour {
         _highlight.endWidth = highlightLineWidth;
         _highlight.numCapVertices = 0;
         _highlight.numCornerVertices = 2;
+        // Рамка лежит на земле
+        _highlight.alignment = LineAlignment.TransformZ;
+        go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
         _highlight.sortingOrder = highlightSortingOrder;
         var shader = Shader.Find("Sprites/Default");
         if (shader != null) _highlight.material = new Material(shader);
@@ -214,12 +227,12 @@ public sealed class DeploymentDragController : MonoBehaviour {
     private void ShowHighlight(GridCoord cell, bool valid) {
         var grid = Frame.Grid;
         var center = grid.CellCenter(cell);
-        var hw = grid.HalfWidth;
-        var hh = grid.HalfHeight;
-        _highlight.SetPosition(0, new Vector3(center.x, center.y + hh, 0f));
-        _highlight.SetPosition(1, new Vector3(center.x + hw, center.y, 0f));
-        _highlight.SetPosition(2, new Vector3(center.x, center.y - hh, 0f));
-        _highlight.SetPosition(3, new Vector3(center.x - hw, center.y, 0f));
+        var h = grid.HalfSize * 0.95f;
+        const float lift = 0.04f;
+        _highlight.SetPosition(0, (center + new Vector2(-h, -h)).ToWorld(lift));
+        _highlight.SetPosition(1, (center + new Vector2(-h, h)).ToWorld(lift));
+        _highlight.SetPosition(2, (center + new Vector2(h, h)).ToWorld(lift));
+        _highlight.SetPosition(3, (center + new Vector2(h, -h)).ToWorld(lift));
         var color = valid ? validColor : invalidColor;
         _highlight.startColor = color;
         _highlight.endColor = color;

@@ -93,9 +93,17 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7657767826749263517, guid: 693b2246a954b8947ab7c067de270343, type: 3}
+      propertyPath: projectileConfig
+      value: 
+      objectReference: {fileID: 11400000, guid: 3bb8f515196d97d4a87a473c314635e0, type: 2}
+    - target: {fileID: 8629420822864577725, guid: 693b2246a954b8947ab7c067de270343, type: 3}
+      propertyPath: projectileConfig
+      value: 
+      objectReference: {fileID: 11400000, guid: 3bb8f515196d97d4a87a473c314635e0, type: 2}
     - target: {fileID: 9172579707124366618, guid: 693b2246a954b8947ab7c067de270343, type: 3}
       propertyPath: m_Name
-      value: FireArrow Projectile 1
+      value: FireArrow Projectile
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

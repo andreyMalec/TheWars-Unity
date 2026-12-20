@@ -4,12 +4,19 @@ using UnityEngine.InputSystem;
 #endif
 
 /**
- * Панорама и зум камеры на новой Input System:
- *   - Пан: зажатая ПКМ/СКМ + движение мыши, или стрелки/WASD.
- *   - Зум: колесо мыши (изменяет orthographicSize ортографической камеры).
- * Камера ограничивается границами поля боя (если заданы).
+ * Ортографическая 3D-камера с заданным углом, смотрящая на точку фокуса на земле:
+ *   - pitch — наклон к земле (90 = строго сверху), yaw — поворот вокруг вертикали (45 = классическая изометрия);
+ *   - пан: зажатая ПКМ/СКМ + движение мыши (точка земли под курсором остаётся под курсором) или стрелки/WASD;
+ *   - зум: колесо мыши (orthographicSize), к точке под курсором.
+ * Точка фокуса ограничивается границами поля (если заданы).
  */
 public sealed class CameraPanZoom : MonoBehaviour {
+    [Header("Angle")]
+    [Range(5f, 90f)] [SerializeField] private float pitch = 30f;
+    [SerializeField] private float yaw = 45f;
+    [Tooltip("Расстояние от камеры до точки фокуса (на картинку ортографической камеры не влияет, только на клиппинг)")]
+    [SerializeField] private float distance = 60f;
+
     [Header("Zoom")]
     [SerializeField] private float zoomSpeedWheel = 2f;
     [SerializeField] private float minOrthographicSize = 4f;
@@ -18,30 +25,90 @@ public sealed class CameraPanZoom : MonoBehaviour {
     [Header("Pan")]
     [SerializeField] private float keyboardPanSpeed = 12f;
 
-    [Header("Bounds (0 = без ограничений)")]
+    [Header("Bounds на земле: x — мировой X, y — мировой Z (0 = без ограничений)")]
     [SerializeField] private Vector2 boundsCenter;
     [SerializeField] private Vector2 boundsSize;
 
     private Camera _camera;
-    private Vector3 _lastMouseWorldPosition;
+    private Vector2 _focus;
+    private Vector2 _dragGroundAnchor;
     private bool _dragging;
+
+    public float Pitch {
+        get => pitch;
+        set {
+            pitch = Mathf.Clamp(value, 5f, 90f);
+            ApplyTransform();
+        }
+    }
+
+    public float Yaw {
+        get => yaw;
+        set {
+            yaw = value;
+            ApplyTransform();
+        }
+    }
 
     private void OnEnable() {
         _camera = GetComponent<Camera>();
+        if (_camera == null) return;
+        _camera.orthographic = true;
+        _camera.nearClipPlane = 0.1f;
+        _camera.farClipPlane = Mathf.Max(_camera.farClipPlane, distance * 3f);
+        ApplyTransform();
     }
 
-    private void Update() {
+    private void OnValidate() {
+        if (_camera != null) ApplyTransform();
+    }
+
+    private void LateUpdate() {
         if (_camera == null) return;
 
         HandleKeyboardPan();
         HandleMouseDragPan();
         HandleWheelZoom();
         ClampToBounds();
+        ApplyTransform();
     }
 
     public void SetBounds(Vector2 center, Vector2 size) {
         boundsCenter = center;
         boundsSize = size;
+    }
+
+    public void Configure(float pitchDegrees, float yawDegrees, float orthographicSize) {
+        pitch = Mathf.Clamp(pitchDegrees, 5f, 90f);
+        yaw = yawDegrees;
+        if (_camera == null) _camera = GetComponent<Camera>();
+        if (_camera != null) _camera.orthographic = true;
+        if (_camera != null && orthographicSize > 0f) {
+            _camera.orthographicSize = Mathf.Clamp(orthographicSize, minOrthographicSize, maxOrthographicSize);
+        }
+
+        ApplyTransform();
+    }
+
+    public void Focus(Vector2 groundPoint) {
+        _focus = groundPoint;
+        ClampToBounds();
+        ApplyTransform();
+    }
+
+    private Quaternion Rotation => Quaternion.Euler(pitch, yaw, 0f);
+
+    private void ApplyTransform() {
+        var rotation = Rotation;
+        transform.rotation = rotation;
+        transform.position = _focus.ToWorld() - rotation * Vector3.forward * distance;
+    }
+
+    /** Направления "вправо" и "вперёд" экрана, спроецированные на землю. */
+    private void GroundAxes(out Vector2 right, out Vector2 forward) {
+        var yawRotation = Quaternion.Euler(0f, yaw, 0f);
+        right = (yawRotation * Vector3.right).ToGround().normalized;
+        forward = (yawRotation * Vector3.forward).ToGround().normalized;
     }
 
     private void HandleKeyboardPan() {
@@ -58,9 +125,10 @@ public sealed class CameraPanZoom : MonoBehaviour {
         x = Input.GetAxisRaw("Horizontal");
         y = Input.GetAxisRaw("Vertical");
 #endif
-        if (x != 0f || y != 0f) {
-            transform.position += new Vector3(x, y, 0f) * (keyboardPanSpeed * Time.deltaTime);
-        }
+        if (x == 0f && y == 0f) return;
+
+        GroundAxes(out var right, out var forward);
+        _focus += (right * x + forward * y) * (keyboardPanSpeed * Time.deltaTime);
     }
 
     private void HandleMouseDragPan() {
@@ -69,18 +137,22 @@ public sealed class CameraPanZoom : MonoBehaviour {
         if (mouse == null) return;
 
         var draggingNow = mouse.rightButton.isPressed || mouse.middleButton.isPressed;
-        var mouseWorld = _camera.ScreenToWorldPoint(mouse.position.ReadValue());
-
-        if (draggingNow && !_dragging) {
-            _dragging = true;
-            _lastMouseWorldPosition = mouseWorld;
-        } else if (!draggingNow && _dragging) {
+        if (!draggingNow) {
             _dragging = false;
-        } else if (_dragging) {
-            var delta = _lastMouseWorldPosition - mouseWorld;
-            delta.z = 0f;
-            transform.position += delta;
+            return;
         }
+
+        ApplyTransform();
+        if (!WorldSpace.TryScreenToGround(_camera, mouse.position.ReadValue(), out var ground)) return;
+
+        if (!_dragging) {
+            _dragging = true;
+            _dragGroundAnchor = ground;
+            return;
+        }
+
+        // Сдвигаем фокус так, чтобы точка земли, за которую "схватились", осталась под курсором
+        _focus += _dragGroundAnchor - ground;
 #endif
     }
 
@@ -92,35 +164,29 @@ public sealed class CameraPanZoom : MonoBehaviour {
         var scroll = mouse.scroll.ReadValue().y;
         if (Mathf.Abs(scroll) < 0.001f) return;
 
-        // Зум к точке под курсором: приближаем камеру так, чтобы точка под мышью осталась на месте
-        var mouseWorldBefore = _camera.ScreenToWorldPoint(mouse.position.ReadValue());
-        var targetSize = Mathf.Clamp(
+        ApplyTransform();
+        var screen = mouse.position.ReadValue();
+        var hasBefore = WorldSpace.TryScreenToGround(_camera, screen, out var before);
+
+        _camera.orthographicSize = Mathf.Clamp(
             _camera.orthographicSize - scroll * 0.01f * zoomSpeedWheel,
             minOrthographicSize,
             maxOrthographicSize);
-        _camera.orthographicSize = targetSize;
 
-        var mouseWorldAfter = _camera.ScreenToWorldPoint(mouse.position.ReadValue());
-        var delta = mouseWorldBefore - mouseWorldAfter;
-        delta.z = 0f;
-        transform.position += delta;
+        if (!hasBefore) return;
+        ApplyTransform();
+        if (WorldSpace.TryScreenToGround(_camera, screen, out var after)) {
+            _focus += before - after;
+        }
 #endif
     }
 
     private void ClampToBounds() {
         if (boundsSize.sqrMagnitude <= 0f) return;
 
-        var halfHeight = _camera.orthographicSize;
-        var halfWidth = halfHeight * _camera.aspect;
-        var halfBounds = boundsSize * 0.5f;
-
-        var position = transform.position;
-        var minX = boundsCenter.x - halfBounds.x + halfWidth;
-        var maxX = boundsCenter.x + halfBounds.x - halfWidth;
-        var minY = boundsCenter.y - halfBounds.y + halfHeight;
-        var maxY = boundsCenter.y + halfBounds.y - halfHeight;
-        var clampedX = minX <= maxX ? Mathf.Clamp(position.x, minX, maxX) : boundsCenter.x;
-        var clampedY = minY <= maxY ? Mathf.Clamp(position.y, minY, maxY) : boundsCenter.y;
-        transform.position = new Vector3(clampedX, clampedY, position.z);
+        var half = boundsSize * 0.5f;
+        _focus = new Vector2(
+            Mathf.Clamp(_focus.x, boundsCenter.x - half.x, boundsCenter.x + half.x),
+            Mathf.Clamp(_focus.y, boundsCenter.y - half.y, boundsCenter.y + half.y));
     }
 }

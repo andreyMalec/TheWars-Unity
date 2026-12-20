@@ -22,5 +22,5 @@ MonoBehaviour:
   pierceDamageMultiplier: 1
   boomerangDistance: 0
   spellTriggers: []
-  radius: 1
-  prefab: {fileID: 9172579707124366618, guid: 693b2246a954b8947ab7c067de270343, type: 3}
+  radius: 0.8
+  prefab: {fileID: 6130664586992122252, guid: d2cde4f5891a8b949b689aeb3e6dbdaf, type: 3}

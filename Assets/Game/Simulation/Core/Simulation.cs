@@ -12,6 +12,8 @@ public sealed class Simulation {
     public IsometricGrid Grid => Frame.Grid;
     public Frame Frame { get; }
     public EventBus Events { get; }
+    // Автоматические действия ИИ (AISystem); отключается из дебаг-меню для ручного управления
+    public bool AiAutoPlay { get; set; } = true;
     public readonly Queue<BuyUnitRequest> BuyUnitRequests = new();
     public readonly Queue<SpawnUnitRequest> SpawnRequests = new();
     public readonly Queue<MoveUnitRequest> MoveUnitRequests = new();

@@ -12,6 +12,7 @@ public sealed class BaseView : MonoBehaviour {
     private void Awake() {
         _healthBar = Instantiate(PrefabCollectionManager.Instance.baseHpProgress, HealthBarRoot.Root)
             .GetComponent<HealthBar>();
+        // Billboard.Ensure(gameObject); Базы будут нарисованы сразу в изометрии
     }
 
     public void Bind(int entityId, BaseConfig baseConfig) {
@@ -20,9 +21,9 @@ public sealed class BaseView : MonoBehaviour {
     }
 
     public void Present(BaseState state) {
-        var scaleX = state.Team == Team.Left ? 1f : -1f;
-        transform.localScale = new Vector3(scaleX, 1f, 1f);
-        transform.position = new Vector3(state.Position.x, state.Position.y, 0f);
+        var scale = state.Team == Team.Left ? 1f : -1f;
+        transform.localScale = new Vector3(scale, 1f, scale);
+        transform.position = state.Position.ToWorld();
 
         for (int i = 0; i < state.Slots.Length; i++) {
             slots[i].gameObject.SetActive(state.Slots[i].IsActive);
@@ -37,7 +38,7 @@ public sealed class BaseView : MonoBehaviour {
             } else {
                 t.SetPivotAndAnchors(new Vector2(1f, 1f));
             }
-            _healthBar.SetScreenPosition(new Vector2(scaleX * healthBarOffset.x, -healthBarOffset.y));
+            _healthBar.SetScreenPosition(new Vector2(scale * healthBarOffset.x, -healthBarOffset.y));
 
             _healthBarPositioned = true;
         }

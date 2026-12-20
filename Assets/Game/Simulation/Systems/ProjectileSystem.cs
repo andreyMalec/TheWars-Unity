@@ -51,6 +51,7 @@ public sealed class ProjectileSystem : ISystem {
         var step = projectile.Speed * dt;
         projectile.Position = projectile.Position.Offset(projectile.Direction * step);
         projectile.Travelled += step;
+        ApplyLinearHeight(fr, projectile, dt);
 
         var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
         if (config.boomerangDistance > 0f && projectile.Travelled >= config.boomerangDistance) {
@@ -79,6 +80,17 @@ public sealed class ProjectileSystem : ISystem {
         projectile.Position = projectile.Position.Offset(projectile.Direction * step);
     }
 
+    /** Прямой снаряд: постоянная вертикальная скорость (к центру цели), не ниже земли. */
+    private static void ApplyLinearHeight(Frame fr, ProjectileState projectile, float dt) {
+        if (projectile.VerticalVelocity == 0f) return;
+
+        projectile.Height += projectile.VerticalVelocity * dt;
+        if (projectile.Height <= 0f) {
+            projectile.Height = 0f;
+            projectile.VerticalVelocity = 0f;
+        }
+    }
+
     private void MoveBallistic(Frame fr, ProjectileState projectile, float dt) {
         var config = fr.FindConfig<ProjectileConfig>(projectile.ConfigId);
 
@@ -104,7 +116,13 @@ public sealed class ProjectileSystem : ISystem {
             }
         }
 
+        // По высоте подруливаем к центру коллайдера цели так, чтобы прийти к нему к моменту подлёта
+        if (projectile.TargetEntityId != 0 && AimUtility.TryGetAimPosition(fr, projectile.TargetEntityId, out var aim)) {
+            projectile.VerticalVelocity = AimUtility.LinearVerticalVelocity(projectile.Position, aim, projectile.Speed);
+        }
+
         var desiredPosition = projectile.Position.Offset(dir * (projectile.Speed * dt));
+        desiredPosition = desiredPosition.WithHeight(Mathf.Max(0f, desiredPosition.height + projectile.VerticalVelocity * dt));
         var movementDirection = desiredPosition.Flat - projectile.Position.Flat;
         var toOther = targetPosition.Flat - projectile.Position.Flat;
         if (Vector2.Dot(movementDirection, toOther) <= 0f) {

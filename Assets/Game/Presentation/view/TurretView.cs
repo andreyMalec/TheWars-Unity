@@ -11,8 +11,10 @@ public sealed class TurretView : MonoBehaviour {
     private Animator _animator;
     private AnimatorOverrideController _animatorController;
     private bool _animated;
+    private Billboard _billboard;
 
     private void Awake() {
+        _billboard = Billboard.Ensure(gameObject);
         _animator = GetComponentInChildren<Animator>();
         if (_animator != null) {
             _animated = true;
@@ -31,8 +33,15 @@ public sealed class TurretView : MonoBehaviour {
     }
 
     public void Present(TurretState state) {
-        transform.position = new Vector3(state.Position.x, state.Position.y, 0f);
-        transform.rotation = Quaternion.Euler(0f, 0f, state.Rotation);
+        transform.position = state.Position.ToWorld();
+        var scale = state.Team == Team.Left ? 1f : -1f;
+        transform.localScale = new Vector3(1f, scale, 1f);
+        // Направление прицела по земле -> угол на экране
+        var angle = state.Rotation * Mathf.Deg2Rad;
+        var aim = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+        var from = state.Position.ToWorld();
+        var to = state.Position.Offset(aim).ToWorld();
+        _billboard.Roll = WorldSpace.ScreenAngle(Camera.main, from, to);
     }
 
     public void OnEvent(TurretEvent e) {

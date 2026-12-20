@@ -24,6 +24,15 @@ public static class UnitColliderUtility {
         return new Vector2(origin.x + x, origin.y + localPoint.y);
     }
 
+    /**
+     * Точка из пространства спрайта (x — вбок, y — вверх) в 3D-позицию:
+     * x спрайта — смещение по земле вдоль мирового X (с учётом зеркаливания), y спрайта — высота.
+     */
+    public static EntityPosition ToWorldPosition(Vector2 spritePoint, EntityPosition origin, bool mirrored) {
+        var x = mirrored ? -spritePoint.x : spritePoint.x;
+        return new EntityPosition(origin.x + x, origin.y, origin.height + spritePoint.y);
+    }
+
     public static void GetWorldColliderBox(Vector2[] colliderBox, Vector2 origin, bool mirrored, out Vector2 min, out Vector2 max) {
         var p0 = ToWorldPoint(colliderBox[0], origin, mirrored);
         var p1 = ToWorldPoint(colliderBox[1], origin, mirrored);
@@ -143,6 +152,66 @@ public static class UnitColliderUtility {
         return inside;
     }
     
+    /**
+     * Точка попадания снаряда в коллайдер юнита.
+     * Коллайдер (многоугольник из спрайта) стоит вертикально в позиции юнита:
+     * его горизонтальная ось — мировой X симуляции (с учётом направления юнита), вертикальная — высота.
+     * Луч полёта снаряда проецируется в эту плоскость (x, высота) и пересекается с многоугольником;
+     * луч стартует "из-за спины" снаряда, поэтому берётся точка входа, даже если снаряд уже внутри.
+     * Если луч не пересёк коллайдер (например, снаряд летит вдоль глубины поля),
+     * берётся ближайшая к снаряду точка коллайдера.
+     */
+    public static EntityPosition ColliderHitPoint(
+        UnitState unit, UnitConfig config, EntityPosition projectilePosition, Vector2 planeVelocity, float verticalVelocity
+    ) {
+        var flying = unit.Abilities.IsFlying ? config.flyingHeight : 0f;
+        var polygonOrigin = new Vector2(unit.Position.x, unit.Position.height + flying);
+        var polygon = config.collider;
+        var mirrored = IsMirrored(unit.Direction);
+
+        if (polygon == null || polygon.Length < 2) {
+            return new EntityPosition(unit.Position.x, unit.Position.y, projectilePosition.height);
+        }
+
+        var point = new Vector2(projectilePosition.x, projectilePosition.height);
+        var direction = new Vector2(planeVelocity.x, verticalVelocity);
+
+        Vector2 hit;
+        if (direction.sqrMagnitude > Epsilon) {
+            var back = GetRadius(config) * 2f + 1f;
+            var rayOrigin = point - direction.normalized * back;
+            if (RayPolygonIntersection(rayOrigin, direction, mirrored, polygonOrigin, polygon, out hit)) {
+                return new EntityPosition(hit.x, unit.Position.y, hit.y);
+            }
+        }
+
+        hit = PointInPolygon(point, polygon, polygonOrigin, mirrored)
+            ? point
+            : ClosestPointOnPolygon(point, polygon, polygonOrigin, mirrored);
+        return new EntityPosition(hit.x, unit.Position.y, hit.y);
+    }
+
+    public static Vector2 ClosestPointOnPolygon(Vector2 worldPoint, Vector2[] localPolygon, Vector2 origin, bool mirrored) {
+        var best = ToWorldPoint(localPolygon[0], origin, mirrored);
+        var bestSqr = float.PositiveInfinity;
+
+        for (var i = 0; i < localPolygon.Length; i++) {
+            var a = ToWorldPoint(localPolygon[i], origin, mirrored);
+            var b = ToWorldPoint(localPolygon[(i + 1) % localPolygon.Length], origin, mirrored);
+            var ab = b - a;
+            var lengthSqr = ab.sqrMagnitude;
+            var t = lengthSqr > Epsilon ? Mathf.Clamp01(Vector2.Dot(worldPoint - a, ab) / lengthSqr) : 0f;
+            var candidate = a + ab * t;
+            var sqr = (worldPoint - candidate).sqrMagnitude;
+            if (sqr < bestSqr) {
+                bestSqr = sqr;
+                best = candidate;
+            }
+        }
+
+        return best;
+    }
+
     public static bool RayPolygonIntersection(
         Vector2 rayOrigin,
         Vector2 rayDirection,

@@ -22,6 +22,8 @@ public sealed class SpellView : MonoBehaviour {
         if (particleSystems == null || particleSystems.Length == 0) {
             particleSystems = GetComponentsInChildren<ParticleSystem>(true);
         }
+
+        Billboard.Ensure(gameObject);
     }
 
     public void Bind(int entityId, SpellConfig config) {
@@ -46,7 +48,7 @@ public sealed class SpellView : MonoBehaviour {
 
     public void Present(SpellState state) {
         _state = state;
-        transform.position = new Vector3(state.Position.x, state.Position.y + state.Position.height, 0f);
+        transform.position = state.Position.ToWorld();
 
         var scale = Mathf.Max(0f, state.Scale);
         var radius = Mathf.Max(0f, state.Radius);
@@ -70,8 +72,9 @@ public sealed class SpellView : MonoBehaviour {
             case SpellEvent.Exploded exploded:
                 if (spellConfig != null && spellConfig.explosionPrefab != null) {
                     var explosion = Instantiate(spellConfig.explosionPrefab,
-                        new Vector3(exploded.Position.x, exploded.Position.y + exploded.Position.height, 0f),
+                        exploded.Position.ToWorld(),
                         Quaternion.identity);
+                    Billboard.Ensure(explosion);
                     explosion.transform.localScale = Vector3.one * exploded.Radius;
                 }
 
@@ -82,13 +85,10 @@ public sealed class SpellView : MonoBehaviour {
     private void OnDrawGizmos() {
         if (spellConfig == null) return;
 
+        // Радиус спелла — круг в плоскости земли на высоте спелла
+        var scale = Mathf.Max(0f, _state?.Scale ?? 1f);
+        var radius = Mathf.Max(0f, _state?.Radius ?? 1f);
         Gizmos.color = Color.magenta;
-        if (_state == null) {
-            Gizmos.DrawWireSphere(transform.position, 1f);
-        } else {
-            var scale = Mathf.Max(0f, _state?.Scale ?? 1f);
-            var radius = Mathf.Max(0f, _state?.Radius ?? 1f);
-            Gizmos.DrawWireSphere(transform.position, radius * scale);
-        }
+        GizmoUtility.FlatCircle(transform.position, radius * scale);
     }
 }

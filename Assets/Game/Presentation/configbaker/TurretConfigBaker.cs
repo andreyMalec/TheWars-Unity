@@ -32,16 +32,16 @@ public class TurretConfigBaker : MonoBehaviour {
 
     private void OnDrawGizmos() {
         if (turretConfig == null) return;
-        var mirrored = transform.lossyScale.x < 0f;
-        var origin = (Vector2)transform.position;
-        var rangeDirection = mirrored ? -1f : 1f;
-        if (turretConfig.projectilePositions.Length == 0) return;
-        var projectileLocal = turretConfig.projectilePositions[0];
-        var projectileStart = UnitColliderUtility.ToWorldPoint(projectileLocal, origin, mirrored);
 
+        // Дальность атаки — круг на земле под турелью
         Gizmos.color = Color.deepSkyBlue;
-        Gizmos.DrawWireSphere(
-            new Vector3(projectileStart.x, projectileStart.y, 0f),
-            turretConfig.attackRange);
+        GizmoUtility.FlatCircle(GizmoUtility.GroundUnder(transform), turretConfig.attackRange);
+
+        // Точки вылета снарядов — в плоскости спрайта
+        if (turretConfig.projectilePositions == null) return;
+        Gizmos.color = Color.yellow;
+        for (var i = 0; i < turretConfig.projectilePositions.Length; i++) {
+            Gizmos.DrawWireSphere(GizmoUtility.SpritePoint(transform, turretConfig.projectilePositions[i]), 0.15f);
+        }
     }
 }

@@ -19,36 +19,32 @@ public readonly struct GridCoord : System.IEquatable<GridCoord> {
 }
 
 /**
- * Изометрическая сетка поля боя.
+ * Сетка поля боя на земле (плоскость симуляции: x — мировой X, y — мировой Z, высота — мировой Y).
  *
- * Клетка (column, row) проецируется в мировые координаты ромба:
- *   x = (column - row) * cellWidth / 2
- *   y = (column + row) * cellHeight / 2
- * Центр сетки совмещён с началом мировых координат.
+ * Клетки квадратные: клетка (column, row) имеет центр
+ *   x = (column - (Columns - 1) / 2) * cellSize
+ *   y = (row    - (Rows    - 1) / 2) * cellSize
+ * Центр сетки совмещён с началом координат. Изометрический вид даёт повёрнутая камера.
  *
- * Половины поля разделены по строкам, чтобы базы стояли по диагонали:
- * Team.Left занимает верхние (лево-верх) ряды, домашний ряд - последний (row = Rows - 1),
- * Team.Right занимает нижние (право-низ) ряды, домашний ряд - первый (row = 0).
+ * Половины поля разделены по строкам:
+ * Team.Left занимает ряды с большим row (дальняя сторона, +Z), домашний ряд - последний (row = Rows - 1),
+ * Team.Right занимает ряды с меньшим row (ближняя сторона, -Z), домашний ряд - первый (row = 0).
  */
 public sealed class IsometricGrid {
     private readonly GridConfig _config;
-    private readonly Vector2 _centerOffset;
+    private readonly Vector2 _origin;
 
     public int Columns { get; }
     public int Rows { get; }
-    public float HalfWidth { get; }
-    public float HalfHeight { get; }
+    public float CellSize { get; }
+    public float HalfSize => CellSize * 0.5f;
 
     public IsometricGrid(GridConfig config) {
         _config = config;
         Columns = config.Columns;
         Rows = config.Rows;
-        HalfWidth = config.CellWidth * 0.5f;
-        HalfHeight = config.CellHeight * 0.5f;
-
-        var centerX = (Columns - Rows) * HalfWidth * 0.5f;
-        var centerY = (Columns + Rows - 2) * HalfHeight * 0.5f;
-        _centerOffset = new Vector2(centerX, centerY);
+        CellSize = config.CellSize;
+        _origin = new Vector2((Columns - 1) * 0.5f * CellSize, (Rows - 1) * 0.5f * CellSize);
     }
 
     public bool IsInside(GridCoord cell) {
@@ -60,32 +56,25 @@ public sealed class IsometricGrid {
     }
 
     public Vector2 CellCenter(int column, int row) {
-        var x = (column - row) * HalfWidth - _centerOffset.x;
-        var y = (column + row) * HalfHeight - _centerOffset.y;
-        return new Vector2(x, y);
+        return new Vector2(column * CellSize - _origin.x, row * CellSize - _origin.y);
     }
 
     /** Клетка, в которой находится точка (ограничивается пределами сетки). */
-    public GridCoord WorldToCell(Vector2 worldPosition) {
-        var x = worldPosition.x + _centerOffset.x;
-        var y = worldPosition.y + _centerOffset.y;
-        var a = x / HalfWidth;
-        var b = y / HalfHeight;
-        var column = Mathf.FloorToInt((a + b) * 0.5f + 0.5f);
-        var row = Mathf.FloorToInt((b - a) * 0.5f + 0.5f);
-        return new GridCoord(Mathf.Clamp(column, 0, Columns - 1), Mathf.Clamp(row, 0, Rows - 1));
+    public GridCoord WorldToCell(Vector2 groundPosition) {
+        var cell = RawCell(groundPosition);
+        return new GridCoord(Mathf.Clamp(cell.Column, 0, Columns - 1), Mathf.Clamp(cell.Row, 0, Rows - 1));
     }
 
     /** Клетка под точкой; false, если точка вне поля. */
-    public bool TryWorldToCell(Vector2 worldPosition, out GridCoord cell) {
-        var x = worldPosition.x + _centerOffset.x;
-        var y = worldPosition.y + _centerOffset.y;
-        var a = x / HalfWidth;
-        var b = y / HalfHeight;
-        cell = new GridCoord(
-            Mathf.FloorToInt((a + b) * 0.5f + 0.5f),
-            Mathf.FloorToInt((b - a) * 0.5f + 0.5f));
+    public bool TryWorldToCell(Vector2 groundPosition, out GridCoord cell) {
+        cell = RawCell(groundPosition);
         return IsInside(cell);
+    }
+
+    private GridCoord RawCell(Vector2 groundPosition) {
+        var column = Mathf.FloorToInt((groundPosition.x + _origin.x) / CellSize + 0.5f);
+        var row = Mathf.FloorToInt((groundPosition.y + _origin.y) / CellSize + 0.5f);
+        return new GridCoord(column, row);
     }
 
     public Team TeamForRow(int row) {
@@ -101,7 +90,7 @@ public sealed class IsometricGrid {
             : cell.Row < Rows - LeftHalfRows;
     }
 
-    /** Ряд клеток у базы команды (вдоль домашнего края): Left — верхний ряд, Right — нижний. */
+    /** Ряд клеток у базы команды: Left — последний ряд (+Z), Right — первый (-Z). */
     public IEnumerable<GridCoord> GetHomeCells(Team team) {
         var row = team == Team.Left ? Rows - 1 : 0;
         for (var column = 0; column < Columns; column++) {
@@ -109,7 +98,7 @@ public sealed class IsometricGrid {
         }
     }
 
-    /** Все клетки своей половины поля (для будущего выбора клетки игроком). */
+    /** Все клетки своей половины поля. */
     public IEnumerable<GridCoord> GetTeamHalfCells(Team team) {
         for (var column = 0; column < Columns; column++) {
             for (var row = 0; row < Rows; row++) {
@@ -121,40 +110,19 @@ public sealed class IsometricGrid {
         }
     }
 
-    /** Позиция центра базы за домашним краем сетки. */
+    /** Позиция центра базы за домашним краем сетки (по центру ряда). */
     public Vector2 GetBasePosition(Team team, float baseRadius) {
-        var sum = Vector2.zero;
-        var count = 0;
-        foreach (var cell in GetHomeCells(team)) {
-            sum += CellCenter(cell);
-            count++;
-        }
-
-        var homeCenter = count > 0 ? sum / count : Vector2.zero;
-        // Left — база снаружи верхнего (лево-верхнего) края, Right — нижнего (право-нижнего)
-        var outward = team == Team.Left
-            ? new Vector2(-HalfWidth, HalfHeight)
-            : new Vector2(HalfWidth, -HalfHeight);
-        var outwardNormal = outward.normalized;
-
-        // Половина шага до внешнего края домашней клетки плюс радиус базы и отступ
-        var edgeMidpoint = homeCenter + outward * 0.5f;
-        return edgeMidpoint + outwardNormal * (baseRadius + _config.BaseMargin);
+        var outward = team == Team.Left ? Vector2.up : Vector2.down;
+        var homeRow = team == Team.Left ? Rows - 1 : 0;
+        var homeCenter = new Vector2(0f, CellCenter(0, homeRow).y);
+        var edge = homeCenter + outward * HalfSize;
+        return edge + outward * (baseRadius + _config.BaseMargin);
     }
 
-    /** Габариты поля для камеры (по вершинам крайних клеток). */
+    /** Габариты поля на земле (x — мировой X, y — мировой Z). */
     public Rect GetWorldBounds() {
-        var min = new Vector2(float.MaxValue, float.MaxValue);
-        var max = new Vector2(float.MinValue, float.MinValue);
-
-        for (var column = 0; column < Columns; column++) {
-            for (var row = 0; row < Rows; row++) {
-                var center = CellCenter(column, row);
-                min = Vector2.Min(min, center - new Vector2(HalfWidth, HalfHeight));
-                max = Vector2.Max(max, center + new Vector2(HalfWidth, HalfHeight));
-            }
-        }
-
+        var min = CellCenter(0, 0) - new Vector2(HalfSize, HalfSize);
+        var max = CellCenter(Columns - 1, Rows - 1) + new Vector2(HalfSize, HalfSize);
         return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
     }
 }

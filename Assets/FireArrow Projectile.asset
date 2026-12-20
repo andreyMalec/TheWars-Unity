@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b35db469f83d4d2ab886e9485eaa5c59, type: 3}
+  m_Name: FireArrow Projectile
+  m_EditorClassIdentifier: TheWars.Simulation::ProjectileConfig
+  speed: 80
+  type: 0
+  gravity: 20
+  highArc: 0
+  autoSwitchArcRoot: 1
+  statusOnHit: []
+  pierceCount: 0
+  pierceDamageMultiplier: 1
+  boomerangDistance: 0
+  spellTriggers: []
+  radius: 0.8
+  prefab: {fileID: 6130664586992122252, guid: d2cde4f5891a8b949b689aeb3e6dbdaf, type: 3}

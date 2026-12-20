@@ -20,7 +20,7 @@ public class BaseConfigBaker : MonoBehaviour {
     [Button]
     private void BakeConfigs() {
         var view = GetComponent<BaseView>();
-        baseConfig.slotPositions = view.slots.Select(t => t.localPosition.ToVector2()).ToArray();
+        baseConfig.slotPositions = view.slots.Select(t => new Vector2(t.localPosition.x, t.localPosition.z)).ToArray();
         var collider = GetComponent<BoxCollider2D>();
         baseConfig.colliderOffset = collider.offset;
         baseConfig.colliderSize = collider.size;
@@ -29,21 +29,24 @@ public class BaseConfigBaker : MonoBehaviour {
 
     private void OnDrawGizmos() {
         if (baseConfig == null) return;
-        if (baseConfig.slotPositions == null) return;
 
-        var mirrored = transform.localScale.x < 0f;
-        var origin = (Vector2)transform.position;
-        for (int i = 0; i < baseConfig.slotPositions.Length; i++) {
-            var slotLocal = baseConfig.slotPositions[i];
-            var slotStart = UnitColliderUtility.ToWorldPoint(slotLocal, origin, mirrored);
-
+        // Слоты турелей — в плоскости спрайта базы
+        if (baseConfig.slotPositions != null) {
             Gizmos.color = Color.greenYellow;
-            Gizmos.DrawWireSphere(slotStart, 0.5f);
+            for (int i = 0; i < baseConfig.slotPositions.Length; i++) {
+                var slot = baseConfig.slotPositions[i];
+                Gizmos.DrawWireSphere(GizmoUtility.SpritePoint(transform, new Vector3(slot.x, 0f, slot.y)), 0.5f);
+            }
         }
 
+        // Коллайдер базы — прямоугольник на земле (см. BaseBoundsUtility) и радиус базы
+        var ground = GizmoUtility.GroundUnder(transform);
+        var origin = new Vector2(ground.x, ground.z);
+        var center = origin + baseConfig.colliderOffset;
+        var half = baseConfig.colliderSize * 0.5f;
         Gizmos.color = Color.white;
-        Gizmos.DrawWireCube(
-            new Vector3(origin.x + baseConfig.colliderOffset.x, origin.y + baseConfig.colliderOffset.y, 0f),
-            new Vector3(baseConfig.colliderSize.x, baseConfig.colliderSize.y, 0f));
+        GizmoUtility.GroundRect(center - half, center + half);
+        Gizmos.color = new Color(1f, 1f, 1f, 0.35f);
+        GizmoUtility.FlatCircle(ground, BaseBoundsUtility.GetRadius(baseConfig));
     }
 }

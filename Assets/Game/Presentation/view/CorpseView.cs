@@ -16,6 +16,7 @@ public sealed class CorpseView : MonoBehaviour {
         _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, HealthBarRoot.Root)
             .GetComponent<HealthBar>();
         _healthBar.gameObject.SetActive(false);
+        Billboard.Ensure(gameObject);
     }
 
     public void Bind(int entityId, CorpseConfig config, CorpsePileTier tier) {
@@ -27,12 +28,14 @@ public sealed class CorpseView : MonoBehaviour {
     }
 
     public void Present(CorpseState state) {
-        transform.position = new Vector3(state.Position.x, state.Position.y, 0f);
+        transform.position = state.Position.ToWorld();
 
         if (state.IsMountain) {
             _healthBar.gameObject.SetActive(true);
             _healthBar.Present(state.Health, state.MaxHealth);
-            _healthBar.SetWorldPosition(state.Position + Vector2.up * HealthBarYOffset);
+            var cam = Camera.main;
+            var up = cam != null ? cam.transform.up : Vector3.up;
+            _healthBar.SetWorldPosition(transform.position + up * HealthBarYOffset);
         } else {
             _healthBar.gameObject.SetActive(false);
         }

@@ -79,11 +79,13 @@ public sealed class DamageSystem : ISystem {
             projectile.HitTargets.Add(unit.Id);
             if (!isBoomerang) projectile.HitsRemaining--;
 
-            UnitColliderUtility.RayPolygonIntersection(
+            // Точка попадания — пересечение траектории снаряда с коллайдером юнита (плоскость X / высота)
+            var hitPoint = UnitColliderUtility.ColliderHitPoint(
+                unit,
+                unitConfig,
                 projectile.Position,
-                toTarget,
-                UnitColliderUtility.IsMirrored(unit.Direction),
-                unit.Position, unitConfig.collider, out var hitPoint);
+                projectile.Direction * projectile.Speed,
+                projectile.VerticalVelocity);
 
             s.DamageRequests.Enqueue(new DamageRequest {
                 SourceEntityId = projectile.SourceEntityId,

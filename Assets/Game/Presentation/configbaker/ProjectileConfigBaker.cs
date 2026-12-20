@@ -26,7 +26,8 @@ public class ProjectileConfigBaker : MonoBehaviour {
     private void OnDrawGizmos() {
         if (projectileConfig == null) return;
 
+        // Попадание считается по кругу в плоскости земли на высоте снаряда (см. DamageSystem)
         Gizmos.color = Color.green;
-        Gizmos.DrawWireSphere(transform.position, projectileConfig.radius);
+        GizmoUtility.FlatCircle(transform.position, projectileConfig.radius);
     }
 }

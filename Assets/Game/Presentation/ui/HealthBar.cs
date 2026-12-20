@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public class HealthBar : ProgressBar {
-    public void SetWorldPosition(Vector2 worldPosition) {
+    public void SetWorldPosition(Vector3 worldPosition) {
         var cam = Camera.main;
         if (cam == null) return;
         var screenPoint = cam.WorldToScreenPoint(worldPosition);

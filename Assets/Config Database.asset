@@ -20,9 +20,8 @@ MonoBehaviour:
     grid:
       columns: 6
       rows: 10
-      cellWidth: 8
-      cellHeight: 4
-      baseMargin: 2
+      cellSize: 5
+      baseMargin: 5
     battlePhaseSeconds: 30
     battleEndBaseDamage: 0.1
   epoches:
@@ -48,6 +47,7 @@ MonoBehaviour:
     items:
     - {fileID: 11400000, guid: 5d17898f5837a0a4a8bcfcad9d6163be, type: 2}
     - {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}
+    - {fileID: 11400000, guid: 3bb8f515196d97d4a87a473c314635e0, type: 2}
   - type: TurretConfig
     items:
     - {fileID: 11400000, guid: dfecae10a26272f45b81636470e74b74, type: 2}

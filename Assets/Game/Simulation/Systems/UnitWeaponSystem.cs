@@ -46,7 +46,9 @@ public sealed class UnitWeaponSystem : ISystem {
                 continue;
             }
 
-            unit.LastTargetPosition = targetPosition;
+            // Запоминаем центр коллайдера цели (по нему же целятся снаряды)
+            AimUtility.TryGetAimPosition(fr, unit.TargetEntityId, out var aimPosition);
+            unit.LastTargetPosition = aimPosition;
 
             Damageable target;
             if (fr.TryFindUnit(unit.TargetEntityId, out var targetUnit)) {
@@ -95,14 +97,17 @@ public sealed class UnitWeaponSystem : ISystem {
         UnitState unit,
         UnitConfig config
     ) {
-        fr.TryGetEntityPosition(unit.TargetEntityId, out var targetPosition);
+        // Целимся в центр коллайдера цели, а не в точку на земле
+        AimUtility.TryGetAimPosition(fr, unit.TargetEntityId, out var targetPosition);
         if (targetPosition.x == 0f && targetPosition.y == 0f)
             targetPosition = unit.LastTargetPosition;
         if (unit.Attack.AttackType == AttackType.WalkingRanged || unit.Attack.AttackType == AttackType.StandingRanged) {
-            var projectilePosition = UnitColliderUtility.ToWorldPoint(
+            // Точка вылета: x спрайта — смещение по земле, y спрайта — высота
+            var muzzle = UnitColliderUtility.ToWorldPosition(
                 config.projectilePosition,
-                unit.Position.Flat,
+                unit.Position,
                 UnitColliderUtility.IsMirrored(unit.Direction));
+            var projectilePosition = muzzle.Flat;
 
             var projConfig = fr.FindConfig<ProjectileConfig>(config.projectileId);
             var direction = (targetPosition.Flat - projectilePosition).normalized;
@@ -111,14 +116,10 @@ public sealed class UnitWeaponSystem : ISystem {
 
             if (projConfig.type == ProjectileType.Ballistic) {
                 var targetVelocity = BallisticsUtility.ResolveTargetVelocity(fr, unit.TargetEntityId);
-                fr.TryFindUnit(unit.TargetEntityId, out var targetUnit);
-                fr.TryFindBase(unit.TargetEntityId, out var targetBase);
-                var targetHeight = targetUnit != null
-                    ? targetUnit.Position.height
-                    : (targetBase != null ? targetBase.Position.height : 0f);
+                var targetHeight = targetPosition.height;
                 var planeVelocity = BallisticsUtility.CalculateAimedBallisticVelocity(
                     projectilePosition,
-                    unit.Position.height,
+                    muzzle.height,
                     targetPosition.Flat,
                     targetHeight,
                     targetVelocity,
@@ -133,6 +134,11 @@ public sealed class UnitWeaponSystem : ISystem {
                 }
             }
 
+            if (projConfig.type != ProjectileType.Ballistic) {
+                // Прямой снаряд снижается/поднимается к центру цели
+                verticalVelocity = AimUtility.LinearVerticalVelocity(muzzle, targetPosition, speed);
+            }
+
             var state = new ProjectileState {
                 Id = fr.GenerateEntityId(),
                 ConfigId = projConfig.id,
@@ -140,7 +146,7 @@ public sealed class UnitWeaponSystem : ISystem {
                 SourceEntityId = unit.Id,
                 TargetEntityId = unit.TargetEntityId,
                 Damage = config.damage,
-                Position = new EntityPosition(projectilePosition, unit.Position.height),
+                Position = muzzle,
                 Direction = direction,
                 Speed = speed,
                 VerticalVelocity = verticalVelocity,

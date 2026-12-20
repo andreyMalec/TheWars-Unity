@@ -5,6 +5,13 @@ public sealed class GameStartup : MonoBehaviour {
     [SerializeField] private GameObject playerUiPrefab;
     [SerializeField] private ConfigDatabase configDatabase;
     [SerializeField] private float cameraPadding = 4f;
+    [Header("Camera angle")]
+    [Tooltip("Наклон камеры к земле в градусах (90 — строго сверху)")]
+    [Range(5f, 90f)] [SerializeField] private float cameraPitch = 30f;
+    [Tooltip("Поворот камеры вокруг вертикали в градусах (45 — классическая изометрия)")]
+    [SerializeField] private float cameraYaw = 45f;
+    [Tooltip("Начальный orthographicSize; 0 — оставить как в камере")]
+    [SerializeField] private float cameraOrthographicSize = 0f;
 
     private void Awake() {
         configDatabase.RebuildCache();
@@ -28,6 +35,12 @@ public sealed class GameStartup : MonoBehaviour {
         presenter.Initialize(compositionRoot.Simulation, playerUiView);
 
         InitializeDeployment(compositionRoot.Simulation, playerInputController, presenter);
+
+#if UNITY_EDITOR || DEBUG
+        // Дебаг-меню управления ИИ (F1)
+        var debugMenu = gameObject.AddComponent<AiDebugMenu>();
+        debugMenu.Initialize(compositionRoot.Simulation, configDatabase);
+#endif
 
         InitializeGridRenderer(compositionRoot.Simulation);
 
@@ -91,13 +104,13 @@ public sealed class GameStartup : MonoBehaviour {
         var boundsCenter = gridBounds.center;
         var boundsSize = gridBounds.size + Vector2.one * (cameraPadding * 2f);
 
-        camera.transform.position = new Vector3(boundsCenter.x, boundsCenter.y, camera.transform.position.z);
-
         var controller = camera.GetComponent<CameraPanZoom>();
         if (controller == null) {
             controller = camera.gameObject.AddComponent<CameraPanZoom>();
         }
 
         controller.SetBounds(boundsCenter, boundsSize);
+        controller.Configure(cameraPitch, cameraYaw, cameraOrthographicSize);
+        controller.Focus(boundsCenter);
     }
 }

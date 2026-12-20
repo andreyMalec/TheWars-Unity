@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using NaughtyAttributes;
@@ -23,6 +24,11 @@ public sealed class ProjectileView : MonoBehaviour {
     private readonly List<Vector3> _futurePoints = new();
     private bool _hasState;
     private ProjectileState _state;
+    private Billboard _billboard;
+
+    private void Awake() {
+        _billboard = Billboard.Ensure(gameObject);
+    }
 
     public void Bind(int entityId, ProjectileConfig config) {
         EntityId = entityId;
@@ -38,14 +44,16 @@ public sealed class ProjectileView : MonoBehaviour {
         switch (e) {
             case ProjectileEvent.Hit.Unit hit:
                 if (target != null && stuckInTarget && _state.HitsRemaining <= 0) {
+                    var hitWorld = hit.HitPoint.ToWorld();
                     var dir = (target.transform.position - transform.position).normalized;
-                    var radiusOffset = projectileConfig.radius * dir;
-                    var hitPoint = new Vector3(hit.HitPoint.x - radiusOffset.x, hit.HitPoint.y - radiusOffset.y,
-                        transform.position.z);
+                    var hitPoint = hitWorld - projectileConfig.radius * dir;
                     var clone = Instantiate(gameObject, hitPoint, transform.rotation);
                     clone.transform.SetParent(target.transform, true);
+                    var z = clone.transform.localPosition.z - Math.Truncate(clone.transform.localPosition.z);
+                    clone.transform.localPosition = new Vector3(clone.transform.localPosition.x, clone.transform.localPosition.y, (float)z);
                     clone.GetComponent<ProjectileView>().enabled = false;
                     clone.GetComponentInChildren<TrailRenderer>().enabled = false;
+                    clone.AddComponent<WaitAndDestroy>().Wait(StuckTime);
                 }
 
                 break;
@@ -61,14 +69,20 @@ public sealed class ProjectileView : MonoBehaviour {
     }
 
     public void Present(ProjectileState state) {
-        var current = new Vector3(state.Position.x, state.Position.y + state.Height, 0f);
+        var current = state.Position.ToWorld();
         transform.position = current;
+
+        // Направление полёта в 3D (по земле + вертикаль) переводим в угол на экране
+        var velocity = state.Direction * state.Speed;
+        var vertical = state.VerticalVelocity;
+        var ahead = current + new Vector3(velocity.x, vertical, velocity.y) * 0.05f;
+        var cam = Camera.main;
         if (rotateTowardsTarget) {
-            var dir = state.Direction;
-            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            _billboard.Roll = WorldSpace.ScreenAngle(cam, current, ahead);
         } else {
-            var scaleX = state.Direction.x < 0 ? -1f : 1f;
-            transform.localScale = new Vector3(scaleX, 1f, 1f);
+            _billboard.Roll = 0f;
+            var side = WorldSpace.ScreenSideSign(cam, current, ahead);
+            if (side != 0f) transform.localScale = new Vector3(side, 1f, 1f);
         }
 
         if (_historyPoints.Count == 0 || (current - _historyPoints[^1]).sqrMagnitude > Epsilon) {
@@ -117,16 +131,17 @@ public sealed class ProjectileView : MonoBehaviour {
         var isBallistic = state.Type == ProjectileType.Ballistic;
 
         var remainingLifetime = state.Lifetime;
-        _futurePoints.Add(new Vector3(position.x, position.y + height, 0f));
+        _futurePoints.Add(position.Flat.ToWorld(height));
 
         for (var i = 0; i < futureSteps && remainingLifetime > 0f; i++) {
             var step = Mathf.Min(futureStepTime, remainingLifetime);
             position += velocity * step;
             if (isBallistic) {
                 verticalVelocity -= gravity * step;
-                height += verticalVelocity * step;
             }
-            _futurePoints.Add(new Vector3(position.x, position.y + height, 0f));
+
+            height += verticalVelocity * step;
+            _futurePoints.Add(position.Flat.ToWorld(height));
             remainingLifetime -= step;
         }
     }

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 public sealed class BuildTurretSystem : ISystem {
     public void Run(Simulation s, Frame fr) {
         if (!fr.IsBuyPhase) {
@@ -23,10 +25,11 @@ public sealed class BuildTurretSystem : ISystem {
                 Id = fr.GenerateEntityId(),
                 Team = request.Team,
                 ConfigId = request.TurretConfigId,
-                Position = UnitColliderUtility.ToWorldPoint(
+                Position = SlotPosition(
                     baseConfig.slotPositions[(int)request.Slot],
                     baseState.Position,
                     request.Team == Team.Right),
+                Rotation = request.Team == Team.Right ? 90f : 0f,
                 Slot = request.Slot,
                 TargetEntityId = 0,
                 RecoveryTick = fr.Tick + 1
@@ -37,5 +40,11 @@ public sealed class BuildTurretSystem : ISystem {
 
             fr.AddTurret(state);
         }
+    }
+    
+    private static EntityPosition SlotPosition(Vector2 slotPoint, EntityPosition origin, bool mirrored) {
+        var x = mirrored ? -slotPoint.x : slotPoint.x;
+        var y = mirrored ? -slotPoint.y : slotPoint.y;
+        return new EntityPosition(origin.x + x, origin.y + y, origin.height);
     }
 }

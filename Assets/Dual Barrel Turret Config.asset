@@ -15,10 +15,10 @@ MonoBehaviour:
   epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   entityType: 2
   cost: 5
-  attackRange: 40
+  attackRange: 50
   damage: 5
   rotateToTarget: 1
-  projectileConfig: {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}
+  projectileConfig: {fileID: 11400000, guid: 3bb8f515196d97d4a87a473c314635e0, type: 2}
   targetingStrategy: {fileID: 0}
   priorityTags: []
   excludedTags: []

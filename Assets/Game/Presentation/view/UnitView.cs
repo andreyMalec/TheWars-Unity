@@ -21,6 +21,7 @@ public sealed class UnitView : MonoBehaviour {
         _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, HealthBarRoot.Root)
             .GetComponent<HealthBar>();
         model = _renderer.gameObject;
+        Billboard.Ensure(gameObject);
     }
 
     public void Bind(int entityId, in UnitConfig config) {
@@ -36,14 +37,15 @@ public sealed class UnitView : MonoBehaviour {
         transform.localScale = Vector3.Lerp(transform.localScale, new Vector3(scaleX, 1f, 1f), 0.1f);
 
         var height = state.Position.height + (state.Abilities.IsFlying && unitConfig != null ? unitConfig.flyingHeight : 0f);
-        if (state.IsAlive)
-            transform.position = new Vector3(state.Position.x, state.Position.y + height, state.Position.y / 100);
-        else
-            transform.position = new Vector3(state.Position.x, state.Position.y + height, 5f);
+        transform.position = state.Position.WithHeight(height).ToWorld();
         _animator.Present(state);
         _healthBar.Present(state);
-        if (state.IsAlive)
-            _healthBar.SetWorldPosition(new Vector2(state.Position.x, state.Position.y + height + healthBarYOffset));
+        if (state.IsAlive) {
+            // Смещение полоски здоровья — вдоль "вверх" экрана, как раньше в 2D
+            var cam = Camera.main;
+            var up = cam != null ? cam.transform.up : Vector3.up;
+            _healthBar.SetWorldPosition(transform.position + up * healthBarYOffset);
+        }
         _statusController.Present(state);
     }
 
@@ -58,8 +60,8 @@ public sealed class UnitView : MonoBehaviour {
                 _animator.PlayDeathAnimation();
                 break;
             case UnitEvent.DamageTaken damageTaken:
-                var hitPos = new Vector3(damageTaken.HitPoint.x, damageTaken.HitPoint.y + damageTaken.HitPoint.height, 0f);
-                var hit = Instantiate(onHitPrefab, hitPos, Quaternion.identity);
+                var hit = Instantiate(onHitPrefab, damageTaken.HitPoint.ToWorld(), Quaternion.identity);
+                Billboard.Ensure(hit);
                 // hit.transform.SetParent(transform);
                 break;
         }
