@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e0ab2196dc34122b9f9a3fe5e9bd161, type: 3}
+  m_Name: E1 Shaman
+  m_EditorClassIdentifier: TheWars.Simulation::UnitConfig
+  displayName: "\u0428\u0430\u043C\u0430\u043D"
+  description: "\u0421\u0442\u0430\u0432\u0438\u0442 \u0442\u043E\u0442\u0435\u043C \u044F\u0440\u043E\u0441\u0442\u0438 \u0438 \u043B\u0435\u0447\u0438\u0442 \u0441\u0430\u043C\u043E\u0433\u043E \u0440\u0430\u043D\u0435\u043D\u043E\u0433\u043E \u0441\u043E\u044E\u0437\u043D\u0438\u043A\u0430."
+  epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
+  entityType: 3
+  summonOnly: 0
+  attackType: 1
+  cost: 15
+  extraCost:
+  - type: 1
+    amount: 4
+  maxHealth: 60
+  spawnTicks: 100
+  speed: 3
+  damage: 5
+  attackRangeMelee: 1.5
+  attackRangeRanged: 18
+  canAttackWhileWalking: 1
+  projectileConfig: {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}
+  statusOnHit: []
+  tags:
+  - {fileID: 11400000, guid: c812f506b4bb46c68df8b0ff4ae29b7f, type: 2}
+  - {fileID: 11400000, guid: 43f5010b806346b79e0dfa511110775f, type: 2}
+  spellTriggers: []
+  abilities: 0
+  shieldHits: 1
+  evadeCharges: 1
+  invisibleDuration: 5
+  parryCooldown: 5
+  parryEffect: {fileID: 0}
+  flyingHeight: 1
+  chaoticMin: 0
+  chaoticMax: 2
+  corpseEatHeal: 0.25
+  corpseEatRange: 0.5
+  corpseEatCooldown: 1.5
+  legionDamagePerAlly: 0.1
+  spikyReflect: 0.3
+  resurrectHealth: 0.5
+  resurrectRange: 1
+  resurrectCooldown: 5
+  resurrectCorpseTags: []
+  carapaceHits: 5
+  executeThreshold: 0.3
+  executeBonus: 0.5
+  huntedTags: []
+  hunterBonus: 0.5
+  heavyHitterCritPerHit: 0.05
+  dyingStrikeMaxSeconds: 3
+  critChance: 0
+  abilityConfigs:
+  - {fileID: 11400000, guid: 38120643c94b24d428dfb5e6e1e23800, type: 2}
+  - {fileID: 11400000, guid: 687528d9c81ecc741814510735a3923a, type: 2}
+  targetingStrategy: {fileID: 0}
+  priorityTags: []
+  excludedTags: []
+  lockTarget: 0
+  collider:
+  - {x: 0.134705, y: 3.1668203}
+  - {x: -0.40196553, y: 2.3410044}
+  - {x: -0.41639686, y: -0.011165142}
+  - {x: 0.5812477, y: -0.011862874}
+  - {x: 0.59181005, y: 2.334139}
+  colliderBox:
+  - {x: -0.41639686, y: -0.011862874}
+  - {x: 0.59181005, y: 3.1668203}
+  movementCenter: {x: 0.64000005, y: 0}
+  attackTicks:
+    standingMelee:
+    - type: 0
+      value: 36
+    - type: 1
+      value: 12
+    standingRanged:
+    - type: 0
+      value: 36
+    - type: 1
+      value: 12
+    walkingRanged:
+    - type: 0
+      value: 36
+    - type: 1
+      value: 12
+  projectilePosition: {x: 0.671, y: 1.761}
+  prefab: {fileID: 9172579707124366618, guid: a98ca62a92fc1f34290394b0a76a4319, type: 3}

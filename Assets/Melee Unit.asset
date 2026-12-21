@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWars.Simulation::UnitConfig
   displayName: 
   description: 
-  epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
+  epoch: {fileID: 0}
   entityType: 0
+  summonOnly: 0
   attackType: 0
   cost: 10
   extraCost:

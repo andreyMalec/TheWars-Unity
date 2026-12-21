@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-5972871058715410230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 807c1ff6021d90c4ab3acbc303e10ef6, type: 3}
+  m_Name: A Blessing Action
+  m_EditorClassIdentifier: TheWars.Simulation::SpawnSpellAction
+  spell: {fileID: 11400000, guid: 5f01c51e85c882143a8ae82bc20d99e9, type: 2}
+  aimAtTarget: 0
+  forwardOffset: 0
+  spawnAt: 1
+  allyRadius: 6
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Blessing
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: "\u0411\u043B\u0430\u0433\u043E\u0441\u043B\u043E\u0432\u0435\u043D\u0438\u0435"
+  trigger: {fileID: 3958894373950094963}
+  action: {fileID: -5972871058715410230}
+--- !u!114 &3958894373950094963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a1762efbf8a862459d2c2779a9c1dd6, type: 3}
+  m_Name: A Blessing Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::EventAbilityTrigger
+  cooldownSeconds: 0
+  eventKind: 11
+  eventsRequired: 1
+  oncePerEntity: 0
+  oncePerLife: 0

@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-1390413989336989899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bc39fc1594048b49a1b92f701291def, type: 3}
+  m_Name: A Healing Herbs Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::IntervalAbilityTrigger
+  cooldownSeconds: 0
+  intervalSeconds: 6
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Healing Herbs
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: "\u0426\u0435\u043B\u0435\u0431\u043D\u044B\u0435 \u0442\u0440\u0430\u0432\u044B"
+  trigger: {fileID: -1390413989336989899}
+  action: {fileID: 4111492948812190263}
+--- !u!114 &4111492948812190263
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 807c1ff6021d90c4ab3acbc303e10ef6, type: 3}
+  m_Name: A Healing Herbs Action
+  m_EditorClassIdentifier: TheWars.Simulation::SpawnSpellAction
+  spell: {fileID: 11400000, guid: 22ce74e5074e7d846a5a2a61167b1be6, type: 2}
+  aimAtTarget: 0
+  forwardOffset: 0
+  spawnAt: 3
+  allyRadius: 10

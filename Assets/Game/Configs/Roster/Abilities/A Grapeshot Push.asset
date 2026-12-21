@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-2563182734605434427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da41e0d1735152d40968f90dd3ca1a45, type: 3}
+  m_Name: A Grapeshot Push Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::OnHitAbilityTrigger
+  cooldownSeconds: 0
+  mode: 1
+  hitsRequired: 2
+--- !u!114 &-1984629330734907001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d617f440464b26a44b96bfac0eda45ac, type: 3}
+  m_Name: A Grapeshot Push Action
+  m_EditorClassIdentifier: TheWars.Simulation::KnockbackAction
+  target: 0
+  radius: 0
+  distance: 2.5
+  durationSeconds: 0.25
+  immuneTags:
+  - {fileID: 11400000, guid: 4f2a9c7e1b3d48e5a6c8d0f2b4e6a8c1, type: 2}
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Grapeshot Push
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: "\u041E\u0442\u0434\u0430\u0447\u0430 \u043A\u0430\u0440\u0442\u0435\u0447\u0438"
+  trigger: {fileID: -2563182734605434427}
+  action: {fileID: -1984629330734907001}

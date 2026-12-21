@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3219255850818567589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cce55f1fbdb7349894b93500cdc450, type: 3}
+  m_Name: A Knight Guard Action
+  m_EditorClassIdentifier: TheWars.Simulation::ApplyStatusesAction
+  statuses:
+  - status: {fileID: 11400000, guid: bb030b0caec673944989dc083dfa4c00, type: 2}
+    durationTicks: 0
+    hitsToProc: 1
+  target: 1
+  allyRadius: 6
+  oncePerTarget: 0
+--- !u!114 &-2501963774970231112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84ea01c52526a8f479609967f855b8ad, type: 3}
+  m_Name: A Knight Guard Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::ConditionAbilityTrigger
+  cooldownSeconds: 0
+  condition: 0
+  radius: 5
+  margin: 1
+  recheckSeconds: 0
+  onlyOnBecomeTrue: 0
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Knight Guard
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: "\u0421\u0442\u043E\u0439\u043A\u0430"
+  trigger: {fileID: -2501963774970231112}
+  action: {fileID: -3219255850818567589}

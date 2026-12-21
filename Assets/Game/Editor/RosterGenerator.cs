@@ -44,7 +44,7 @@ public static class RosterGenerator {
         Projectiles.Clear();
 
         var db = Load<ConfigDatabase>(DatabasePath);
-        _epochs = db.Epoches.ToArray();
+        _epochs = System.Linq.Enumerable.ToArray(db.Epoches);
         if (_epochs.Length < 4) throw new Exception("Нужно минимум 4 эпохи в Config Database");
 
         if (AssetDatabase.IsValidFolder(Root)) AssetDatabase.DeleteAsset(Root);

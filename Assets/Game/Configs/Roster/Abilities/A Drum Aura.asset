@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8353822597354771388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a1762efbf8a862459d2c2779a9c1dd6, type: 3}
+  m_Name: A Drum Aura Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::EventAbilityTrigger
+  cooldownSeconds: 0
+  eventKind: 11
+  eventsRequired: 1
+  oncePerEntity: 0
+  oncePerLife: 0
+--- !u!114 &-1309185664908207508
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 807c1ff6021d90c4ab3acbc303e10ef6, type: 3}
+  m_Name: A Drum Aura Action
+  m_EditorClassIdentifier: TheWars.Simulation::SpawnSpellAction
+  spell: {fileID: 11400000, guid: 3b8b43ab14c30384fa56d2264ef429c1, type: 2}
+  aimAtTarget: 0
+  forwardOffset: 0
+  spawnAt: 1
+  allyRadius: 6
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Drum Aura
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: "\u041C\u0430\u0440\u0448"
+  trigger: {fileID: -8353822597354771388}
+  action: {fileID: -1309185664908207508}

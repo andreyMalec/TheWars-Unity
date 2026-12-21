@@ -12,10 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e0ab2196dc34122b9f9a3fe5e9bd161, type: 3}
   m_Name: Ranged Unit
   m_EditorClassIdentifier: TheWars.Simulation::UnitConfig
-  epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
+  displayName: 
+  description: 
+  epoch: {fileID: 0}
   entityType: 1
+  summonOnly: 0
   attackType: 1
   cost: 20
+  extraCost: []
   maxHealth: 50
   spawnTicks: 100
   speed: 3
