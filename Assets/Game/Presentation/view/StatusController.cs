@@ -11,10 +11,10 @@ public class StatusController : MonoBehaviour {
     private bool _reCheck;
 
     private void Awake() {
-        InstantiateStatus(StatusEffectType.Sleep);
-        InstantiateStatus(StatusEffectType.Stun);
-        InstantiateStatus(StatusEffectType.Fear);
-        InstantiateStatus(StatusEffectType.Charm);
+        // Иконка создаётся для каждого статуса, у которого есть префаб в PrefabCollection
+        foreach (StatusEffectType type in Enum.GetValues(typeof(StatusEffectType))) {
+            InstantiateStatus(type);
+        }
     }
 
     private void InstantiateStatus(StatusEffectType type) {

@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3711841116381163973
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ae49501352c5e4429ed4579df5b31f9, type: 3}
+  m_Name: A Collision Action
+  m_EditorClassIdentifier: TheWars.Simulation::DealDamageAction
+  damage: 5
+  side: 0
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Collision
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: A Collision
+  trigger: {fileID: 5298378037164253501}
+  action: {fileID: -3711841116381163973}
+--- !u!114 &5298378037164253501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83504bedae57f3a4184b2e416132a833, type: 3}
+  m_Name: A Collision Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::ProximityAbilityTrigger
+  cooldownSeconds: 0
+  mode: 0
+  extraDistance: 2.5

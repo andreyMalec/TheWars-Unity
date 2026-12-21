@@ -76,6 +76,8 @@ public sealed class SpellSystem : ISystem {
         };
 
         fr.AddSpell(state);
+        SimLog.Log(LogCategory.Spell,
+            $"Спелл {config.name}#{state.Id} ({request.Team}) от {SimLog.Name(request.SourceEntityId)} в {request.Position}");
         ApplyStatuses(s, fr, state, config.statusOnStart);
     }
 
@@ -337,6 +339,7 @@ public sealed class SpellSystem : ISystem {
             if (config != null && config.explodeOnExpire) {
                 var radius = config.explosionRadius > 0f ? config.explosionRadius : spell.Radius * spell.Scale;
 
+                SimLog.Log(LogCategory.Spell, $"Спелл {config.name}#{spell.Id} взрывается, r={radius}, урон {config.explosionDamage}");
                 s.Events.Publish(new SpellEvent.Exploded(spell.Id, spell.Position, radius));
 
                 if (config.explosionDamage > 0) {

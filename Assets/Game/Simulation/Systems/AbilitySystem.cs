@@ -2,30 +2,78 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
+    private enum RawKind {
+        DamageTaken,
+        AttackExecuted,
+        Died,
+        Spawned,
+        CorpseCrossed,
+        CorpseConsumed,
+    }
+
+    private readonly struct RawEvent {
+        public readonly RawKind Kind;
+        public readonly int EntityId;
+        public readonly int OtherEntityId;
+        public readonly Team Team;
+
+        public RawEvent(RawKind kind, int entityId, int otherEntityId, Team team = Team.Left) {
+            Kind = kind;
+            EntityId = entityId;
+            OtherEntityId = otherEntityId;
+            Team = team;
+        }
+    }
+
     // Юниты, получившие урон в этом тике (для триггера OnHit)
     private readonly HashSet<int> _damagedThisTick = new();
     private readonly HashSet<int> _damagedBuffer = new();
-    private Simulation _simulation;
+
+    // События приходят между запусками систем: копим и разбираем в следующем Run
+    private readonly List<RawEvent> _pending = new();
+    private readonly List<RawEvent> _events = new();
+    private readonly List<AbilityEvent> _unitEvents = new();
 
     public void Init(Simulation simulation) {
-        _simulation = simulation;
         simulation.Events.Subscribe(this);
     }
 
     public void Run(Simulation s, Frame fr) {
-        if (!fr.IsBattlePhase) return;
+        if (!fr.IsBattlePhase) {
+            _pending.Clear();
+            _damagedThisTick.Clear();
+            return;
+        }
+
         TickInvisibility(s, fr);
         TickAbilityTriggers(s, fr);
     }
 
     public void OnEvent(UnitEvent e) {
-        if (e is not UnitEvent.DamageTaken damage) return;
-        _damagedThisTick.Add(damage.EntityId);
+        switch (e) {
+            case UnitEvent.DamageTaken damage:
+                _damagedThisTick.Add(damage.EntityId);
+                _pending.Add(new RawEvent(RawKind.DamageTaken, damage.EntityId, damage.SourceEntityId));
+                break;
+            case UnitEvent.AttackExecuted attack:
+                _pending.Add(new RawEvent(RawKind.AttackExecuted, attack.EntityId, attack.TargetEntityId));
+                break;
+            case UnitEvent.Died died:
+                _pending.Add(new RawEvent(RawKind.Died, died.EntityId, died.KillerEntityId, died.Team));
+                break;
+            case UnitEvent.Spawned spawned:
+                _pending.Add(new RawEvent(RawKind.Spawned, spawned.EntityId, 0));
+                break;
+            case UnitEvent.CorpseCrossed crossed:
+                _pending.Add(new RawEvent(RawKind.CorpseCrossed, crossed.EntityId, crossed.CorpseEntityId));
+                break;
+            case UnitEvent.CorpseConsumed consumed:
+                _pending.Add(new RawEvent(RawKind.CorpseConsumed, consumed.EntityId, consumed.CorpseEntityId));
+                break;
+        }
     }
 
     private void TickAbilityTriggers(Simulation s, Frame fr) {
-        if (fr.Units.Count == 0) return;
-
         // События урона приходят между запусками систем: снимок и очистка
         _damagedBuffer.Clear();
         foreach (var id in _damagedThisTick) {
@@ -34,30 +82,118 @@ public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
 
         _damagedThisTick.Clear();
 
+        _events.Clear();
+        _events.AddRange(_pending);
+        _pending.Clear();
+
+        if (fr.Units.Count == 0) return;
+
         foreach (var pair in fr.Units) {
             var unit = pair.Value;
             if (!unit.IsAlive) continue;
 
+            CollectUnitEvents(fr, unit);
+
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
-            if (config?.abilityConfigs == null) continue;
+            if (config == null) continue;
 
             var hitThisTick = _damagedBuffer.Contains(unit.Id);
 
-            for (var i = 0; i < config.abilityConfigs.Length; i++) {
-                var ability = config.abilityConfigs[i];
-                if (ability == null || ability.trigger == null || ability.action == null) continue;
-
-                if (!unit.AbilityRuntimes.TryGetValue(ability.id, out var runtime)) {
-                    runtime = new AbilityTriggerRuntime();
-                    unit.AbilityRuntimes[ability.id] = runtime;
+            if (config.abilityConfigs != null) {
+                for (var i = 0; i < config.abilityConfigs.Length; i++) {
+                    TickAbility(s, fr, unit, config.abilityConfigs[i], hitThisTick);
                 }
+            }
 
-                var ctx = new AbilityTriggerContext(s, fr, unit, runtime, hitThisTick);
-                if (!ability.trigger.ShouldFire(ctx)) continue;
+            // Способности, полученные во время боя (Вдохновлённый)
+            var extra = unit.Abilities.ExtraConfigs;
+            for (var i = 0; i < extra.Count; i++) {
+                TickAbility(s, fr, unit, extra[i], hitThisTick);
+            }
+        }
+    }
 
-                ability.trigger.OnFired(ctx);
-                runtime.Fired = true;
-                ability.action.Execute(s, fr, unit);
+    private void TickAbility(Simulation s, Frame fr, UnitState unit, AbilityConfig ability, bool hitThisTick) {
+        if (ability == null || ability.trigger == null || ability.action == null) return;
+        // Сломленный (Break) отключает способность
+        if (unit.Abilities.IsConfigSuppressed(ability.id)) return;
+
+        if (!unit.AbilityRuntimes.TryGetValue(ability.id, out var runtime)) {
+            runtime = new AbilityTriggerRuntime();
+            unit.AbilityRuntimes[ability.id] = runtime;
+        }
+
+        var ctx = new AbilityTriggerContext(s, fr, unit, runtime, hitThisTick, _unitEvents);
+        if (!ability.trigger.ShouldFire(ctx)) return;
+
+        ability.trigger.OnFired(ctx);
+        runtime.Fired = true;
+        SimLog.Log(LogCategory.Trigger,
+            $"{SimLog.Name(unit)}: способность {ability.name} сработала ({ability.trigger.GetType().Name}" +
+            $"{(runtime.EventEntityId != 0 ? ", событие от " + SimLog.Name(runtime.EventEntityId) : "")}) -> {ability.action.GetType().Name}");
+        ability.action.Execute(s, fr, unit, runtime);
+    }
+
+    /** Переводит события тика в события относительно конкретного юнита. */
+    private void CollectUnitEvents(Frame fr, UnitState unit) {
+        _unitEvents.Clear();
+
+        if (unit.TargetEntityId != unit.TrackedTargetId) {
+            if (unit.TargetEntityId != 0) {
+                _unitEvents.Add(new AbilityEvent(AbilityEventKind.TargetChanged, unit.TargetEntityId));
+            }
+
+            unit.TrackedTargetId = unit.TargetEntityId;
+        }
+
+        for (var i = 0; i < _events.Count; i++) {
+            var e = _events[i];
+
+            switch (e.Kind) {
+                case RawKind.DamageTaken:
+                    if (e.EntityId == unit.Id) {
+                        _unitEvents.Add(new AbilityEvent(AbilityEventKind.DamageTaken, e.OtherEntityId));
+                    }
+
+                    break;
+                case RawKind.AttackExecuted:
+                    if (e.EntityId == unit.Id) {
+                        _unitEvents.Add(new AbilityEvent(AbilityEventKind.AttackLanded, e.OtherEntityId));
+                    }
+
+                    break;
+                case RawKind.CorpseCrossed:
+                    if (e.EntityId == unit.Id) {
+                        _unitEvents.Add(new AbilityEvent(AbilityEventKind.CorpseCrossed, e.OtherEntityId));
+                    }
+
+                    break;
+                case RawKind.CorpseConsumed:
+                    if (e.EntityId == unit.Id) {
+                        _unitEvents.Add(new AbilityEvent(AbilityEventKind.CorpseConsumed, e.OtherEntityId));
+                    }
+
+                    break;
+                case RawKind.Died:
+                    if (e.EntityId == unit.Id) break;
+
+                    var ally = e.Team == unit.Team;
+                    _unitEvents.Add(new AbilityEvent(AbilityEventKind.AnyDied, e.EntityId));
+                    _unitEvents.Add(new AbilityEvent(
+                        ally ? AbilityEventKind.AllyDied : AbilityEventKind.EnemyDied, e.EntityId));
+                    if (!ally && e.OtherEntityId == unit.Id) {
+                        _unitEvents.Add(new AbilityEvent(AbilityEventKind.KilledEnemy, e.EntityId));
+                    }
+
+                    break;
+                case RawKind.Spawned:
+                    if (e.EntityId == unit.Id) break;
+                    if (!fr.TryFindUnit(e.EntityId, out var spawned)) break;
+
+                    _unitEvents.Add(new AbilityEvent(
+                        spawned.Team == unit.Team ? AbilityEventKind.AllyAppeared : AbilityEventKind.EnemyAppeared,
+                        e.EntityId));
+                    break;
             }
         }
     }
@@ -73,6 +209,7 @@ public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
             if (fr.Tick < abilities.InvisibleUntilTick) continue;
 
             abilities.InvisibleUntilTick = 0;
+            SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} выходит из невидимости");
             TryAssassinate(s, fr, unit);
         }
     }
@@ -96,6 +233,7 @@ public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
 
         if (best == null) return;
 
+        SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} убийство из невидимости: {SimLog.Name(best)}");
         s.DamageRequests.Enqueue(new DamageRequest {
             SourceEntityId = unit.Id,
             TargetEntityId = best.Id,

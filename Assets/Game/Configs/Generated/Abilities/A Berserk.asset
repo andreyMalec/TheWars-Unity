@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Berserk
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: A Berserk
+  trigger: {fileID: 796869511087376592}
+  action: {fileID: 4752089581108721332}
+--- !u!114 &796869511087376592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7d93e75532901d49bb601cb8f56ae45, type: 3}
+  m_Name: A Berserk Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::HealthThresholdAbilityTrigger
+  cooldownSeconds: 0
+  healthThreshold: 0.3
+  onlyOnce: 1
+--- !u!114 &4752089581108721332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cce55f1fbdb7349894b93500cdc450, type: 3}
+  m_Name: A Berserk Action
+  m_EditorClassIdentifier: TheWars.Simulation::ApplyStatusesAction
+  statuses:
+  - status: {fileID: 11400000, guid: eac163d75d1cbbe43bc0d42ee35278d8, type: 2}
+    durationTicks: 0
+    hitsToProc: 1
+  target: 1
+  oncePerTarget: 0

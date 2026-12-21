@@ -13,6 +13,8 @@ public static class StatusUtility {
 
             var hitsToProc = entry.hitsToProc <= 0 ? 1 : entry.hitsToProc;
             if (!s.StatusHits.RegisterHit(sourceEntityId, targetEntityId, entry.status.id, hitsToProc)) {
+                SimLog.Log(LogCategory.Status,
+                    $"{entry.status.name}: попадание {SimLog.Name(sourceEntityId)} -> {SimLog.Name(targetEntityId)} засчитано, нужно {hitsToProc}");
                 continue;
             }
 

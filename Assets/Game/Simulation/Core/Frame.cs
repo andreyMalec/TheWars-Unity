@@ -41,7 +41,7 @@ public sealed class Frame {
         IsPhaseTimed = durationTicks > 0;
         PhaseTicksRemaining = Mathf.Max(0, durationTicks);
         PhaseTotalTicks = PhaseTicksRemaining;
-        Debug.Log($"Phase changed to {phase} for {durationTicks} ticks.");
+        SimLog.Log(LogCategory.Phase, $"Фаза {phase}, {durationTicks} тиков");
     }
 
     public bool AdvancePhaseTick() {

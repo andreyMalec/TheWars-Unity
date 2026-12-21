@@ -15,8 +15,12 @@ public sealed class DeathSystem : ISystem {
             if (unit.Health <= 0 && unit.IsAlive) {
                 unit.IsAlive = false;
                 unit.DeathTick = fr.Tick;
+                SimLog.Log(LogCategory.Death,
+                    $"{SimLog.Name(unit)} погиб, убийца {SimLog.Name(unit.LastDamageSourceId)}");
                 EnqueueCorpse(s, unit);
+                EnqueuePoisonClouds(s, fr, unit);
                 s.Events.Publish(new UnitEvent.DeathStarted(unit.Id));
+                s.Events.Publish(new UnitEvent.Died(unit.Id, OriginalTeam(unit), unit.LastDamageSourceId));
             } else if (!unit.IsAlive && unit.DeathTick + CorpseTicks <= fr.Tick) {
                 _removeBuffer.Add(id);
             }
@@ -24,8 +28,7 @@ public sealed class DeathSystem : ISystem {
 
         for (var i = 0; i < _removeBuffer.Count; i++) {
             fr.RemoveUnit(_removeBuffer[i]);
-            Debug.Log(
-                $"[DeathSystem] Unit (ID {_removeBuffer[i]}) has been removed from the world due to zero health.");
+            SimLog.Log(LogCategory.Death, $"Unit#{_removeBuffer[i]} удалён из мира");
         }
 
         // Смерть очарованного юнита сбрасывает чарм (иначе могут остаться висячие ссылки на его команду)
@@ -44,6 +47,37 @@ public sealed class DeathSystem : ISystem {
             if (pair.Value.Health <= 0) {
                 // TODO win/lose
             }
+        }
+    }
+
+    private static Team OriginalTeam(UnitState unit) {
+        return unit.CharmedByStatus ? unit.CharmOriginalTeam : unit.Team;
+    }
+
+    /**
+     * Отравление: на месте смерти появляется ядовитая область (спелл из статуса).
+     * Спелл принадлежит команде отравителя, чтобы бить союзников погибшего.
+     */
+    private static void EnqueuePoisonClouds(Simulation s, Frame fr, UnitState unit) {
+        var statuses = unit.Statuses.Statuses;
+        for (var i = 0; i < statuses.Count; i++) {
+            var active = statuses[i];
+            if (active.Spec.Type != StatusEffectType.Poisoned) continue;
+            if (active.Spec.DeathSpellId == default) continue;
+
+            if (!fr.TryGetEntityTeam(active.SourceEntityId, out var team)) {
+                team = OriginalTeam(unit) == Team.Left ? Team.Right : Team.Left;
+            }
+
+            SimLog.Log(LogCategory.Status,
+                $"{SimLog.Name(unit)} умер отравленным [{active.Spec.Name}]: ядовитая область команды {team}");
+            s.SpellSpawnRequests.Enqueue(new SpellSpawnRequest {
+                Team = team,
+                SpellConfigId = active.Spec.DeathSpellId,
+                Position = unit.Position,
+                Direction = unit.Direction == UnitDirection.Right ? Vector2.right : Vector2.left,
+                SourceEntityId = active.SourceEntityId,
+            });
         }
     }
 

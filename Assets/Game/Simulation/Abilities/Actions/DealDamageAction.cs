@@ -11,6 +11,7 @@ public sealed class DealDamageAction : AbilityAction {
         if (unit.TargetEntityId == 0) return;
 
         fr.TryGetEntityPosition(unit.TargetEntityId, out var hitPoint);
+        SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} {name}: {damage} урона по {SimLog.Name(unit.TargetEntityId)}");
 
         s.DamageRequests.Enqueue(new DamageRequest {
             SourceEntityId = unit.Id,

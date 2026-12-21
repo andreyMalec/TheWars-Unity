@@ -34,6 +34,7 @@ public sealed class Simulation {
 
     public Simulation(ConfigDatabase configDatabase, int tickRate) {
         Frame = new Frame(1f / tickRate, configDatabase);
+        SimLog.Frame = Frame;
         Events = new EventBus();
         var w = configDatabase.World;
         w.groundObject = GameObject.FindGameObjectWithTag("Ground");
@@ -48,6 +49,7 @@ public sealed class Simulation {
         _systems.Add(new BuySlotSystem());
         _systems.Add(new MovementSystem());
         _systems.Add(new TargetSystem());
+        _systems.Add(new UnitAbilitySystem());
         _systems.Add(new UnitWeaponSystem());
         _systems.Add(new TurretWeaponSystem());
         _systems.Add(new ProjectileSystem());
@@ -69,6 +71,7 @@ public sealed class Simulation {
     }
 
     public void Tick() {
+        SimLog.Frame = Frame;
         _commandQueue.ExecuteAll(this);
 
         for (var i = 0; i < _systems.Count; i++) {

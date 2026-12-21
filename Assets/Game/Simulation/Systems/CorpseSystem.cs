@@ -64,6 +64,7 @@ public sealed class CorpseSystem : ISystem {
             corpse.MaxHealth = config.HealthFor(corpse.Parts);
             corpse.Health = corpse.MaxHealth;
             fr.AddCorpse(corpse);
+            SimLog.Log(LogCategory.Corpse, $"Новый Corpse#{corpse.Id} ({request.Team}) в {requestPosition}");
             return;
         }
 
@@ -81,6 +82,8 @@ public sealed class CorpseSystem : ISystem {
         }
 
         anchor.AddPart(request, weight);
+        SimLog.Log(LogCategory.Corpse,
+            $"Труп ({request.Team}) добавлен в Corpse#{anchor.Id}: частей {anchor.Parts}, трупов {anchor.Members.Count}");
         anchor.Tier = config.TierFor(anchor.Parts);
         anchor.MaxHealth = config.HealthFor(anchor.Parts);
         // Куча не лечится до полного: добавленные трупы добавляют своё здоровье
@@ -106,6 +109,7 @@ public sealed class CorpseSystem : ISystem {
         }
 
         for (var i = 0; i < _removeBuffer.Count; i++) {
+            SimLog.Log(LogCategory.Corpse, $"Corpse#{_removeBuffer[i]} убран (сломан или пуст)");
             fr.RemoveCorpse(_removeBuffer[i]);
         }
     }

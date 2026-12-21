@@ -5,4 +5,8 @@ public sealed class ActiveStatus {
     public int NextTickTick;
     public int AppliedTick;
     public int SourceEntityId;
+
+    // Break: что именно отключено (выбирается при наложении)
+    public UnitAbility BrokenAbility;
+    public ConfigId BrokenAbilityConfig;
 }

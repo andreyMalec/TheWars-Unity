@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-1738851073727048507
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cce55f1fbdb7349894b93500cdc450, type: 3}
+  m_Name: A Marauder Action
+  m_EditorClassIdentifier: TheWars.Simulation::ApplyStatusesAction
+  statuses:
+  - status: {fileID: 11400000, guid: 56dfb826b8e1ee84c8f11008b48130b6, type: 2}
+    durationTicks: 0
+    hitsToProc: 1
+  target: 1
+  oncePerTarget: 0
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Marauder
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: A Marauder
+  trigger: {fileID: 2841594347647917721}
+  action: {fileID: -1738851073727048507}
+--- !u!114 &2841594347647917721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a1762efbf8a862459d2c2779a9c1dd6, type: 3}
+  m_Name: A Marauder Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::EventAbilityTrigger
+  cooldownSeconds: 0
+  eventKind: 7
+  eventsRequired: 1
+  oncePerEntity: 1
+  oncePerLife: 0

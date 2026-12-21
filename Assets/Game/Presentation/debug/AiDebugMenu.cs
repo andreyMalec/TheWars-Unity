@@ -26,6 +26,7 @@ public sealed class AiDebugMenu : MonoBehaviour {
         SpecialWeapon,
         StartBattle,
         PlaceFromHand,
+        TestScenario,
     }
 
     private static readonly string[] ActionNames = {
@@ -39,6 +40,7 @@ public sealed class AiDebugMenu : MonoBehaviour {
         "Спец. оружие",
         "Начать бой",
         "Выставить всё из руки",
+        "Тестовый сценарий",
     };
 
     private static readonly string[] TeamNames = { "ИИ (Right)", "Игрок (Left)" };
@@ -52,6 +54,7 @@ public sealed class AiDebugMenu : MonoBehaviour {
     private int _unitIndex;
     private int _turretIndex;
     private int _slotIndex;
+    private int _scenarioIndex;
     private string _resourcesText = "100";
     private string _lastResult = "";
 
@@ -79,6 +82,19 @@ public sealed class AiDebugMenu : MonoBehaviour {
     private DebugAction SelectedAction => (DebugAction)_actionIndex;
 
     private void Update() {
+#if UNITY_EDITOR
+        // Сценарий, запрошенный автоматизацией (Temp/ClaudeAutomation: play <сценарий>)
+        if (_simulation != null && Time.frameCount > 5) {
+            var pending = UnityEditor.SessionState.GetString("ClaudeAutomation.PendingScenario", "");
+            if (!string.IsNullOrEmpty(pending)) {
+                UnityEditor.SessionState.EraseString("ClaudeAutomation.PendingScenario");
+                _simulation.EnqueueCommand(new DebugScenarioCommand(_db, pending));
+                visible = true;
+                _actionIndex = (int)DebugAction.TestScenario;
+                _scenarioIndex = System.Math.Max(0, System.Array.FindIndex(AbilityTestScenarios.All, sc => sc.Name == pending));
+            }
+        }
+#endif
 #if ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
         if (keyboard != null && keyboard.f1Key.wasPressedThisFrame) {
@@ -111,6 +127,7 @@ public sealed class AiDebugMenu : MonoBehaviour {
         fr.TryFindBaseByTeam(SelectedTeam, out var baseState);
 
         _simulation.AiAutoPlay = GUILayout.Toggle(_simulation.AiAutoPlay, "Автоигра ИИ");
+        SimLog.Enabled = GUILayout.Toggle(SimLog.Enabled, "Лог симуляции (SimLog)");
 
         Dropdown("team", "Команда", TeamNames, ref _teamIndex);
         DrawInfo(fr, baseState);
@@ -182,6 +199,14 @@ public sealed class AiDebugMenu : MonoBehaviour {
                 if (baseState == null) return;
                 DrawSlotDropdown(baseState);
                 break;
+
+            case DebugAction.TestScenario: {
+                var names = new string[AbilityTestScenarios.All.Length];
+                for (var i = 0; i < names.Length; i++) names[i] = AbilityTestScenarios.All[i].Name;
+                Dropdown("scenario", "Сценарий", names, ref _scenarioIndex);
+                GUILayout.Label(AbilityTestScenarios.All[Mathf.Clamp(_scenarioIndex, 0, names.Length - 1)].Description);
+                break;
+            }
 
             case DebugAction.AddResources:
                 GUILayout.BeginHorizontal();
@@ -261,6 +286,11 @@ public sealed class AiDebugMenu : MonoBehaviour {
             case DebugAction.StartBattle:
                 _simulation.EnqueueCommand(new StartBattleCommand(team));
                 return "Запуск боя";
+            case DebugAction.TestScenario: {
+                var scenario = AbilityTestScenarios.All[Mathf.Clamp(_scenarioIndex, 0, AbilityTestScenarios.All.Length - 1)];
+                _simulation.EnqueueCommand(new DebugScenarioCommand(_db, scenario.Name));
+                return $"Сценарий: {scenario.Name}";
+            }
         }
 
         return "";

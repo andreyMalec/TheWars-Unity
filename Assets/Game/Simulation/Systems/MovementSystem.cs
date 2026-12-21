@@ -47,6 +47,8 @@ public sealed class MovementSystem : ISystem {
             var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
             // Запоминаем гору трупов, перекрывающую путь: юнит должен её сломать
             var blockingCorpseId = FindBlockingCorpseMountain(fr, state, desired, context);
+            // Гора, к которой юнит идёт ради способности, - не препятствие для атаки, а цель
+            if (blockingCorpseId == state.InteractionCorpseId) blockingCorpseId = 0;
 
             if (CheckAttacking(fr, state, config)) {
                 var move = desired;

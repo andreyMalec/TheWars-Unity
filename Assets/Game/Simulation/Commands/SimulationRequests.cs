@@ -53,6 +53,8 @@ public enum DamageSource {
     Projectile,
     Spell,
     Instant,
+    // Обратный урон (Шипастый): не порождает повторного отражения и on-hit эффектов
+    Reflect,
 }
 
 public struct DamageRequest {
@@ -67,6 +69,8 @@ public struct DamageRequest {
     public StatusOnHit[] OnHit;
     // Кого может затронуть урон относительно команды источника
     public AffectSide Side;
+    // Не может быть отменён уклонением/парированием (Засада)
+    public bool Unavoidable;
 }
 
 public struct StatusRequest {

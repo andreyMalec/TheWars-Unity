@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class DamageSystem : ISystem {
+    private readonly List<StatusEffectSpec> _removed = new();
+
     public void Run(Simulation s, Frame fr) {
         if (!fr.IsBattlePhase) return;
         foreach (var pair in fr.Projectiles) {
@@ -96,6 +99,7 @@ public sealed class DamageSystem : ISystem {
                 ProjectileId = projectile.Id,
                 OnHit = config.statusOnHit,
                 Side = AffectSide.Enemies,
+                Unavoidable = projectile.Unavoidable,
             });
 
             if (!isBoomerang) {
@@ -139,24 +143,39 @@ public sealed class DamageSystem : ISystem {
 
             if (fr.TryFindUnit(request.TargetEntityId, out var unit)) {
                 if (!unit.IsAlive) continue;
-                if (!IsSideAllowed(fr, request.SourceEntityId, side, unit.Team)) continue;
+                if (!IsSideAllowed(fr, request.SourceEntityId, side, unit.Team)) {
+                    SimLog.Log(LogCategory.Damage,
+                        $"{request.Source} урон {SimLog.Name(request.SourceEntityId)} -> {SimLog.Name(unit)} отброшен: сторона {side}");
+                    continue;
+                }
 
                 var negated = ResolveNegation(s, fr, request, unit);
                 if (negated != HitNegateReason.None) {
                     // Отменённый хит не наносит урона и не порождает побочных эффектов (статусы, кровь, события попадания)
+                    SimLog.Log(LogCategory.Damage,
+                        $"{request.Source} удар {SimLog.Name(request.SourceEntityId)} -> {SimLog.Name(unit)} ({request.Amount}) отменён: {negated}" +
+                        $" [щит {unit.Abilities.ShieldHits}, уклонения {unit.Abilities.EvadeCharges}]");
                     s.Events.Publish(new UnitEvent.HitNegated(unit.Id, negated));
                     continue;
                 }
 
-                unit.Health -= request.Amount;
-                Debug.Log(
-                    $"[DamageSystem] Unit (Team {unit.Team}, Config {unit.ConfigId}) took {request.Amount} damage. Remaining health: {unit.Health}");
+                var amount = ModifyIncomingDamage(fr, request, unit);
+                amount += TryShatter(s, fr, unit, amount);
+
+                var healthBefore = unit.Health;
+                LoseHealth(fr, unit, amount, request.SourceEntityId, true);
+                SimLog.Log(LogCategory.Damage,
+                    $"{request.Source} {SimLog.Name(request.SourceEntityId)} -> {SimLog.Name(unit)}: {request.Amount} => {amount} урона" +
+                    $"{(request.Unavoidable ? " (неотразимый)" : "")}, HP {healthBefore} -> {SimLog.Hp(unit)}");
+
+                TryReflect(s, fr, request, unit, amount);
+                TryCarapace(s, fr, request, unit);
 
                 StatusUtility.EnqueueOnHit(s, request.OnHit, request.SourceEntityId, unit.Id);
 
-                if (request.Source == DamageSource.Instant) continue;
+                if (request.Source is DamageSource.Instant or DamageSource.Reflect) continue;
 
-                s.Events.Publish(new UnitEvent.DamageTaken(unit.Id, request.HitPoint));
+                s.Events.Publish(new UnitEvent.DamageTaken(unit.Id, request.HitPoint, request.SourceEntityId));
                 if (request.ProjectileId != 0) {
                     s.Events.Publish(new ProjectileEvent.Hit.Unit(request.ProjectileId, request.HitPoint, unit));
                 }
@@ -171,16 +190,18 @@ public sealed class DamageSystem : ISystem {
 
                 // Гора нейтральна: любой урон по ней проходит, проверка команды не нужна
                 corpseState.Health = Math.Max(0, corpseState.Health - request.Amount);
+                SimLog.Log(LogCategory.Damage,
+                    $"{request.Source} {SimLog.Name(request.SourceEntityId)} -> Corpse#{corpseState.Id}: {request.Amount} урона, HP {corpseState.Health}/{corpseState.MaxHealth}");
                 TriggerSpellOnHit(s, fr, request, corpseState.Position);
                 continue;
             }
 
             if (fr.TryFindBase(request.TargetEntityId, out var baseState)) {
                 if (!IsSideAllowed(fr, request.SourceEntityId, side, baseState.Team)) continue;
-                Debug.Log(
-                    $"[DamageSystem] Base (Team {baseState.Team}, Config {baseState.ConfigId}) took {request.Amount} damage. Remaining health: {baseState.Health}");
 
                 baseState.Health = Math.Max(0, baseState.Health - request.Amount);
+                SimLog.Log(LogCategory.Damage,
+                    $"{request.Source} {SimLog.Name(request.SourceEntityId)} -> {SimLog.Name(baseState.Id)}: {request.Amount} урона, HP {baseState.Health}/{baseState.MaxHealth}");
                 TriggerSpellOnHit(s, fr, request, baseState.Position);
             }
         }
@@ -216,17 +237,18 @@ public sealed class DamageSystem : ISystem {
         switch (request.Source) {
             case DamageSource.Melee:
                 if (abilities.IsFlying) return HitNegateReason.Flying;
+                if (request.Unavoidable) return HitNegateReason.None;
                 return TryParry(s, fr, fr.FindConfig<UnitConfig>(unit.ConfigId), unit, request)
                     ? HitNegateReason.Parry
                     : HitNegateReason.None;
 
             case DamageSource.Projectile:
-                if (abilities.EvadeCharges > 0) {
+                if (!request.Unavoidable && abilities.Has(UnitAbility.Evasive) && abilities.EvadeCharges > 0) {
                     abilities.EvadeCharges--;
                     return HitNegateReason.Evade;
                 }
 
-                if (abilities.ShieldHits > 0) {
+                if (abilities.Has(UnitAbility.Shielded) && abilities.ShieldHits > 0) {
                     abilities.ShieldHits--;
                     return HitNegateReason.Shield;
                 }
@@ -234,7 +256,7 @@ public sealed class DamageSystem : ISystem {
                 return HitNegateReason.None;
 
             case DamageSource.Spell:
-                if (abilities.ShieldHits > 0) {
+                if (abilities.Has(UnitAbility.Shielded) && abilities.ShieldHits > 0) {
                     abilities.ShieldHits--;
                     return HitNegateReason.Shield;
                 }
@@ -250,7 +272,15 @@ public sealed class DamageSystem : ISystem {
         if (!unit.Abilities.Has(UnitAbility.Parry)) return false;
         if (unit.Abilities.ParryReadyTick > fr.Tick) return false;
 
+        // Украденное парирование (Вдохновлённый) работает с параметрами жертвы
+        config = unit.Abilities.ParamsFor(UnitAbility.Parry, config);
+        if (config == null) return false;
+
         unit.Abilities.ParryReadyTick = fr.Tick + Mathf.RoundToInt(config.parryCooldown * Simulation.TickRate);
+        SimLog.Log(LogCategory.Ability,
+            $"{SimLog.Name(unit)} парирует удар {SimLog.Name(request.SourceEntityId)}" +
+            $"{(config.parryEffect != null ? ", накладывает " + config.parryEffect.name : "")}; перезарядка {config.parryCooldown}с");
+        if (config.parryEffect == null) return true;
 
         s.StatusRequests.Enqueue(new StatusRequest {
             SourceEntityId = unit.Id,
@@ -259,5 +289,172 @@ public sealed class DamageSystem : ISystem {
         });
 
         return true;
+    }
+
+    /**
+     * Модификаторы урона по юниту: бонусы атакующего (Охотник, Палач) для атак
+     * и множитель входящего урона цели (Уязвимость, Непробиваемый и прочие модификаторы DamageTaken).
+     */
+    private static int ModifyIncomingDamage(Frame fr, DamageRequest request, UnitState target) {
+        var amount = (float)request.Amount;
+
+        if (request.Source is DamageSource.Melee or DamageSource.Projectile &&
+            fr.TryGetUnit(request.SourceEntityId, out var attacker, out var attackerConfig) && attackerConfig != null) {
+            var bonus = 0f;
+            var abilities = attacker.Abilities;
+
+            if (abilities.Has(UnitAbility.Hunter)) {
+                var hunter = abilities.ParamsFor(UnitAbility.Hunter, attackerConfig);
+                if (target.Tags.HasAny(hunter.huntedTags)) {
+                    bonus += hunter.hunterBonus;
+                    SimLog.Log(LogCategory.Ability,
+                        $"Охотник {SimLog.Name(attacker)}: {SimLog.Name(target)} - добыча, +{hunter.hunterBonus:P0} урона");
+                }
+            }
+
+            if (abilities.Has(UnitAbility.Executioner) && target.MaxHealth > 0) {
+                var executioner = abilities.ParamsFor(UnitAbility.Executioner, attackerConfig);
+                if (target.Health <= target.MaxHealth * executioner.executeThreshold) {
+                    bonus += executioner.executeBonus;
+                    SimLog.Log(LogCategory.Ability,
+                        $"Палач {SimLog.Name(attacker)}: {SimLog.Name(target)} HP {SimLog.Hp(target)} ниже порога {executioner.executeThreshold:P0}, +{executioner.executeBonus:P0} урона");
+                }
+            }
+
+            amount *= 1f + bonus;
+        }
+
+        var taken = target.Stats.Get(StatType.DamageTaken);
+        if (!Mathf.Approximately(taken, 1f)) {
+            SimLog.Log(LogCategory.Damage, $"{SimLog.Name(target)} множитель входящего урона x{taken:0.##}");
+        }
+
+        amount *= taken;
+        return Mathf.Max(0, Mathf.RoundToInt(amount));
+    }
+
+    /**
+     * Заморозка: достаточно сильный удар раскалывает лёд — статус снимается, наносится доп. урон.
+     * Возвращает доп. урон.
+     */
+    private int TryShatter(Simulation s, Frame fr, UnitState unit, int amount) {
+        if (!unit.Statuses.Frozen || amount <= 0) return 0;
+
+        var statuses = unit.Statuses.Statuses;
+        var bonus = 0;
+        var shatter = false;
+
+        for (var i = 0; i < statuses.Count; i++) {
+            var spec = statuses[i].Spec;
+            if (spec.Type != StatusEffectType.Frozen) continue;
+            // Порог округляется до целого: 100 * 0.15f во float даёт 15.0000005 и удар в 15 не проходил бы
+            if (amount < Mathf.RoundToInt(unit.MaxHealth * spec.ShatterThreshold)) continue;
+
+            shatter = true;
+            bonus = Mathf.Max(bonus, Mathf.RoundToInt(amount * spec.ShatterBonus));
+        }
+
+        if (!shatter) return 0;
+
+        SimLog.Log(LogCategory.Status,
+            $"{SimLog.Name(unit)}: лёд расколот ударом {amount} (>= порога), доп. урон {bonus}");
+        _removed.Clear();
+        unit.Statuses.RemoveWhere(spec => spec.Type == StatusEffectType.Frozen, _removed);
+        PublishRemoved(s, unit.Id);
+        return bonus;
+    }
+
+    /**
+     * Списание здоровья: часть урона уходит связанным юнитам (Linked), Предсмертный удар
+     * не даёт умереть до последней атаки.
+     */
+    public static void LoseHealth(Frame fr, UnitState unit, int amount, int sourceEntityId, bool shareWithLinked) {
+        if (!unit.IsAlive || amount <= 0) return;
+
+        if (shareWithLinked) {
+            amount = LinkUtility.Share(fr, unit, amount,
+                (partner, portion) => LoseHealth(fr, partner, portion, sourceEntityId, false));
+        }
+
+        if (sourceEntityId != 0) unit.LastDamageSourceId = sourceEntityId;
+
+        var abilities = unit.Abilities;
+        if (abilities.DyingStrikeActive) {
+            unit.Health = Mathf.Max(1, unit.Health - amount);
+            SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} Предсмертный удар: не может умереть, HP {unit.Health}");
+            return;
+        }
+
+        if (unit.Health - amount <= 0 && abilities.Has(UnitAbility.DyingStrike) && !abilities.DyingStrikeUsed) {
+            var config = abilities.ParamsFor(UnitAbility.DyingStrike, fr.FindConfig<UnitConfig>(unit.ConfigId));
+            var seconds = config != null ? config.dyingStrikeMaxSeconds : 3f;
+
+            abilities.DyingStrikeUsed = true;
+            abilities.DyingStrikeActive = true;
+            abilities.DyingStrikeDeadlineTick = fr.Tick + Mathf.Max(1, SpellUtility.SecondsToTicks(seconds));
+            unit.Health = 1;
+            SimLog.Log(LogCategory.Ability,
+                $"{SimLog.Name(unit)} получил смертельный урон ({amount}) - Предсмертный удар: живёт до последней атаки (макс. {seconds}с)");
+            return;
+        }
+
+        unit.Health -= amount;
+    }
+
+    /** Шипастый: часть полученного от атаки урона возвращается атакующему юниту. */
+    private static void TryReflect(Simulation s, Frame fr, DamageRequest request, UnitState unit, int amount) {
+        if (amount <= 0) return;
+        if (request.Source is not (DamageSource.Melee or DamageSource.Projectile)) return;
+        if (!unit.Abilities.Has(UnitAbility.Spiky)) return;
+        if (!fr.TryFindUnit(request.SourceEntityId, out var attacker) || !attacker.IsAlive) return;
+
+        var config = unit.Abilities.ParamsFor(UnitAbility.Spiky, fr.FindConfig<UnitConfig>(unit.ConfigId));
+        if (config == null) return;
+
+        var reflected = Mathf.RoundToInt(amount * config.spikyReflect);
+        if (reflected <= 0) return;
+
+        SimLog.Log(LogCategory.Ability,
+            $"Шипастый {SimLog.Name(unit)} возвращает {reflected} урона ({config.spikyReflect:P0} от {amount}) {SimLog.Name(attacker)}");
+
+        s.DamageRequests.Enqueue(new DamageRequest {
+            SourceEntityId = unit.Id,
+            TargetEntityId = attacker.Id,
+            Amount = reflected,
+            Source = DamageSource.Reflect,
+            HitPoint = attacker.Position,
+            Side = AffectSide.Enemies,
+        });
+    }
+
+    /** Крепкий панцирь: после N полученных ударов снимает все отрицательные эффекты. */
+    private void TryCarapace(Simulation s, Frame fr, DamageRequest request, UnitState unit) {
+        if (request.Source is not (DamageSource.Melee or DamageSource.Projectile or DamageSource.Spell)) return;
+        if (!unit.Abilities.Has(UnitAbility.Carapace)) return;
+
+        var config = unit.Abilities.ParamsFor(UnitAbility.Carapace, fr.FindConfig<UnitConfig>(unit.ConfigId));
+        if (config == null) return;
+
+        unit.Abilities.CarapaceHitCount++;
+        if (unit.Abilities.CarapaceHitCount < Mathf.Max(1, config.carapaceHits)) {
+            SimLog.Log(LogCategory.Ability,
+                $"Панцирь {SimLog.Name(unit)}: удар {unit.Abilities.CarapaceHitCount}/{config.carapaceHits}");
+            return;
+        }
+
+        unit.Abilities.CarapaceHitCount = 0;
+        _removed.Clear();
+        unit.Statuses.RemoveWhere(spec => spec.IsNegative, _removed);
+        SimLog.Log(LogCategory.Ability,
+            $"Панцирь {SimLog.Name(unit)}: сброшено отрицательных эффектов: {_removed.Count}");
+        PublishRemoved(s, unit.Id);
+    }
+
+    private void PublishRemoved(Simulation s, int entityId) {
+        for (var i = 0; i < _removed.Count; i++) {
+            s.Events.Publish(new UnitEvent.StatusRemoved(entityId, _removed[i].Type, _removed[i].Id));
+        }
+
+        _removed.Clear();
     }
 }

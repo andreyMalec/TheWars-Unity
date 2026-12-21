@@ -30,10 +30,12 @@ public sealed class MostDangerousTargetingStrategy : TargetingStrategy {
         var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
         if (config == null) return 0f;
 
+        // Учитываем модификаторы урона и скорости атаки (статусы, Легионер...)
+        var damage = unit.Stats.Get(StatType.Damage);
         var cycleTicks = AttackCycleTicks(config);
         return cycleTicks <= 0
-            ? config.damage
-            : config.damage * (float)Simulation.TickRate / cycleTicks;
+            ? damage
+            : damage * unit.Stats.Get(StatType.AttackSpeed) * Simulation.TickRate / cycleTicks;
     }
 
     private static int AttackCycleTicks(UnitConfig config) {

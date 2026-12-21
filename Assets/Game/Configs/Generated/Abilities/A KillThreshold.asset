@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7704058876459292041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c71b150eabada724bb3e146515ff8022, type: 3}
+  m_Name: A KillThreshold Action
+  m_EditorClassIdentifier: TheWars.Simulation::HealAction
+  amount: 50
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A KillThreshold
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: A KillThreshold
+  trigger: {fileID: 8448615337933635767}
+  action: {fileID: -7704058876459292041}
+--- !u!114 &8448615337933635767
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a1762efbf8a862459d2c2779a9c1dd6, type: 3}
+  m_Name: A KillThreshold Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::EventAbilityTrigger
+  cooldownSeconds: 0
+  eventKind: 6
+  eventsRequired: 1
+  oncePerEntity: 0
+  oncePerLife: 0

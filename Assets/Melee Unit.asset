@@ -30,26 +30,46 @@ MonoBehaviour:
   spellTriggers: []
   abilities: 0
   shieldHits: 1
-  evadeCharges: 1
+  evadeCharges: 3
   invisibleDuration: 5
   parryCooldown: 5
   parryEffect: {fileID: 0}
   flyingHeight: 1
+  chaoticMin: 0
+  chaoticMax: 2
+  corpseEatHeal: 1
+  corpseEatRange: 0.5
+  corpseEatCooldown: 1.5
+  legionDamagePerAlly: 1
+  spikyReflect: 2
+  resurrectHealth: 1
+  resurrectRange: 1
+  resurrectCooldown: 1
+  resurrectCorpseTags: []
+  carapaceHits: 5
+  executeThreshold: 0.3
+  executeBonus: 0.5
+  huntedTags: []
+  hunterBonus: 0.5
+  heavyHitterCritPerHit: 0.05
+  dyingStrikeMaxSeconds: 3
+  critChance: 0
   abilityConfigs: []
   targetingStrategy: {fileID: 11400000, guid: e5c69c99a0fc55f45930eac757c33a20, type: 2}
   priorityTags: []
   excludedTags: []
   lockTarget: 0
   collider:
-  - {x: 0.12020469, y: 1.6442884}
-  - {x: -0.40196553, y: 0.77497137}
-  - {x: -0.41639686, y: -1.6134487}
-  - {x: 0.61024827, y: -1.6068964}
-  - {x: 0.5990602, y: 0.804357}
+  - {x: 0.12020469, y: 3.2003465}
+  - {x: -0.40196553, y: 2.3794045}
+  - {x: -0.43252182, y: -0.017078042}
+  - {x: 0.61024827, y: -0.010525823}
+  - {x: 0.8342991, y: 0.441895}
+  - {x: 0.82480955, y: 2.3846028}
   colliderBox:
-  - {x: -0.41639686, y: -1.6134487}
-  - {x: 0.61024827, y: 1.6442884}
-  movementCenter: {x: 0.64000005, y: 1.2800001}
+  - {x: -0.43252182, y: -0.017078042}
+  - {x: 0.8342991, y: 3.2003465}
+  movementCenter: {x: 0.64000005, y: 0}
   attackTicks:
     standingMelee:
     - type: 0

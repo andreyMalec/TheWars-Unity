@@ -19,6 +19,7 @@ public sealed class SpawnSpellAction : AbilityAction {
             }
         }
 
+        SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} {name}: создаёт спелл {spell.name}");
         s.SpellSpawnRequests.Enqueue(new SpellSpawnRequest {
             Team = unit.Team,
             SpellConfigId = spell.id,

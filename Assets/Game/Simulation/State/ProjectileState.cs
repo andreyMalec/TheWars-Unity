@@ -8,6 +8,8 @@ public sealed class ProjectileState {
     public int SourceEntityId;
     public int TargetEntityId;
     public float Damage;
+    // Засада: попадание нельзя отменить уклонением/парированием
+    public bool Unavoidable;
     public EntityPosition Position;
 
     // Высота над полем боя (третья координата Position); для Ballistic меняется под гравитацией

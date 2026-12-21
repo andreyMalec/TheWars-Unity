@@ -6,7 +6,7 @@ public sealed class HealAction : AbilityAction {
     [MinValue(1)] public int amount = 10;
 
     public override void Execute(Simulation s, Frame fr, UnitState unit) {
-        if (!unit.IsAlive) return;
-        unit.Health = Mathf.Min(unit.MaxHealth, unit.Health + amount);
+        SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} {name}: лечение {amount}");
+        HealUtility.Heal(fr, unit, amount);
     }
 }

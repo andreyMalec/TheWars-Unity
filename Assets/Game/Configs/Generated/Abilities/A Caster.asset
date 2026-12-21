@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-2145693554466891468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da41e0d1735152d40968f90dd3ca1a45, type: 3}
+  m_Name: A Caster Trigger
+  m_EditorClassIdentifier: TheWars.Simulation::OnHitAbilityTrigger
+  cooldownSeconds: 0
+  mode: 1
+  hitsRequired: 2
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95d4fde9a7cfd5647b902d804a2394d8, type: 3}
+  m_Name: A Caster
+  m_EditorClassIdentifier: TheWars.Simulation::AbilityConfig
+  displayName: A Caster
+  trigger: {fileID: -2145693554466891468}
+  action: {fileID: 6441673156267383821}
+--- !u!114 &6441673156267383821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 807c1ff6021d90c4ab3acbc303e10ef6, type: 3}
+  m_Name: A Caster Action
+  m_EditorClassIdentifier: TheWars.Simulation::SpawnSpellAction
+  spell: {fileID: 11400000, guid: 19e7458871200fe43bd3523dc3c95999, type: 2}
+  aimAtTarget: 1
+  forwardOffset: 1

@@ -33,15 +33,18 @@ public sealed class ConfigDatabase : ScriptableObject {
         for (var i = 0; i < configs.Length; i++) {
             var config = configs[i];
             if (config.items.Length == 0) continue;
-            var type = config.items[0]?.GetType();
+            var type = FirstType(config.items);
             if (type == null) continue;
             _byId[type] = new Dictionary<ConfigId, EntityConfig>();
             _byEpochAndType[type] = new Dictionary<Epoch, Dictionary<EntityType, EntityConfig>>();
 
             for (var j = 0; j < config.items.Length; j++) {
+                // Пропавшие ссылки (удалённые ассеты) не ломают кэш
+                if (config.items[j] == null) continue;
                 var item = (EntityConfig)config.items[j];
                 _byId[type][item.id] = item;
-                if (config.items[j] is TypedEntity typed) {
+                // Конфиги без эпохи (тестовые юниты) доступны только по id, в магазин не попадают
+                if (config.items[j] is TypedEntity typed && typed._epoch != null) {
                     if (!_byEpochAndType[type].ContainsKey(typed._epoch)) {
                         _byEpochAndType[type][typed._epoch] = new Dictionary<EntityType, EntityConfig>();
                     }
@@ -50,6 +53,14 @@ public sealed class ConfigDatabase : ScriptableObject {
                 }
             }
         }
+    }
+
+    private static Type FirstType(ScriptableObject[] items) {
+        for (var i = 0; i < items.Length; i++) {
+            if (items[i] != null) return items[i].GetType();
+        }
+
+        return null;
     }
 
     private void OnValidate() {
@@ -74,6 +85,22 @@ public sealed class ConfigDatabase : ScriptableObject {
         }
 
         Debug.Log($"[ConfigDatabase] Invalidated");
+    }
+
+    /** Все конфиги типа (для дебаг-меню и тестовых сценариев). */
+    public IEnumerable<T> All<T>() where T : EntityConfig {
+        if (!_byId.TryGetValue(typeof(T), out var map)) yield break;
+        foreach (var pair in map) {
+            if (pair.Value is T config) yield return config;
+        }
+    }
+
+    public T FindByName<T>(string assetName) where T : ScriptableObject, EntityConfig {
+        foreach (var config in All<T>()) {
+            if (config != null && config.name == assetName) return config;
+        }
+
+        return null;
     }
 
     public T GetConfig<T>(ConfigId configId) where T : EntityConfig {

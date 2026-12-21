@@ -57,6 +57,18 @@ public static class UnitDeployUtility {
         return true;
     }
 
+    /** Первая свободная клетка своей половины (детерминированно, для появления юнитов в бою). */
+    public static bool TryFindFirstFreeCell(Frame fr, Team team, out GridCoord cell) {
+        foreach (var halfCell in fr.Grid.GetTeamHalfCells(team)) {
+            if (!CanDeploy(fr, team, halfCell)) continue;
+            cell = halfCell;
+            return true;
+        }
+
+        cell = default;
+        return false;
+    }
+
     public static UnitState CreateUnit(Frame fr, Team team, UnitConfig config, GridCoord cell) {
         var state = new UnitState {
             Id = fr.GenerateEntityId(),
@@ -83,6 +95,7 @@ public static class UnitDeployUtility {
         unit.NeedsSeparation = false;
         unit.WasFeared = false;
         unit.BlockedCorpseId = 0;
+        unit.InteractionCorpseId = 0;
 
         unit.Position = fr.Grid.CellCenter(unit.HomeCell);
         unit.LastTargetPosition = unit.Position;
@@ -96,6 +109,13 @@ public static class UnitDeployUtility {
         unit.Statuses.Clear();
         unit.Stats.ClearModifiers();
         unit.Stats.SetBase(StatType.MoveSpeed, config.speed);
+        unit.Stats.SetBase(StatType.Damage, config.damage);
+        unit.Stats.SetBase(StatType.AttackSpeed, 1f);
+        unit.Stats.SetBase(StatType.DamageTaken, 1f);
+        unit.Stats.SetBase(StatType.CritChance, config.critChance);
+        unit.LastDamageSourceId = 0;
+        unit.TrackedTargetId = 0;
+        unit.TouchingCorpses.Clear();
 
         unit.MaxHealth = config.maxHealth;
         unit.Health = config.maxHealth;
@@ -106,6 +126,16 @@ public static class UnitDeployUtility {
 
     /** Конец боя: выжившие юниты возвращаются на свои клетки и полностью восстанавливаются. */
     public static void ResetUnitsAfterBattle(Simulation s, Frame fr) {
+        // Воскрешённые без своей клетки живут только до конца боя
+        var temporary = new List<int>();
+        foreach (var pair in fr.Units) {
+            if (pair.Value.Temporary) temporary.Add(pair.Key);
+        }
+
+        for (var i = 0; i < temporary.Count; i++) {
+            fr.RemoveUnit(temporary[i]);
+        }
+
         foreach (var pair in fr.Units) {
             var unit = pair.Value;
             if (!unit.IsAlive) continue;
@@ -140,6 +170,9 @@ public static class UnitDeployUtility {
 
             unit.Abilities.Init(config, fr.Tick);
             unit.AbilityRuntimes.Clear();
+            unit.TrackedTargetId = 0;
+            unit.InteractionCorpseId = 0;
+            unit.TouchingCorpses.Clear();
             unit.Attack = new AttackState {
                 RecoveryTick = fr.Tick + 1,
             };

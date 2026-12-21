@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e0ab2196dc34122b9f9a3fe5e9bd161, type: 3}
+  m_Name: U Hit DOT
+  m_EditorClassIdentifier: TheWars.Simulation::UnitConfig
+  epoch: {fileID: 0}
+  entityType: 0
+  attackType: 0
+  cost: 10
+  maxHealth: 100
+  spawnTicks: 60
+  speed: 5
+  damage: 10
+  attackRangeMelee: 1.5
+  attackRangeRanged: 4.7188716
+  canAttackWhileWalking: 0
+  projectileConfig: {fileID: 0}
+  statusOnHit:
+  - status: {fileID: 11400000, guid: 8d1b3fc3d55d69749bb24d32744487fb, type: 2}
+    durationTicks: 0
+    hitsToProc: 1
+  tags:
+  - {fileID: 11400000, guid: 43f5010b806346b79e0dfa511110775f, type: 2}
+  spellTriggers: []
+  abilities: 0
+  shieldHits: 1
+  evadeCharges: 1
+  invisibleDuration: 5
+  parryCooldown: 5
+  parryEffect: {fileID: 0}
+  flyingHeight: 1
+  chaoticMin: 0
+  chaoticMax: 2
+  corpseEatHeal: 0.25
+  corpseEatRange: 0.5
+  corpseEatCooldown: 1.5
+  legionDamagePerAlly: 0.1
+  spikyReflect: 0.3
+  resurrectHealth: 0.5
+  resurrectRange: 1
+  resurrectCooldown: 5
+  resurrectCorpseTags: []
+  carapaceHits: 5
+  executeThreshold: 0.3
+  executeBonus: 0.5
+  huntedTags: []
+  hunterBonus: 0.5
+  heavyHitterCritPerHit: 0.05
+  dyingStrikeMaxSeconds: 3
+  critChance: 0
+  abilityConfigs: []
+  targetingStrategy: {fileID: 11400000, guid: e5c69c99a0fc55f45930eac757c33a20, type: 2}
+  priorityTags: []
+  excludedTags: []
+  lockTarget: 0
+  collider:
+  - {x: 0.12020469, y: 1.6442884}
+  - {x: -0.40196553, y: 0.77497137}
+  - {x: -0.41639686, y: -1.6134487}
+  - {x: 0.61024827, y: -1.6068964}
+  - {x: 0.5990602, y: 0.804357}
+  colliderBox:
+  - {x: -0.41639686, y: -1.6134487}
+  - {x: 0.61024827, y: 1.6442884}
+  movementCenter: {x: 0.64000005, y: 1.2800001}
+  attackTicks:
+    standingMelee:
+    - type: 0
+      value: 36
+    - type: 1
+      value: 12
+    standingRanged: []
+    walkingRanged: []
+  projectilePosition: {x: 0, y: 0}
+  prefab: {fileID: 9172579707124366618, guid: f06356ac13ae6c0498afaa927424ebaa, type: 3}

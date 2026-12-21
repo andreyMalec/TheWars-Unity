@@ -14,13 +14,14 @@ public sealed class StatusHitTracker {
         var key = new HitKey(sourceEntityId, targetEntityId, statusId);
         _counters.TryGetValue(key, out var count);
         count++;
+        // Статус срабатывает на N-м попадании, после чего счётчик начинается заново
         if (count >= hitsToProc) {
             _counters.Remove(key);
-            return false;
+            return true;
         }
 
         _counters[key] = count;
-        return true;
+        return false;
     }
 
     public bool ShouldProc(int sourceEntityId, int targetEntityId, ConfigId statusId, int hitsToProc) {

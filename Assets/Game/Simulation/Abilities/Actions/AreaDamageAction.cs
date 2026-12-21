@@ -11,6 +11,7 @@ public sealed class AreaDamageAction : AbilityAction {
         if (damage <= 0) return;
 
         var radiusSqr = radius * radius;
+        SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} {name}: {damage} урона по области r={radius} ({side})");
 
         foreach (var pair in fr.Units) {
             var other = pair.Value;
