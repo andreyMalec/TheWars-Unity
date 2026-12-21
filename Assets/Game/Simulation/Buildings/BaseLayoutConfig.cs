@@ -9,8 +9,8 @@ using UnityEngine;
  */
 [CreateAssetMenu(menuName = "Game/Config/Base Layout")]
 public sealed class BaseLayoutConfig : ScriptableObject {
-    [Min(1)] public int columns = 5;
-    [Min(1)] public int rows = 2;
+    [Min(1)] public int columns = 6;
+    [Min(1)] public int rows = 3;
     [Tooltip("Размер квадратной клетки здания")]
     public float cellSize = 4f;
     [Tooltip("Отступ между клетками")]
@@ -24,14 +24,31 @@ public sealed class BaseLayoutConfig : ScriptableObject {
 
     // ---------- Раскладка по умолчанию ----------
 
-    public static BaseLayoutConfig CreateDefault() {
+    /**
+     * Раскладка по умолчанию. Тиры: T0..T2 в эпоху появления здания и по два новых тира
+     * в каждой следующей эпохе. Цены: еда + ресурс эпохи тира (+ ресурс прошлой эпохи).
+     */
+    public static BaseLayoutConfig CreateDefault(IReadOnlyList<Epoch> epochs) {
         var layout = CreateInstance<BaseLayoutConfig>();
         layout.name = "Default Base Layout";
-        layout.buildings = CreateDefaultBuildings().ToArray();
+        layout.columns = 6;
+        layout.rows = 3;
+        layout.buildings = CreateDefaultBuildings(epochs ?? Array.Empty<Epoch>()).ToArray();
         return layout;
     }
 
-    public static List<BuildingConfig> CreateDefaultBuildings() {
+    private static readonly (string asset, string name, ResourceType resource, string description)[] Mines = {
+        ("Flint Quarry", "Каменоломня", ResourceType.Flint, "Добывает"),
+        ("Bronze Foundry", "Литейная", ResourceType.Bronze, "Выплавляет"),
+        ("Iron Mine", "Железный рудник", ResourceType.Iron, "Добывает"),
+        ("Saltpeter Works", "Селитряница", ResourceType.Saltpeter, "Добывает"),
+        ("Coal Mine", "Угольная шахта", ResourceType.Coal, "Добывает"),
+        ("Oil Well", "Нефтяная вышка", ResourceType.Oil, "Добывает"),
+        ("Uranium Mine", "Урановый рудник", ResourceType.Uranium, "Добывает"),
+        ("Chip Factory", "Завод микросхем", ResourceType.Microchips, "Производит"),
+    };
+
+    public static List<BuildingConfig> CreateDefaultBuildings(IReadOnlyList<Epoch> epochs) {
         var list = new List<BuildingConfig>();
 
         var barracksColors = new[] {
@@ -44,22 +61,20 @@ public sealed class BaseLayoutConfig : ScriptableObject {
             var b = Create("Barracks " + (i + 1), barracksNames[i], BuildingKind.Units, new Vector2Int(i, 0), barracksColors[i]);
             b.description = "Нанимает юнитов своего типа текущей эпохи. Улучшения усиливают этих юнитов.";
             b.unitType = (EntityType)i;
-            b.tiers = new[] {
-                Tier(20, default),
-                Tier(60, new BuildingBonus { unitHealth = 0.1f, unitDamage = 0.1f }),
-                Tier(120, new BuildingBonus { unitHealth = 0.1f, unitDamage = 0.1f, unitAttackSpeed = 0.1f }),
-            };
+            b.tiers = Tiers(epochs, 0, 20, t => t == 0 ? default : new BuildingBonus {
+                unitHealth = 0.05f, unitDamage = 0.05f, unitAttackSpeed = t % 4 == 0 ? 0.05f : 0f,
+            });
             if (i == 0) {
                 b.specializations = new[] {
-                    Spec("Ветераны", "Точные и опасные удары", 200,
+                    Spec("Ветераны", "Точные и опасные удары", 
                         new BuildingBonus { unitDamage = 0.1f, unitCritChance = 0.1f }),
-                    Spec("Стражи", "Крепкие защитники", 200, new BuildingBonus { unitHealth = 0.3f }),
+                    Spec("Стражи", "Крепкие защитники", new BuildingBonus { unitHealth = 0.3f }),
                 };
             } else if (i == 1) {
                 b.specializations = new[] {
-                    Spec("Натиск", "Быстрые и яростные", 200,
+                    Spec("Натиск", "Быстрые и яростные",
                         new BuildingBonus { unitMoveSpeed = 0.2f, unitAttackSpeed = 0.1f }),
-                    Spec("Закалка", "Живучие бойцы", 200,
+                    Spec("Закалка", "Живучие бойцы",
                         new BuildingBonus { unitHealth = 0.25f, unitDamage = 0.1f }),
                 };
             }
@@ -70,62 +85,123 @@ public sealed class BaseLayoutConfig : ScriptableObject {
         var towers = Create("Towers", "Мастерская башен", BuildingKind.Towers, new Vector2Int(4, 0),
             new Color(0.5f, 0.5f, 0.55f));
         towers.description = "Открывает слоты, строит и сносит турели. Улучшения усиливают все турели.";
-        towers.tiers = new[] {
-            Tier(25, default),
-            Tier(70, new BuildingBonus { turretDamage = 0.15f, turretAttackSpeed = 0.1f }),
-            Tier(140, new BuildingBonus { turretDamage = 0.15f, turretRange = 0.1f }),
-        };
+        towers.tiers = Tiers(epochs, 0, 25, t => t == 0 ? default : new BuildingBonus {
+            turretDamage = 0.06f,
+            turretAttackSpeed = t % 2 == 1 ? 0.04f : 0f,
+            turretRange = t % 2 == 0 ? 0.04f : 0f,
+        });
         towers.specializations = new[] {
-            Spec("Дальнобойные", "Башни бьют дальше", 220, new BuildingBonus { turretRange = 0.25f }),
-            Spec("Тяжёлые снаряды", "Башни бьют больнее", 220, new BuildingBonus { turretDamage = 0.35f }),
+            Spec("Дальнобойные", "Башни бьют дальше", new BuildingBonus { turretRange = 0.25f }),
+            Spec("Тяжёлые снаряды", "Башни бьют больнее", new BuildingBonus { turretDamage = 0.35f }),
         };
         list.Add(towers);
 
-        var mine = Create("Gold Mine", "Золотой рудник", BuildingKind.Economy, new Vector2Int(0, 1),
-            new Color(0.85f, 0.7f, 0.2f));
-        mine.description = "Добывает золото: доход после каждого боя.";
-        mine.resource = ResourceType.Gold;
-        mine.tiers = new[] {
-            Tier(30, new BuildingBonus { income = 5 }),
-            Tier(80, new BuildingBonus { income = 10 }),
-            Tier(160, new BuildingBonus { income = 15 }),
-        };
-        list.Add(mine);
-
-        var architect = Create("Architect", "Архитектор", BuildingKind.Architect, new Vector2Int(1, 1),
+        var architect = Create("Architect", "Архитектор", BuildingKind.Architect, new Vector2Int(5, 0),
             new Color(0.55f, 0.4f, 0.65f));
         architect.description = "Заказ бонусных и уникальных зданий. Улучшения открывают новые проекты.";
-        architect.tiers = new[] { Tier(40, default), Tier(100, default), Tier(200, default) };
+        architect.tiers = Tiers(epochs, 0, 40, _ => default);
         list.Add(architect);
+
+        // Еда: охотничьи угодья с каменного века, ферма с античности
+        var hunting = Create("Hunting Grounds", "Охотничьи угодья", BuildingKind.Economy, new Vector2Int(0, 1),
+            new Color(0.45f, 0.6f, 0.3f));
+        hunting.description = $"Добывает {Icon(ResourceType.Food)} охотой.";
+        hunting.resource = ResourceType.Food;
+        hunting.tiers = Tiers(epochs, 0, 20, t => new BuildingBonus { income = t == 0 ? 5 : 3 });
+        list.Add(hunting);
+
+        var farm = Create("Farm", "Ферма", BuildingKind.Economy, new Vector2Int(1, 1), new Color(0.85f, 0.75f, 0.35f));
+        farm.description = $"Выращивает {Icon(ResourceType.Food)}.{Since(epochs, 1)}";
+        farm.resource = ResourceType.Food;
+        farm.availableFromEpoch = EpochAt(epochs, 1);
+        farm.tiers = Tiers(epochs, 1, 30, t => new BuildingBonus { income = t == 0 ? 8 : 4 });
+        list.Add(farm);
+
+        // Уникальный ресурс каждой эпохи
+        var cells = new[] {
+            new Vector2Int(2, 1), new Vector2Int(3, 1), new Vector2Int(4, 1), new Vector2Int(5, 1),
+            new Vector2Int(0, 2), new Vector2Int(1, 2), new Vector2Int(2, 2), new Vector2Int(3, 2),
+        };
+        for (var i = 0; i < Mines.Length; i++) {
+            var (asset, displayName, resource, description) = Mines[i];
+            var epoch = ResourceUtility.EpochIndex(resource);
+            var mine = Create(asset, displayName, BuildingKind.Economy, cells[i],
+                Color.Lerp(new Color(0.55f, 0.5f, 0.45f), new Color(0.3f, 0.75f, 0.85f), i / 7f));
+            mine.description = $"{description} {Icon(resource)}.{Since(epochs, epoch)}";
+            mine.resource = resource;
+            mine.availableFromEpoch = EpochAt(epochs, epoch);
+            mine.tiers = Tiers(epochs, epoch, 25, t => new BuildingBonus { income = t == 0 ? 3 : 2 });
+            list.Add(mine);
+        }
 
         var banner = Create("Banner", "Знамя", BuildingKind.Bonus, default, new Color(0.8f, 0.25f, 0.25f));
         banner.description = "Воодушевляет всех юнитов.";
-        banner.bonusPosition = new Vector2(-16.5f, 7.5f);
+        banner.bonusPosition = new Vector2(-19f, 5f);
         banner.requiredArchitectTier = 0;
-        banner.tiers = new[] {
-            Tier(60, new BuildingBonus { unitDamage = 0.05f }),
-            Tier(120, new BuildingBonus { unitDamage = 0.05f }),
-        };
+        banner.tiers = Tiers(epochs, 0, 60, _ => new BuildingBonus { unitDamage = 0.03f });
         list.Add(banner);
 
         var temple = Create("Temple", "Храм", BuildingKind.Bonus, default, new Color(0.9f, 0.9f, 0.75f));
         temple.description = "Благословение: все юниты крепче.";
-        temple.bonusPosition = new Vector2(16.5f, 7.5f);
+        temple.bonusPosition = new Vector2(19f, 5f);
         temple.requiredArchitectTier = 1;
-        temple.tiers = new[] {
-            Tier(120, new BuildingBonus { unitHealth = 0.1f }),
-            Tier(200, new BuildingBonus { unitHealth = 0.1f }),
-        };
+        temple.tiers = Tiers(epochs, 0, 100, _ => new BuildingBonus { unitHealth = 0.04f });
         list.Add(temple);
 
-        var treasury = Create("Treasury", "Сокровищница", BuildingKind.Bonus, default, new Color(0.95f, 0.8f, 0.3f));
-        treasury.description = "Дополнительный доход после каждого боя.";
-        treasury.bonusPosition = new Vector2(-16.5f, 12.5f);
+        var treasury = Create("Treasury", "Амбар", BuildingKind.Bonus, default, new Color(0.95f, 0.8f, 0.3f));
+        treasury.description = $"Дополнительная {Icon(ResourceType.Food)} после каждого боя.";
+        treasury.resource = ResourceType.Food;
+        treasury.bonusPosition = new Vector2(-19f, 10f);
         treasury.requiredArchitectTier = 2;
-        treasury.tiers = new[] { Tier(150, new BuildingBonus { income = 25 }) };
+        treasury.tiers = Tiers(epochs, 0, 120, t => new BuildingBonus { income = t == 0 ? 10 : 5 });
         list.Add(treasury);
 
         return list;
+    }
+
+    /** Иконка ресурса в описании (TMP-спрайт, см. ResourceIcons в представлении). */
+    private static string Icon(ResourceType type) => $"<sprite name=\"{type}\">";
+
+    /** " Доступно с эпохи: Античность." (пусто для первой эпохи или без ассетов эпох). */
+    private static string Since(IReadOnlyList<Epoch> epochs, int index) {
+        var epoch = EpochAt(epochs, index);
+        return index > 0 && epoch != null ? $" Доступно с эпохи: {epoch.Name}." : "";
+    }
+
+    private static Epoch EpochAt(IReadOnlyList<Epoch> epochs, int index) {
+        return index >= 0 && index < epochs.Count ? epochs[index] : null;
+    }
+
+    /** Эпоха тира: T0..T2 — эпоха появления здания, дальше по два тира на эпоху. */
+    public static int TierEpoch(int firstEpoch, int tier) {
+        return firstEpoch + (tier <= 2 ? 0 : (tier - 1) / 2);
+    }
+
+    private static BuildingTier[] Tiers(IReadOnlyList<Epoch> epochs, int firstEpoch, int baseFood,
+        Func<int, BuildingBonus> bonusFor) {
+        var epochCount = Mathf.Max(1, epochs.Count);
+        var count = 3 + 2 * Mathf.Max(0, epochCount - 1 - firstEpoch);
+        var tiers = new BuildingTier[count];
+        for (var t = 0; t < count; t++) {
+            var epoch = TierEpoch(firstEpoch, t);
+            var extra = new List<ResourceAmount>();
+            if (t > 0) {
+                extra.Add(new ResourceAmount(ResourceUtility.ForEpoch(epoch), 4 + 2 * t));
+                if (epoch > 0) extra.Add(new ResourceAmount(ResourceUtility.ForEpoch(epoch - 1), 2 + t));
+            } else if (firstEpoch > 0) {
+                // Постройка здания новой эпохи стоит ресурс прошлой
+                extra.Add(new ResourceAmount(ResourceUtility.ForEpoch(firstEpoch - 1), 5));
+            }
+
+            tiers[t] = new BuildingTier {
+                cost = baseFood * (t + 1),
+                extraCost = extra.ToArray(),
+                requiredEpoch = t == 0 ? null : EpochAt(epochs, epoch),
+                bonus = bonusFor(t),
+            };
+        }
+
+        return tiers;
     }
 
     private static BuildingConfig Create(string assetName, string displayName, BuildingKind kind, Vector2Int cell,
@@ -139,11 +215,10 @@ public sealed class BaseLayoutConfig : ScriptableObject {
         return config;
     }
 
-    private static BuildingTier Tier(int cost, BuildingBonus bonus) {
-        return new BuildingTier { cost = cost, bonus = bonus };
-    }
-
-    private static BuildingSpecialization Spec(string specName, string description, int cost, BuildingBonus bonus) {
-        return new BuildingSpecialization { name = specName, description = description, cost = cost, bonus = bonus };
+    private static BuildingSpecialization Spec(string specName, string description, BuildingBonus bonus) {
+        return new BuildingSpecialization {
+            name = specName, description = description, cost = 150,
+            extraCost = new[] { new ResourceAmount(ResourceType.Flint, 10) }, bonus = bonus,
+        };
     }
 }

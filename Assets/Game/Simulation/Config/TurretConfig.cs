@@ -9,7 +9,10 @@ public sealed class TurretConfig : ScriptableObject, EntityConfig, TypedEntity {
     [TextArea] public string description;
     public Epoch epoch;
     public EntityType entityType;
+    [Tooltip("Цена в еде")]
     public int cost;
+    [Tooltip("Дополнительная цена в ресурсах эпох (кремень, бронза...)")]
+    public ResourceAmount[] extraCost;
     public float attackRange;
     public int damage;
     public bool rotateToTarget;

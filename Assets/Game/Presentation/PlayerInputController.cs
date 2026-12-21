@@ -4,14 +4,10 @@ using UnityEngine.UI;
 
 /**
  * Кнопки верхнего уровня (улучшение базы, спец. оружие, начало боя) и отправка ввода в симуляцию.
- * Старое меню действий заменено интерфейсом внутри зданий (BuildingDialogView): кнопки меню скрываются.
  */
 public class PlayerInputController : MonoBehaviour {
     [SerializeField] private Button upgradeBaseButton;
     [SerializeField] private Button specialWeaponButton;
-    [Tooltip("Кнопки старого меню: больше не используются и скрываются")]
-    [SerializeField] private Button[] actionButtons;
-    [SerializeField] private Button backButton;
     [SerializeField] private Button startBattlePhaseButton;
 
     public event Action<bool> OnBuyPhaseChanged;
@@ -29,20 +25,6 @@ public class PlayerInputController : MonoBehaviour {
 
     public void Initialize(PlayerInputListener listener) {
         _listener = listener;
-    }
-
-    private void Awake() {
-        HideLegacyMenu();
-    }
-
-    private void HideLegacyMenu() {
-        if (actionButtons != null) {
-            foreach (var button in actionButtons) {
-                if (button != null) button.gameObject.SetActive(false);
-            }
-        }
-
-        if (backButton != null) backButton.gameObject.SetActive(false);
     }
 
     private void OnEnable() {

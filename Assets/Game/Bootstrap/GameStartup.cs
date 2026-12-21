@@ -4,6 +4,8 @@ using UnityEngine;
 public sealed class GameStartup : MonoBehaviour {
     [SerializeField] private GameObject playerUiPrefab;
     [SerializeField] private ConfigDatabase configDatabase;
+    [Tooltip("Вариант запуска: Auto — из меню TheWars/Launch (в редакторе) или по типу сборки")]
+    [SerializeField] private LaunchModeOverride launchMode = LaunchModeOverride.Auto;
     [SerializeField] private float cameraPadding = 4f;
     [Header("Camera angle")]
     [Tooltip("Наклон камеры к земле в градусах (90 — строго сверху)")]
@@ -13,8 +15,22 @@ public sealed class GameStartup : MonoBehaviour {
     [Tooltip("Начальный orthographicSize; 0 — оставить как в камере")]
     [SerializeField] private float cameraOrthographicSize = 0f;
 
+    public enum LaunchModeOverride {
+        Auto,
+        Production,
+        Debug,
+    }
+
+    public static LaunchMode Mode { get; private set; } = LaunchMode.Debug;
+
     private void Awake() {
-        configDatabase.RebuildCache();
+        Mode = launchMode switch {
+            LaunchModeOverride.Production => LaunchMode.Production,
+            LaunchModeOverride.Debug => LaunchMode.Debug,
+            _ => LaunchSettings.Resolve(),
+        };
+        Debug.Log($"[GameStartup] Вариант запуска: {Mode}");
+        configDatabase.RebuildCache(Mode == LaunchMode.Debug);
 
         var compositionRoot = new GameCompositionRoot(configDatabase, Simulation.TickRate);
         InitializeBases(compositionRoot.Simulation);
@@ -37,11 +53,11 @@ public sealed class GameStartup : MonoBehaviour {
         InitializeDeployment(compositionRoot.Simulation, playerInputController, presenter);
         InitializeBuildings(compositionRoot.Simulation, playerInputController);
 
-#if UNITY_EDITOR || DEBUG
-        // Дебаг-меню управления ИИ (F1)
-        var debugMenu = gameObject.AddComponent<AiDebugMenu>();
-        debugMenu.Initialize(compositionRoot.Simulation, configDatabase);
-#endif
+        if (Mode == LaunchMode.Debug) {
+            // Дебаг-меню управления ИИ и тестовые сценарии (F1)
+            var debugMenu = gameObject.AddComponent<AiDebugMenu>();
+            debugMenu.Initialize(compositionRoot.Simulation, configDatabase);
+        }
 
         InitializeGridRenderer(compositionRoot.Simulation);
 
@@ -74,6 +90,10 @@ public sealed class GameStartup : MonoBehaviour {
         viewObject.transform.SetParent(transform, false);
         var view = viewObject.AddComponent<BaseBuildingsView>();
         view.Initialize(simulation, dialog);
+
+        var resourcesObject = new GameObject("ResourceBar");
+        resourcesObject.transform.SetParent(transform, false);
+        resourcesObject.AddComponent<ResourceBarView>().Initialize(simulation);
     }
 
     private void InitializeGridRenderer(Simulation simulation) {

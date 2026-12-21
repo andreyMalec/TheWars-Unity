@@ -16,8 +16,8 @@ public sealed class BaseLayout {
     public float CellSize => Config.cellSize > 0f ? Config.cellSize : 4f;
     public float Pitch => CellSize + Mathf.Max(0f, Config.spacing);
 
-    public BaseLayout(BaseLayoutConfig config) {
-        Config = config != null ? config : BaseLayoutConfig.CreateDefault();
+    public BaseLayout(BaseLayoutConfig config, IReadOnlyList<Epoch> epochs = null) {
+        Config = config != null ? config : BaseLayoutConfig.CreateDefault(epochs);
         var source = Config.buildings;
         if (source == null) return;
 

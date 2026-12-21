@@ -59,7 +59,10 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     public Epoch epoch;
     public EntityType entityType;
     public UnitAttackType attackType;
+    [Tooltip("Цена в еде")]
     public int cost;
+    [Tooltip("Дополнительная цена в ресурсах эпох (кремень, бронза...)")]
+    public ResourceAmount[] extraCost;
     public int maxHealth;
     public int spawnTicks;
     public float speed;

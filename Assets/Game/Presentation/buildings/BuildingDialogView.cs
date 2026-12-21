@@ -17,7 +17,7 @@ using UnityEngine.InputSystem;
 public sealed class BuildingDialogView : MonoBehaviour {
     [SerializeField] private float panelWidth = 300f;
     [Tooltip("Отступы панели от верха и низа экрана (сверху — ресурсы, снизу — рука)")]
-    [SerializeField] private float topMargin = 56f;
+    [SerializeField] private float topMargin = 76f;
     [SerializeField] private float bottomMargin = 70f;
     [SerializeField] private Vector2 referenceResolution = new Vector2(800f, 600f);
     [SerializeField] private int canvasSortingOrder = 20;
@@ -223,7 +223,9 @@ public sealed class BuildingDialogView : MonoBehaviour {
     }
 
     private static string SpecializationSuffix(BuildingConfig config, BuildingState state) {
-        return state.IsSpecialized ? $" · {config.specializations[state.Specialization].name}" : "";
+        return state.IsSpecialized && state.Specialization < config.specializations.Length
+            ? $" · {config.specializations[state.Specialization].name}"
+            : "";
     }
 
     private Transform Section(string title) {
@@ -239,7 +241,7 @@ public sealed class BuildingDialogView : MonoBehaviour {
 
         if (state.IsBuilt) {
             var current = BuildingUtility.TotalBonus(config, state);
-            UiKit.Text(section, $"Сейчас: {current.Describe()}", 12f, FontStyles.Normal, UiKit.GoodText);
+            UiKit.Text(section, $"Сейчас: {current.Describe(Income(config))}", 12f, FontStyles.Normal, UiKit.GoodText);
         }
 
         if (config.tiers == null || config.tiers.Length == 0) {
@@ -247,81 +249,108 @@ public sealed class BuildingDialogView : MonoBehaviour {
             return;
         }
 
-        if (state.IsSpecialized) {
-            var spec = config.specializations[state.Specialization];
-            UiKit.Text(section, $"Специализация выбрана: {spec.name}. Максимальный уровень.", 12f);
-            return;
-        }
-
         var next = state.Tier + 1;
         if (next < config.tiers.Length) {
             var tier = config.tiers[next];
+            var price = ResourceUtility.PriceOf(tier);
             var label = next == 0
-                ? $"{(config.kind == BuildingKind.Bonus ? "Заказать" : "Построить")} — {tier.cost}"
-                : $"Улучшить до {BuildingConfig.TierName(next)} — {tier.cost}";
-            UiKit.Text(section, $"{BuildingConfig.TierName(next)}: {tier.bonus.Describe()}", 12f);
+                ? config.kind == BuildingKind.Bonus ? "Заказать" : "Построить"
+                : $"Улучшить до {BuildingConfig.TierName(next)}";
+            if (!tier.bonus.IsEmpty) {
+                UiKit.Text(section, $"{BuildingConfig.TierName(next)}: {tier.bonus.Describe(Income(config))}", 12f);
+            }
 
+            UiKit.Text(section, $"Цена: {ResourceIcons.Format(price)}", 12f, FontStyles.Normal, UiKit.MutedText);
             var requirement = UiKit.Text(section, "", 11f, FontStyles.Normal, UiKit.WarnText);
             var button = UiKit.Button(section, label,
                 () => _input.SendInput(new PlayerInput.UpgradeBuilding(config.id)), UiKit.AccentButtonColor, -1f, 28f);
 
             _updaters.Add(() => {
-                var reason = TierBlockReason(baseState, config, next, tier.requiredEpoch, tier.cost);
+                var reason = TierBlockReason(baseState, config, next, tier.requiredEpoch, price);
                 SetText(requirement, reason);
                 button.interactable = reason.Length == 0;
             });
+        } else {
+            UiKit.Text(section, "Максимальный уровень.", 12f, FontStyles.Normal, UiKit.MutedText);
+        }
+
+        if (state.IsBuilt) BuildSpecializationSection(baseState, config, state);
+    }
+
+    private void BuildSpecializationSection(BaseState baseState, BuildingConfig config, BuildingState state) {
+        if (!config.HasSpecializations) return;
+        var section = Section("Специализация");
+
+        if (state.IsSpecialized) {
+            var chosen = config.specializations[state.Specialization];
+            UiKit.Text(section, $"Выбрана: <b>{chosen.name}</b> — {chosen.bonus.Describe(Income(config))}", 12f, FontStyles.Normal,
+                UiKit.GoodText);
+            UiKit.Text(section, "При смене эпохи сбросится, и можно будет выбрать заново.", 11f, FontStyles.Italic,
+                UiKit.MutedText);
+            return;
+        }
+
+        if (state.Tier < config.specializationMinTier) {
+            UiKit.Text(section, $"Откроется на {BuildingConfig.TierName(config.specializationMinTier)}.", 12f,
+                FontStyles.Normal, UiKit.MutedText);
             return;
         }
 
         if (!config.HasSpecializationsFor(baseState.Epoch)) {
-            UiKit.Text(section, config.HasSpecializations
-                    ? "Максимальный уровень. В этой эпохе нет специализаций."
-                    : "Максимальный уровень.", 12f, FontStyles.Normal, UiKit.MutedText);
+            UiKit.Text(section, "В этой эпохе нет специализаций.", 12f, FontStyles.Normal, UiKit.MutedText);
             return;
         }
 
-        UiKit.Text(section,
-            $"Специализация ({BuildingConfig.TierName(config.SpecializationTier)}) — выбор до смены эпохи:",
-            12f, FontStyles.Bold);
+        UiKit.Text(section, "Выбор одной специализации до смены эпохи:", 12f);
         for (var i = 0; i < config.specializations.Length; i++) {
             if (!config.IsSpecializationAvailable(i, baseState.Epoch)) continue;
             var index = i;
             var spec = config.specializations[i];
+            var price = ResourceUtility.PriceOf(spec);
             var card = UiKit.Column(section, 3f, 5, new Color(1f, 1f, 1f, 0.05f)).transform;
             UiKit.Text(card, spec.name, 13f, FontStyles.Bold);
             if (!string.IsNullOrEmpty(spec.description)) {
                 UiKit.Text(card, spec.description, 11f, FontStyles.Italic, UiKit.MutedText);
             }
 
-            UiKit.Text(card, spec.bonus.Describe(), 12f, FontStyles.Normal, UiKit.GoodText);
+            UiKit.Text(card, spec.bonus.Describe(Income(config)), 12f, FontStyles.Normal, UiKit.GoodText);
+            UiKit.Text(card, $"Цена: {ResourceIcons.Format(price)}", 11f, FontStyles.Normal, UiKit.MutedText);
             var requirement = UiKit.Text(card, "", 11f, FontStyles.Normal, UiKit.WarnText);
-            var button = UiKit.Button(card, $"Выбрать — {spec.cost}",
+            var button = UiKit.Button(card, "Выбрать",
                 () => _input.SendInput(new PlayerInput.SpecializeBuilding(config.id, index)));
             _updaters.Add(() => {
-                var reason = CommonBlockReason(baseState, null, spec.cost);
+                var reason = CommonBlockReason(baseState, null, price);
                 SetText(requirement, reason);
                 button.interactable = reason.Length == 0;
             });
         }
     }
 
-    private string TierBlockReason(BaseState baseState, BuildingConfig config, int tier, Epoch requiredEpoch, int cost) {
+    private string TierBlockReason(BaseState baseState, BuildingConfig config, int tier, Epoch requiredEpoch,
+        in Price price) {
         if (tier == 0 && config.kind == BuildingKind.Bonus &&
             !BuildingUtility.CanOrderBonus(Frame, baseState, config)) {
             return $"Нужен архитектор уровня {BuildingConfig.TierName(config.requiredArchitectTier)}";
         }
 
-        return CommonBlockReason(baseState, requiredEpoch, cost);
+        return CommonBlockReason(baseState, requiredEpoch, price);
     }
 
-    private string CommonBlockReason(BaseState baseState, Epoch requiredEpoch, int cost) {
+    private string CommonBlockReason(BaseState baseState, Epoch requiredEpoch, in Price price) {
         if (!Frame.IsBuyPhase) return "Только в фазе закупки";
         if (!BuildingUtility.IsEpochReached(Frame, baseState, requiredEpoch)) {
-            return $"Нужна эпоха: {requiredEpoch.name}";
+            return $"Нужна эпоха: {EpochName(requiredEpoch)}";
         }
 
-        if (baseState.Resources < cost) return $"Не хватает ресурсов ({baseState.Resources}/{cost})";
-        return "";
+        var missing = ResourceIcons.Missing(baseState.Bank, price);
+        return missing.Length > 0 ? $"Не хватает: {missing}" : "";
+    }
+
+    /** Подпись дохода в бонусах: иконка ресурса здания. */
+    private static string Income(BuildingConfig config) => ResourceIcons.Tag(config.resource);
+
+    private static string EpochName(Epoch epoch) {
+        return epoch != null ? epoch.Name : "";
     }
 
     // ---------- Казарма ----------
@@ -377,7 +406,7 @@ public sealed class BuildingDialogView : MonoBehaviour {
             }
 
             SetText(stats,
-                $"<b>{unit.Name}</b>\nЦена: {unit.cost}   HP: {health}   Урон: {damage}\n" +
+                $"<b>{unit.Name}</b>\nЦена: {ResourceIcons.Format(ResourceUtility.PriceOf(unit))}\nHP: {health}   Урон: {damage}\n" +
                 $"В руке: {baseState.Hand.CountOf(unit.id)}   На поле: {onField}");
 
             var affordable = Affordable(unit, baseState);
@@ -387,14 +416,15 @@ public sealed class BuildingDialogView : MonoBehaviour {
             if (Mathf.RoundToInt(slider.value) != _hireCount) slider.SetValueWithoutNotify(_hireCount);
             slider.interactable = affordable > 1 && Frame.IsBuyPhase;
 
-            SetText(countLabel, $"Количество: {_hireCount}   (всего {_hireCount * unit.cost}, можно {affordable})");
-            UiKit.SetLabel(hire, $"Нанять x{_hireCount} — {_hireCount * unit.cost}");
+            SetText(countLabel,
+                $"Количество: {_hireCount} (можно {affordable})\nВсего: {ResourceIcons.Format(ResourceUtility.PriceOf(unit), _hireCount)}");
+            UiKit.SetLabel(hire, $"Нанять x{_hireCount}");
             hire.interactable = Frame.IsBuyPhase && affordable > 0;
         });
     }
 
     private static int Affordable(UnitConfig unit, BaseState baseState) {
-        return unit.cost > 0 ? baseState.Resources / unit.cost : 99;
+        return baseState.Bank.MaxAffordable(ResourceUtility.PriceOf(unit), 99);
     }
 
     private void SetHireCount(int count, UnitConfig unit, BaseState baseState) {
@@ -428,7 +458,7 @@ public sealed class BuildingDialogView : MonoBehaviour {
 
                 var cost = baseState.NextSlotCost(baseConfig, out _);
                 UiKit.Text(card, $"Слот {index + 1}: закрыт", 12f);
-                var open = UiKit.Button(card, $"Открыть слот — {cost}",
+                var open = UiKit.Button(card, $"Открыть слот — {ResourceIcons.Format(ResourceType.Food, cost)}",
                     () => _input.SendInput(new PlayerInput.BuySlot()));
                 _updaters.Add(() => open.interactable = Frame.IsBuyPhase && baseState.Resources >= cost);
                 continue;
@@ -440,7 +470,7 @@ public sealed class BuildingDialogView : MonoBehaviour {
                 UiKit.Icon(row.transform, turret != null ? UiKit.SpriteOf(turret.prefab) : null, 32f);
                 UiKit.Text(row.transform, $"Слот {index + 1}: {(turret != null ? turret.Name : "турель")}", 12f);
                 var refund = turret != null ? turret.cost / 2 : 0;
-                var destroy = UiKit.Button(row.transform, $"Снести +{refund}",
+                var destroy = UiKit.Button(row.transform, $"Снести +{ResourceIcons.Format(ResourceType.Food, refund)}",
                     () => _input.SendInput(new PlayerInput.DestroyTurret(index)), UiKit.DangerButtonColor, 92f);
                 _updaters.Add(() => destroy.interactable = Frame.IsBuyPhase);
                 continue;
@@ -458,12 +488,15 @@ public sealed class BuildingDialogView : MonoBehaviour {
                 UiKit.Text(row.transform,
                     $"{turretConfig.Name}\n<size=10>урон {Mathf.RoundToInt(turretConfig.damage * (1f + bonus.turretDamage))}, " +
                     $"дальность {turretConfig.attackRange * (1f + bonus.turretRange):0.#}</size>" +
-                    (string.IsNullOrEmpty(turretConfig.description) ? "" : $"\n<size=10><i>{turretConfig.description}</i></size>"),
+                    (string.IsNullOrEmpty(turretConfig.description) ? "" : $"\n<size=10><i>{turretConfig.description}</i></size>") +
+                    $"\n{ResourceIcons.Format(ResourceUtility.PriceOf(turretConfig))}",
                     12f);
-                var build = UiKit.Button(row.transform, turretConfig.cost.ToString(),
+                var turretPrice = ResourceUtility.PriceOf(turretConfig);
+                // Цена — в тексте слева: в кнопку несколько ресурсов не помещаются
+                var build = UiKit.Button(row.transform, "Построить",
                     () => _input.SendInput(new PlayerInput.BuildTurret(turretConfig.id, index)),
-                    UiKit.AccentButtonColor, 64f);
-                _updaters.Add(() => build.interactable = Frame.IsBuyPhase && baseState.Resources >= turretConfig.cost);
+                    UiKit.AccentButtonColor, 78f);
+                _updaters.Add(() => build.interactable = Frame.IsBuyPhase && baseState.Bank.CanAfford(turretPrice));
             }
 
             if (!any) UiKit.Text(card, "Нет турелей в этой эпохе", 11f, FontStyles.Normal, UiKit.MutedText);
@@ -473,21 +506,24 @@ public sealed class BuildingDialogView : MonoBehaviour {
     // ---------- Экономика ----------
 
     private void BuildEconomySection(BaseState baseState, BuildingConfig config) {
-        var section = Section($"Добыча: {ResourceName(config.resource)}");
+        var resource = config.resource;
+        var section = Section($"Добыча: {ResourceIcons.Tag(resource)}");
         var label = UiKit.Text(section, "", 12f);
         _updaters.Add(() => {
-            var baseConfig = Frame.FindConfig<BaseConfig>(baseState.ConfigId);
-            var baseIncome = baseConfig != null ? baseConfig.incomePerPhase : 0;
-            var bonus = BuildingUtility.IncomeBonus(Frame, baseState);
-            SetText(label, $"Доход после боя: {baseIncome} (база) + {bonus} (здания) = <b>{baseIncome + bonus}</b>");
-        });
-    }
+            var own = BuildingUtility.TotalBonus(config, BuildingUtility.StateOf(baseState, config)).income;
+            var buildings = BuildingUtility.IncomeBonus(Frame, baseState, resource);
+            var baseIncome = 0;
+            if (resource == ResourceType.Food) {
+                var baseConfig = Frame.FindConfig<BaseConfig>(baseState.ConfigId);
+                baseIncome = baseConfig != null ? baseConfig.incomePerPhase : 0;
+            }
 
-    private static string ResourceName(ResourceType resource) {
-        return resource switch {
-            ResourceType.Gold => "золото",
-            _ => resource.ToString(),
-        };
+            SetText(label,
+                $"Это здание: +{ResourceIcons.Format(resource, own)} за бой\n" +
+                $"Всего за бой: <b>+{ResourceIcons.Format(resource, baseIncome + buildings)}</b>" +
+                (baseIncome > 0 ? $" (база {baseIncome})" : "") +
+                $"\nНа складе: {ResourceIcons.Format(resource, baseState.Bank[resource])}");
+        });
     }
 
     // ---------- Архитектор ----------
@@ -518,12 +554,14 @@ public sealed class BuildingDialogView : MonoBehaviour {
 
             if (bonusBuilding.tiers == null || bonusBuilding.tiers.Length == 0) continue;
             var tier = bonusBuilding.tiers[0];
-            UiKit.Text(card, tier.bonus.Describe(), 12f, FontStyles.Normal, UiKit.GoodText);
+            var price = ResourceUtility.PriceOf(tier);
+            UiKit.Text(card, tier.bonus.Describe(Income(bonusBuilding)), 12f, FontStyles.Normal, UiKit.GoodText);
+            UiKit.Text(card, $"Цена: {ResourceIcons.Format(price)}", 11f, FontStyles.Normal, UiKit.MutedText);
             var requirement = UiKit.Text(card, "", 11f, FontStyles.Normal, UiKit.WarnText);
-            var order = UiKit.Button(card, $"Заказать — {tier.cost}",
+            var order = UiKit.Button(card, "Заказать",
                 () => _input.SendInput(new PlayerInput.UpgradeBuilding(bonusBuilding.id)), UiKit.AccentButtonColor);
             _updaters.Add(() => {
-                var reason = TierBlockReason(baseState, bonusBuilding, 0, tier.requiredEpoch, tier.cost);
+                var reason = TierBlockReason(baseState, bonusBuilding, 0, tier.requiredEpoch, price);
                 SetText(requirement, reason);
                 order.interactable = reason.Length == 0;
             });

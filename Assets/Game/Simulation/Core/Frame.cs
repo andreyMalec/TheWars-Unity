@@ -58,7 +58,7 @@ public sealed class Frame {
         DeltaTime = tickDeltaTime;
         _configDatabase = configDatabase;
         Grid = new IsometricGrid(configDatabase.World.grid);
-        Layout = new BaseLayout(configDatabase.World.baseLayout);
+        Layout = new BaseLayout(configDatabase.World.baseLayout, configDatabase.Epoches);
     }
 
     public ImmutableArray<Epoch> Epoches() {

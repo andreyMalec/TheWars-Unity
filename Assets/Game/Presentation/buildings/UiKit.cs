@@ -67,6 +67,8 @@ public static class UiKit {
         label.color = color ?? Color.white;
         label.textWrappingMode = TextWrappingModes.Normal;
         label.raycastTarget = false;
+        // Иконки ресурсов: <sprite name="Food">
+        label.spriteAsset = ResourceIcons.SpriteAsset;
         if (flexible) {
             var element = rect.gameObject.AddComponent<LayoutElement>();
             element.flexibleWidth = 1f;

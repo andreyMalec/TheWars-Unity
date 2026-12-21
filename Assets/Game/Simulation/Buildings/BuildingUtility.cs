@@ -120,9 +120,18 @@ public static class BuildingUtility {
         return Sum(fr, baseState, BuildingKind.Towers);
     }
 
-    /** Доход за фазу от экономических и бонусных зданий. */
-    public static int IncomeBonus(Frame fr, BaseState baseState) {
-        return Sum(fr, baseState, BuildingKind.Economy).income;
+    /** Доход ресурса за фазу от экономических и бонусных зданий с этим ресурсом. */
+    public static int IncomeBonus(Frame fr, BaseState baseState, ResourceType resource) {
+        var income = 0;
+        var buildings = fr.Layout.Buildings;
+        for (var i = 0; i < buildings.Count; i++) {
+            var config = buildings[i];
+            if (config.kind != BuildingKind.Economy && config.kind != BuildingKind.Bonus) continue;
+            if (config.resource != resource || !IsActive(fr, baseState, config)) continue;
+            income += TotalBonus(config, StateOf(baseState, config)).income;
+        }
+
+        return income;
     }
 
     private static BuildingBonus Sum(Frame fr, BaseState baseState, BuildingKind kind) {

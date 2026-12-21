@@ -34,6 +34,7 @@ public sealed class BuildingTests {
             };
             for (var j = 0; j < state.Slots.Length; j++) state.Slots[j] = new Slot();
             if (state.Slots.Length > 0) state.Slots[0].IsActive = true;
+            for (var r = 1; r < ResourceBank.Count; r++) state.Bank[(ResourceType)r] = 5000;
             _sim.Frame.AddBase(state);
         }
 
@@ -81,25 +82,35 @@ public sealed class BuildingTests {
         Run(new SpawnUnitCommand(Team.Left, Unit.id));
         var unit = _sim.Frame.Units.Values.Single(u => u.Team == Team.Left && u.IsAlive);
 
-        for (var tier = 1; tier <= Barracks.MaxTier; tier++) {
+        // В первой эпохе доступны T0..T2, дальнейшие тиры требуют следующих эпох
+        var reachable = ReachableTier(Barracks);
+        for (var tier = 1; tier <= reachable; tier++) {
             Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
             Assert.AreEqual(tier, BarracksState.Tier);
             AssertBonusApplied(unit);
         }
 
-        // Выше последнего тира — только специализация
         Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
-        Assert.AreEqual(Barracks.MaxTier, BarracksState.Tier);
+        Assert.AreEqual(reachable, BarracksState.Tier, "Тир следующей эпохи недоступен");
 
-        if (!Barracks.HasSpecializations) return;
+        if (!Barracks.HasSpecializationsFor(_base.Epoch) || reachable < Barracks.specializationMinTier) return;
         Run(new SpecializeBuildingCommand(Team.Left, Barracks.id, 0));
         Assert.AreEqual(0, BarracksState.Specialization);
-        Assert.AreEqual(Barracks.SpecializationTier, BarracksState.DisplayTier(Barracks));
         AssertBonusApplied(unit);
 
         // Специализация выбирается один раз
         Run(new SpecializeBuildingCommand(Team.Left, Barracks.id, 1));
         Assert.AreEqual(0, BarracksState.Specialization);
+    }
+
+    private int ReachableTier(BuildingConfig config) {
+        var tier = -1;
+        while (tier + 1 < config.tiers.Length &&
+               BuildingUtility.IsEpochReached(_sim.Frame, _base, config.tiers[tier + 1].requiredEpoch)) {
+            tier++;
+        }
+
+        return tier;
     }
 
     private void AssertBonusApplied(UnitState unit) {
@@ -173,8 +184,9 @@ public sealed class BuildingTests {
 
         var resources = _base.Resources;
         var income = _db.GetConfig<BaseConfig>(_base.ConfigId).incomePerPhase +
-                     BuildingUtility.IncomeBonus(_sim.Frame, _base);
-        Assert.Greater(BuildingUtility.IncomeBonus(_sim.Frame, _base), 0);
+                     BuildingUtility.IncomeBonus(_sim.Frame, _base, mine.resource);
+        Assert.Greater(BuildingUtility.IncomeBonus(_sim.Frame, _base, mine.resource), 0);
+        Assert.AreEqual(ResourceType.Food, mine.resource, "Первое добывающее здание — еда");
 
         // Живых юнитов нет — бой заканчивается, погибший докупается сразу на свою клетку
         _sim.Tick();
@@ -204,20 +216,61 @@ public sealed class BuildingTests {
 
     [Test]
     public void SpecializationResetsOnEpochChange() {
-        if (!Barracks.HasSpecializationsFor(_base.Epoch)) Assert.Ignore("У казармы нет специализаций");
-        for (var i = 0; i <= Barracks.MaxTier; i++) {
-            Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
+        // Мастерская башен видна во всех эпохах (казарма может скрыться без юнита своего типа)
+        var towers = _sim.Frame.Layout.FindFirst(BuildingKind.Towers);
+        if (towers == null || !towers.HasSpecializationsFor(_base.Epoch)) Assert.Ignore("Нет специализаций у башен");
+        BuildingState State() => BuildingUtility.StateOf(_base, towers);
+
+        var reachable = ReachableTier(towers);
+        for (var i = 0; i <= reachable; i++) {
+            Run(new UpgradeBuildingCommand(Team.Left, towers.id));
         }
 
-        Run(new SpecializeBuildingCommand(Team.Left, Barracks.id, 0));
-        Assert.IsTrue(BarracksState.IsSpecialized);
+        Run(new SpecializeBuildingCommand(Team.Left, towers.id, 0));
+        Assert.IsTrue(State().IsSpecialized);
 
         var epoch = _base.Epoch;
         _base.ResourcesCollected = 100000;
         Run(new UpgradeBaseCommand(Team.Left));
         if (_base.Epoch == epoch) Assert.Ignore("Нет следующей эпохи с конфигом базы");
 
-        Assert.IsFalse(BarracksState.IsSpecialized, "Специализация сбрасывается при смене эпохи");
-        Assert.AreEqual(Barracks.MaxTier, BarracksState.Tier, "Тир здания сохраняется");
+        Assert.IsFalse(State().IsSpecialized, "Специализация сбрасывается при смене эпохи");
+        Assert.AreEqual(reachable, State().Tier, "Тир здания сохраняется");
+
+        // Новая эпоха открывает ещё два улучшения
+        Assert.AreEqual(Mathf.Min(reachable + 2, towers.MaxTier), ReachableTier(towers));
+        Run(new UpgradeBuildingCommand(Team.Left, towers.id));
+        Run(new UpgradeBuildingCommand(Team.Left, towers.id));
+        Assert.AreEqual(Mathf.Min(reachable + 2, towers.MaxTier), State().Tier);
+
+        // И снова можно выбрать специализацию
+        Run(new SpecializeBuildingCommand(Team.Left, towers.id, 1));
+        Assert.AreEqual(1, State().Specialization);
+    }
+
+    [Test]
+    public void EveryResourceHasSourceAndPricesUseEpochResources() {
+        var layout = _sim.Frame.Layout;
+        for (var i = 0; i < ResourceBank.Count; i++) {
+            var type = (ResourceType)i;
+            var sources = layout.Buildings.Count(b => b.kind == BuildingKind.Economy && b.resource == type);
+            Assert.Greater(sources, 0, $"Нет здания добычи для {type}");
+        }
+
+        Assert.AreEqual(2, layout.Buildings.Count(b => b.kind == BuildingKind.Economy && b.resource == ResourceType.Food),
+            "Еду добывают два здания: охотничьи угодья и ферма");
+
+        // Улучшение тратит ресурс эпохи
+        Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
+        var flint = _base.Bank[ResourceType.Flint];
+        var price = ResourceUtility.PriceOf(Barracks.tiers[1]);
+        Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
+        Assert.AreEqual(1, BarracksState.Tier);
+        Assert.AreEqual(flint - price.Amount(ResourceType.Flint), _base.Bank[ResourceType.Flint]);
+
+        // Без ресурса эпохи улучшить нельзя
+        _base.Bank[ResourceType.Flint] = 0;
+        Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
+        Assert.AreEqual(1, BarracksState.Tier);
     }
 }

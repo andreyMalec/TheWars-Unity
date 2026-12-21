@@ -17,10 +17,6 @@ public enum BuildingKind {
     Bonus,
 }
 
-public enum ResourceType {
-    Gold,
-}
-
 /** Бонус здания. Бонусы тиров суммируются (T0 + T1 + ... + специализация). */
 [Serializable]
 public struct BuildingBonus {
@@ -34,7 +30,7 @@ public struct BuildingBonus {
     [Tooltip("+доля урона турелей")] public float turretDamage;
     [Tooltip("+доля дальности турелей")] public float turretRange;
     [Tooltip("+доля скорости атаки турелей")] public float turretAttackSpeed;
-    [Tooltip("+ресурсов за фазу")] public int income;
+    [Tooltip("+дохода за фазу в ресурсе здания (BuildingConfig.resource)")] public int income;
 
     public static BuildingBonus operator +(BuildingBonus a, BuildingBonus b) {
         return new BuildingBonus {
@@ -56,8 +52,8 @@ public struct BuildingBonus {
         unitCritChance == 0f && unitAbilities == UnitAbility.None && turretDamage == 0f && turretRange == 0f && turretAttackSpeed == 0f &&
         income == 0;
 
-    /** Текстовое описание для интерфейса: "+10% здоровья, +5% урона". */
-    public string Describe() {
+    /** Текстовое описание для интерфейса: "+10% здоровья, +5% урона". incomeLabel — подпись ресурса дохода. */
+    public string Describe(string incomeLabel = null) {
         if (IsEmpty) return "без бонуса";
         var parts = new List<string>();
         AddPercent(parts, unitHealth, "здоровья");
@@ -69,7 +65,7 @@ public struct BuildingBonus {
         AddPercent(parts, turretDamage, "урона башен");
         AddPercent(parts, turretRange, "дальности башен");
         AddPercent(parts, turretAttackSpeed, "скорости атаки башен");
-        if (income != 0) parts.Add($"{(income > 0 ? "+" : "")}{income} дохода за фазу");
+        if (income != 0) parts.Add($"{(income > 0 ? "+" : "")}{income}{incomeLabel ?? " добычи"} за бой");
         return string.Join(", ", parts);
     }
 
@@ -80,21 +76,27 @@ public struct BuildingBonus {
     }
 }
 
-/** Тир здания: T0 — постройка, T1, T2 — улучшения. */
+/** Тир здания: T0 — постройка, дальше улучшения; с каждой эпохой открываются ещё два (requiredEpoch). */
 [Serializable]
 public struct BuildingTier {
+    [Tooltip("Цена в еде")]
     public int cost;
+    [Tooltip("Дополнительная цена в ресурсах эпох")]
+    public ResourceAmount[] extraCost;
     [Tooltip("Тир доступен с этой эпохи базы (пусто — сразу)")]
     public Epoch requiredEpoch;
     public BuildingBonus bonus;
 }
 
-/** Специализация (T3): вариант на выбор после последнего тира; сбрасывается при смене эпохи. */
+/** Специализация: выбирается одна, начиная с specializationMinTier; сбрасывается при смене эпохи. */
 [Serializable]
 public struct BuildingSpecialization {
     public string name;
     [TextArea] public string description;
+    [Tooltip("Цена в еде")]
     public int cost;
+    [Tooltip("Дополнительная цена в ресурсах эпох")]
+    public ResourceAmount[] extraCost;
     [Tooltip("Эпоха, в которой доступна специализация (пусто — в любой). При смене эпохи выбранная специализация сбрасывается")]
     public Epoch epoch;
     public BuildingBonus bonus;
@@ -118,7 +120,7 @@ public sealed class BuildingConfig : ScriptableObject, EntityConfig {
     [Tooltip("Для Units: тип юнитов, которых нанимает здание")]
     public EntityType unitType;
 
-    [Tooltip("Для Economy: добываемый ресурс")]
+    [Tooltip("Для Economy и Bonus: ресурс, в котором идёт доход (бонус income)")]
     public ResourceType resource;
 
     [Header("Placement")]
@@ -142,8 +144,11 @@ public sealed class BuildingConfig : ScriptableObject, EntityConfig {
     [Tooltip("tiers[0] — постройка (T0), дальше T1, T2...")]
     public BuildingTier[] tiers = Array.Empty<BuildingTier>();
 
-    [Tooltip("Специализации (последний тир, на выбор). Пусто — у здания нет специализации")]
+    [Tooltip("Специализации (на выбор, одна). Пусто — у здания нет специализации")]
     public BuildingSpecialization[] specializations = Array.Empty<BuildingSpecialization>();
+
+    [Tooltip("С какого тира можно выбрать специализацию")]
+    public int specializationMinTier = 2;
 
     [Header("View")]
     public Color color = new Color(0.55f, 0.55f, 0.6f, 1f);
@@ -169,8 +174,6 @@ public sealed class BuildingConfig : ScriptableObject, EntityConfig {
 
         return false;
     }
-    /** Номер тира специализации (T3 при трёх обычных тирах). */
-    public int SpecializationTier => tiers?.Length ?? 0;
 
     public string Name => string.IsNullOrEmpty(displayName) ? name : displayName;
 

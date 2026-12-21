@@ -17,12 +17,11 @@ public sealed class BuildTurretSystem : ISystem {
             if (config == null) continue;
             // Турели строит мастерская башен
             if (!BuildingUtility.TowersReady(fr, baseState)) continue;
-            if (baseState.Resources < config.cost) continue;
             var slot = baseState.Slots[(int)request.Slot];
             if (!slot.IsActive || slot.HasTurret) continue;
 
+            if (!baseState.Bank.TryPay(ResourceUtility.PriceOf(config))) continue;
             var baseConfig = fr.FindConfig<BaseConfig>(baseState.ConfigId);
-            baseState.Resources -= config.cost;
 
             var state = new TurretState {
                 Id = fr.GenerateEntityId(),

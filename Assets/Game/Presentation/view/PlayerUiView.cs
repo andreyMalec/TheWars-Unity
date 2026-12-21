@@ -8,9 +8,7 @@ using UnityEngine.UI;
  * Меню действий (найм, турели, слоты) перенесено внутрь зданий базы — см. BuildingDialogView.
  */
 public class PlayerUiView : MonoBehaviour {
-    [SerializeField] private MenuButton upgradeBaseButton;
     [SerializeField] private MenuButton specialWeaponButton;
-    [SerializeField] private TMP_Text moneyText;
     [SerializeField] private TMP_Text epochProgressText;
     [SerializeField] private ExpBar epochProgressBar;
     [SerializeField] private TMP_Text phaseText;
@@ -20,15 +18,11 @@ public class PlayerUiView : MonoBehaviour {
     private GamePhase _phase = GamePhase.Buy;
     private float _phaseSecondsRemaining;
 
-    private void Awake() {
-    }
-
     public void Bind(ConfigDatabase db) {
         _db = db;
     }
 
     public void Present(in BaseState state) {
-        moneyText.text = state.Resources.ToString();
         epochProgressText.text = state.ResourcesCollected.ToString();
         epochProgressBar.Present(state);
     }

@@ -31,10 +31,14 @@ public sealed class EconomySystem : ISystem, IEventListener<UnitEvent>, IEventLi
             var state = pair.Value;
             var config = _frame.FindConfig<BaseConfig>(state.ConfigId);
             if (config == null) continue;
-            // Базовый доход + экономические и бонусные здания
-            var income = config.incomePerPhase + BuildingUtility.IncomeBonus(_frame, state);
-            state.Resources += income;
-            state.ResourcesCollected += income;
+            // Базовый доход еды + добыча зданий по каждому ресурсу (прошлые эпохи тоже добываются)
+            var food = config.incomePerPhase + BuildingUtility.IncomeBonus(_frame, state, ResourceType.Food);
+            state.Resources += food;
+            state.ResourcesCollected += food;
+            for (var i = 1; i < ResourceBank.Count; i++) {
+                var type = (ResourceType)i;
+                state.Bank.Add(type, BuildingUtility.IncomeBonus(_frame, state, type));
+            }
         }
     }
 

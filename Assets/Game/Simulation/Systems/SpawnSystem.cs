@@ -43,9 +43,9 @@ public sealed class SpawnSystem : ISystem {
         if (!BuildingUtility.CanHire(fr, baseState, unitConfig)) return;
 
         var count = request.Count > 0 ? request.Count : 1;
+        var price = ResourceUtility.PriceOf(unitConfig);
         var bought = 0;
-        while (bought < count && baseState.Resources >= unitConfig.cost) {
-            baseState.Resources -= unitConfig.cost;
+        while (bought < count && baseState.Bank.TryPay(price)) {
             bought++;
         }
 

@@ -31,7 +31,7 @@ public sealed class AISystem : ISystem {
         // Без казармы нанимать нельзя — сначала строим её
         var barracks = fr.Layout.FindUnitBuilding(PreferredUnit);
         if (barracks != null && !BuildingUtility.IsActive(fr, baseState, barracks)) {
-            if (barracks.tiers.Length > 0 && baseState.Resources >= barracks.tiers[0].cost) {
+            if (barracks.tiers.Length > 0 && baseState.Bank.CanAfford(ResourceUtility.PriceOf(barracks.tiers[0]))) {
                 s.EnqueueCommand(new UpgradeBuildingCommand(Team.Right, barracks.id));
                 s.EnqueueCommand(new SetAutoRebuyCommand(Team.Right, barracks.id, true));
             }
@@ -42,7 +42,7 @@ public sealed class AISystem : ISystem {
         // Покупаем, только если есть куда поставить
         if (!UnitDeployUtility.TryFindFreeCell(fr, Team.Right, out _)) return;
 
-        if (baseState.Resources >= unit.cost) {
+        if (baseState.Bank.CanAfford(ResourceUtility.PriceOf(unit))) {
             s.EnqueueCommand(new BuyUnitCommand(Team.Right, unit));
         }
     }

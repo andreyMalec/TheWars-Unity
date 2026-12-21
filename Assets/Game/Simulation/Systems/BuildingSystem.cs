@@ -88,7 +88,6 @@ public sealed class BuildingSystem : ISystem, IEventListener<UnitEvent>, IEventL
         if (config.tiers == null || config.tiers.Length == 0) return;
 
         var state = BuildingUtility.StateOf(baseState, config);
-        if (state.IsSpecialized) return;
         var next = state.Tier + 1;
         if (next >= config.tiers.Length) return;
 
@@ -99,9 +98,8 @@ public sealed class BuildingSystem : ISystem, IEventListener<UnitEvent>, IEventL
 
         var tier = config.tiers[next];
         if (!BuildingUtility.IsEpochReached(fr, baseState, tier.requiredEpoch)) return;
-        if (baseState.Resources < tier.cost) return;
+        if (!baseState.Bank.TryPay(ResourceUtility.PriceOf(tier))) return;
 
-        baseState.Resources -= tier.cost;
         baseState.GetOrCreateBuilding(config.id).Tier = next;
         baseState.BuildingsVersion++;
         SimLog.Log(LogCategory.Phase, $"{baseState.Team}: {config.Name} -> {BuildingConfig.TierName(next)}");
@@ -112,12 +110,11 @@ public sealed class BuildingSystem : ISystem, IEventListener<UnitEvent>, IEventL
         if (!config.IsSpecializationAvailable(index, baseState.Epoch)) return;
 
         var state = BuildingUtility.StateOf(baseState, config);
-        if (state.IsSpecialized || state.Tier != config.MaxTier) return;
+        if (state.IsSpecialized || state.Tier < config.specializationMinTier) return;
 
         var spec = config.specializations[index];
-        if (baseState.Resources < spec.cost) return;
+        if (!baseState.Bank.TryPay(ResourceUtility.PriceOf(spec))) return;
 
-        baseState.Resources -= spec.cost;
         baseState.GetOrCreateBuilding(config.id).Specialization = index;
         baseState.BuildingsVersion++;
         SimLog.Log(LogCategory.Phase, $"{baseState.Team}: {config.Name} -> специализация {spec.name}");
@@ -140,19 +137,19 @@ public sealed class BuildingSystem : ISystem, IEventListener<UnitEvent>, IEventL
             // Казарма нанимает юнита текущей эпохи; если его нет — того же, что погиб
             var config = BuildingUtility.HiredUnit(fr, baseState, building) ??
                          fr.FindConfig<UnitConfig>(entry.UnitConfigId);
-            if (config == null || baseState.Resources < config.cost) continue;
+            if (config == null) continue;
+            var price = ResourceUtility.PriceOf(config);
 
             GridCoord cell;
             if (UnitDeployUtility.CanDeploy(fr, baseState.Team, entry.HomeCell)) {
                 cell = entry.HomeCell;
             } else if (!UnitDeployUtility.TryFindFirstFreeCell(fr, baseState.Team, out cell)) {
                 // Поле заполнено — купленный юнит уходит в руку
-                baseState.Resources -= config.cost;
-                baseState.Hand.Add(config.id);
+                if (baseState.Bank.TryPay(price)) baseState.Hand.Add(config.id);
                 continue;
             }
 
-            baseState.Resources -= config.cost;
+            if (!baseState.Bank.TryPay(price)) continue;
             var unit = UnitDeployUtility.CreateUnit(fr, baseState.Team, config, cell);
             fr.AddUnit(unit);
             SimLog.Log(LogCategory.Phase, $"{baseState.Team}: докуплен {config.name} на клетку {cell}");

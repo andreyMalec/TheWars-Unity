@@ -5,7 +5,7 @@ public sealed class BuildingState {
 
     public ConfigId ConfigId;
     public int Tier = -1;
-    // Индекс выбранной специализации (T3), -1 — не выбрана
+    // Индекс выбранной специализации, -1 — не выбрана (сбрасывается при смене эпохи)
     public int Specialization = -1;
     // Для казарм: после боя автоматически докупать погибших юнитов
     public bool AutoRebuy;
@@ -13,9 +13,9 @@ public sealed class BuildingState {
     public bool IsBuilt => Tier >= 0;
     public bool IsSpecialized => Specialization >= 0;
 
-    /** Тир для отображения: T0..T2, специализация — следующий за последним. */
+    /** Тир для отображения (специализация показывается отдельно). */
     public int DisplayTier(BuildingConfig config) {
-        return IsSpecialized ? config.SpecializationTier : Tier;
+        return Tier;
     }
 }
 

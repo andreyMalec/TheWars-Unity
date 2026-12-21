@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2afda1f37ae366a4591874ffd85e306e, type: 3}
   m_Name: Base Layout
   m_EditorClassIdentifier: TheWars.Simulation::BaseLayoutConfig
-  columns: 5
-  rows: 2
+  columns: 6
+  rows: 3
   cellSize: 4
   spacing: 1
   offset: {x: 0, y: 10}
@@ -23,8 +23,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d2a2108d63b5ea14c88503057e6643aa, type: 2}
   - {fileID: 11400000, guid: 79064d342cfbde24c846838828e6ec5e, type: 2}
   - {fileID: 11400000, guid: 48c9771f8cb599342ba0abc494f4cfd7, type: 2}
-  - {fileID: 11400000, guid: 424a283cd4ef3d048bf728e26abe48ed, type: 2}
   - {fileID: 11400000, guid: 839da0a244533f645b535450cb0a2e2c, type: 2}
+  - {fileID: 11400000, guid: 4cca9e8cfa2f3cc459af6419d116274f, type: 2}
+  - {fileID: 11400000, guid: 301c96af4f1b8c040a984847849a9900, type: 2}
+  - {fileID: 11400000, guid: 1dcbacda12eeb244b80388bf7f1546d8, type: 2}
+  - {fileID: 11400000, guid: 9106d33b4ee2c694687f76adbd56b264, type: 2}
+  - {fileID: 11400000, guid: d17bde3113240544897d59326351d4eb, type: 2}
+  - {fileID: 11400000, guid: 6b6f9013932c9764aa655eb7d392dd56, type: 2}
+  - {fileID: 11400000, guid: 75b4d30a03f7b6c4f8ceb1d963cb9fdd, type: 2}
+  - {fileID: 11400000, guid: 2ca791e6889ec3e4888e48732b06fc05, type: 2}
+  - {fileID: 11400000, guid: d1861e9e0b8a8cf45b97d9df177b0261, type: 2}
+  - {fileID: 11400000, guid: f58d418efbbcea041bccb5fd13eb4ec3, type: 2}
   - {fileID: 11400000, guid: 963fd622b688da04598d7321b8934f2c, type: 2}
   - {fileID: 11400000, guid: 966c26eb5d9e05c41baaadfe499c598f, type: 2}
   - {fileID: 11400000, guid: 7922311b39f82d2499fdfef473fe7df9, type: 2}

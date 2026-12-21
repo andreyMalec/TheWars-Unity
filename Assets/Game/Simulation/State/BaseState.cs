@@ -20,7 +20,12 @@ public sealed class BaseState : Damageable {
     public Epoch Epoch { get; set; }
     public int ResourcesCollected { get; set; }
     public int ResourcesToUpgrade { get; set; }
-    public int Resources { get; set; }
+    // Склад всех ресурсов; Resources — еда (базовый ресурс, им платят доход, награды и слоты)
+    public ResourceBank Bank { get; } = new();
+    public int Resources {
+        get => Bank[ResourceType.Food];
+        set => Bank[ResourceType.Food] = value;
+    }
     public EntityPosition Position { get; set; }
     public Slot[] Slots { get; set; }
     // Купленные, но ещё не выставленные юниты

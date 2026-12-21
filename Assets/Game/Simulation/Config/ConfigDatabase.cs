@@ -21,14 +21,28 @@ public sealed class ConfigDatabase : ScriptableObject {
     private readonly Dictionary<Type, Dictionary<Epoch, Dictionary<EntityType, EntityConfig>>> _byEpochAndType = new();
 
     public ImmutableArray<Epoch> Epoches => epoches.ToImmutableArray();
+    // Подключены ли тестовые конфиги (юниты без эпохи); false в варианте запуска Production
+    public bool IncludesDebugConfigs { get; private set; } = true;
     public World World => world;
 
     private void OnEnable() {
         RebuildCache();
     }
 
+    /** Тестовый конфиг: юнит без эпохи (сгенерированные "U ..." для сценариев и дебаг-меню). */
+    public static bool IsDebugConfig(ScriptableObject item) {
+        return item is UnitConfig unit && unit.epoch == null;
+    }
+
     public void RebuildCache() {
+        RebuildCache(true);
+    }
+
+    /** includeDebug = false — тестовые конфиги не регистрируются (вариант запуска Production). */
+    public void RebuildCache(bool includeDebug) {
+        IncludesDebugConfigs = includeDebug;
         _byId.Clear();
+        _byEpochAndType.Clear();
 
         for (var i = 0; i < configs.Length; i++) {
             var config = configs[i];
@@ -41,6 +55,7 @@ public sealed class ConfigDatabase : ScriptableObject {
             for (var j = 0; j < config.items.Length; j++) {
                 // Пропавшие ссылки (удалённые ассеты) не ломают кэш
                 if (config.items[j] == null) continue;
+                if (!includeDebug && IsDebugConfig(config.items[j])) continue;
                 var item = (EntityConfig)config.items[j];
                 _byId[type][item.id] = item;
                 // Конфиги без эпохи (тестовые юниты) доступны только по id, в магазин не попадают

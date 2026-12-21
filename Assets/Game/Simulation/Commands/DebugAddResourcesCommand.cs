@@ -10,7 +10,13 @@ public sealed class DebugAddResourcesCommand : ICommand {
 
     public void Execute(Simulation simulation) {
         if (!simulation.Frame.TryFindBaseByTeam(_team, out var baseState)) return;
-        baseState.Resources = UnityEngine.Mathf.Max(0, baseState.Resources + _amount);
+        // Еда и все ресурсы уже открытых эпох
+        for (var i = 0; i < ResourceBank.Count; i++) {
+            var type = (ResourceType)i;
+            if (!ResourceUtility.IsUnlocked(simulation.Frame, baseState, type)) continue;
+            baseState.Bank.Add(type, _amount);
+        }
+
         if (_amount > 0) baseState.ResourcesCollected += _amount;
     }
 }

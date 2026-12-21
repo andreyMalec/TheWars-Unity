@@ -8,7 +8,7 @@ using UnityEngine;
 /**
  * Хук автоматизации для внешних инструментов: опрашивает файл Temp/ClaudeAutomation/request.txt
  * и выполняет команду, результат пишет в Temp/ClaudeAutomation/result.txt.
- * Команды: generate | tests [фильтр имени] | play <сценарий> | stop | refresh
+ * Команды: generate | layout | tests [фильтр имени] | play <сценарий> | play-production | stop | refresh
  */
 [InitializeOnLoad]
 public static class ClaudeAutomation {
@@ -39,13 +39,21 @@ public static class ClaudeAutomation {
                 case "generate":
                     Write("result.txt", "generate OK: " + AbilityAssetGenerator.Generate());
                     break;
+                case "layout":
+                    Write("result.txt", "layout OK: " + BaseLayoutAssetGenerator.Generate());
+                    break;
                 case "tests":
                     RunTests(argument);
                     break;
                 case "play":
+                    // Сценарии и тестовые юниты есть только в варианте Debug
                     SessionState.SetString(PendingScenarioKey, argument);
-                    EditorApplication.isPlaying = true;
+                    LaunchModeMenu.Play(LaunchMode.Debug);
                     Write("result.txt", $"play requested: {argument}");
+                    break;
+                case "play-production":
+                    LaunchModeMenu.Play(LaunchMode.Production);
+                    Write("result.txt", "play-production requested");
                     break;
                 case "stop":
                     EditorApplication.isPlaying = false;

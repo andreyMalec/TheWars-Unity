@@ -12,9 +12,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25cbbfd994e74dcaba157ba2eac3d70f, type: 3}
   m_Name: Turret Config
   m_EditorClassIdentifier: TheWars.Simulation::TurretConfig
+  displayName: 
+  description: 
   epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   entityType: 0
-  cost: 5
+  cost: 0
+  extraCost:
+  - type: 0
+    amount: 5
+  - type: 1
+    amount: 5
+  - type: 2
+    amount: 5
+  - type: 3
+    amount: 5
+  - type: 4
+    amount: 5
+  - type: 5
+    amount: 5
   attackRange: 50
   damage: 20
   rotateToTarget: 1

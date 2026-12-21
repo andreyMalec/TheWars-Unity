@@ -158,7 +158,7 @@ public sealed class AiDebugMenu : MonoBehaviour {
             return;
         }
 
-        GUILayout.Label($"Ресурсы: {baseState.Resources}   Эпоха: {(baseState.Epoch != null ? baseState.Epoch.name : "-")}");
+        GUILayout.Label($"Ресурсы: {baseState.Resources}   Эпоха: {(baseState.Epoch != null ? baseState.Epoch.Name : "-")}");
         GUILayout.Label($"HP базы: {baseState.Health}/{baseState.MaxHealth}");
 
         var units = 0;

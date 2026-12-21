@@ -17,13 +17,14 @@ MonoBehaviour:
   kind: 2
   unitType: 0
   resource: 0
-  cell: {x: 1, y: 1}
+  cell: {x: 5, y: 0}
   bonusPosition: {x: 0, y: 0}
   requiredArchitectTier: 0
   availableFromEpoch: {fileID: 0}
   availableUntilEpoch: {fileID: 0}
   tiers:
   - cost: 40
+    extraCost: []
     requiredEpoch: {fileID: 0}
     bonus:
       unitHealth: 0
@@ -34,9 +35,13 @@ MonoBehaviour:
       unitAbilities: 0
       turretDamage: 0
       turretRange: 0
+      turretAttackSpeed: 0
       income: 0
-  - cost: 100
-    requiredEpoch: {fileID: 0}
+  - cost: 80
+    extraCost:
+    - type: 1
+      amount: 6
+    requiredEpoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
     bonus:
       unitHealth: 0
       unitDamage: 0
@@ -46,9 +51,49 @@ MonoBehaviour:
       unitAbilities: 0
       turretDamage: 0
       turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 120
+    extraCost:
+    - type: 1
+      amount: 8
+    requiredEpoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 160
+    extraCost:
+    - type: 2
+      amount: 10
+    - type: 1
+      amount: 5
+    requiredEpoch: {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
       income: 0
   - cost: 200
-    requiredEpoch: {fileID: 0}
+    extraCost:
+    - type: 2
+      amount: 12
+    - type: 1
+      amount: 6
+    requiredEpoch: {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}
     bonus:
       unitHealth: 0
       unitDamage: 0
@@ -58,8 +103,226 @@ MonoBehaviour:
       unitAbilities: 0
       turretDamage: 0
       turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 240
+    extraCost:
+    - type: 3
+      amount: 14
+    - type: 2
+      amount: 7
+    requiredEpoch: {fileID: 11400000, guid: 7832a670796c2ff4f998f1d0b7d31a15, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 280
+    extraCost:
+    - type: 3
+      amount: 16
+    - type: 2
+      amount: 8
+    requiredEpoch: {fileID: 11400000, guid: 7832a670796c2ff4f998f1d0b7d31a15, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 320
+    extraCost:
+    - type: 4
+      amount: 18
+    - type: 3
+      amount: 9
+    requiredEpoch: {fileID: 11400000, guid: dfb1a43d7bff9264abfab22f961caa1c, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 360
+    extraCost:
+    - type: 4
+      amount: 20
+    - type: 3
+      amount: 10
+    requiredEpoch: {fileID: 11400000, guid: dfb1a43d7bff9264abfab22f961caa1c, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 400
+    extraCost:
+    - type: 5
+      amount: 22
+    - type: 4
+      amount: 11
+    requiredEpoch: {fileID: 11400000, guid: f5af07cafd6ae6f44be12424bbacf30b, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 440
+    extraCost:
+    - type: 5
+      amount: 24
+    - type: 4
+      amount: 12
+    requiredEpoch: {fileID: 11400000, guid: f5af07cafd6ae6f44be12424bbacf30b, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 480
+    extraCost:
+    - type: 6
+      amount: 26
+    - type: 5
+      amount: 13
+    requiredEpoch: {fileID: 11400000, guid: a399d9c1781a6aa44a5c8ef365432d55, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 520
+    extraCost:
+    - type: 6
+      amount: 28
+    - type: 5
+      amount: 14
+    requiredEpoch: {fileID: 11400000, guid: a399d9c1781a6aa44a5c8ef365432d55, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 560
+    extraCost:
+    - type: 7
+      amount: 30
+    - type: 6
+      amount: 15
+    requiredEpoch: {fileID: 11400000, guid: 1d4ee379b830ab840b0076b89f817232, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 600
+    extraCost:
+    - type: 7
+      amount: 32
+    - type: 6
+      amount: 16
+    requiredEpoch: {fileID: 11400000, guid: 1d4ee379b830ab840b0076b89f817232, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 640
+    extraCost:
+    - type: 8
+      amount: 34
+    - type: 7
+      amount: 17
+    requiredEpoch: {fileID: 11400000, guid: ca6c9dcff6ef7074cb4dc4718ee42618, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
+      income: 0
+  - cost: 680
+    extraCost:
+    - type: 8
+      amount: 36
+    - type: 7
+      amount: 18
+    requiredEpoch: {fileID: 11400000, guid: ca6c9dcff6ef7074cb4dc4718ee42618, type: 2}
+    bonus:
+      unitHealth: 0
+      unitDamage: 0
+      unitAttackSpeed: 0
+      unitMoveSpeed: 0
+      unitCritChance: 0
+      unitAbilities: 0
+      turretDamage: 0
+      turretRange: 0
+      turretAttackSpeed: 0
       income: 0
   specializations: []
+  specializationMinTier: 2
   color: {r: 0.55, g: 0.4, b: 0.65, a: 1}
   prefab: {fileID: 0}
   icon: {fileID: 0}

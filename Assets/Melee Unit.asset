@@ -12,10 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e0ab2196dc34122b9f9a3fe5e9bd161, type: 3}
   m_Name: Melee Unit
   m_EditorClassIdentifier: TheWars.Simulation::UnitConfig
+  displayName: 
+  description: 
   epoch: {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   entityType: 0
   attackType: 0
   cost: 10
+  extraCost:
+  - type: 1
+    amount: 5
   maxHealth: 100
   spawnTicks: 60
   speed: 5
