@@ -35,6 +35,7 @@ public sealed class GameStartup : MonoBehaviour {
         presenter.Initialize(compositionRoot.Simulation, playerUiView);
 
         InitializeDeployment(compositionRoot.Simulation, playerInputController, presenter);
+        InitializeBuildings(compositionRoot.Simulation, playerInputController);
 
 #if UNITY_EDITOR || DEBUG
         // Дебаг-меню управления ИИ (F1)
@@ -58,7 +59,21 @@ public sealed class GameStartup : MonoBehaviour {
         handObject.transform.SetParent(transform, false);
         var hand = handObject.AddComponent<HandView>();
         hand.Initialize(configDatabase, drag);
+        drag.SetHandView(hand);
         presenter.SetHandView(hand);
+    }
+
+    /** Здания на базах и их внутренний интерфейс. */
+    private void InitializeBuildings(Simulation simulation, PlayerInputController input) {
+        var dialogObject = new GameObject("BuildingDialog");
+        dialogObject.transform.SetParent(transform, false);
+        var dialog = dialogObject.AddComponent<BuildingDialogView>();
+        dialog.Initialize(simulation, input);
+
+        var viewObject = new GameObject("BaseBuildings");
+        viewObject.transform.SetParent(transform, false);
+        var view = viewObject.AddComponent<BaseBuildingsView>();
+        view.Initialize(simulation, dialog);
     }
 
     private void InitializeGridRenderer(Simulation simulation) {
@@ -101,6 +116,14 @@ public sealed class GameStartup : MonoBehaviour {
         if (camera == null) return;
 
         var gridBounds = simulation.Grid.GetWorldBounds();
+        // Камера должна доставать до зданий на базах
+        foreach (var pair in simulation.Frame.Bases) {
+            var buildings = simulation.Frame.Layout.GetBounds(pair.Value);
+            gridBounds = Rect.MinMaxRect(
+                Mathf.Min(gridBounds.xMin, buildings.xMin), Mathf.Min(gridBounds.yMin, buildings.yMin),
+                Mathf.Max(gridBounds.xMax, buildings.xMax), Mathf.Max(gridBounds.yMax, buildings.yMax));
+        }
+
         var boundsCenter = gridBounds.center;
         var boundsSize = gridBounds.size + Vector2.one * (cameraPadding * 2f);
 

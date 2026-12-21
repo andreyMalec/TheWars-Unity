@@ -7,7 +7,8 @@ using UnityEngine.InputSystem;
 /**
  * Перетаскивание юнитов в фазе закупки:
  *   - карточки из руки на клетку поля (начинается из HandCardView);
- *   - уже выставленных юнитов между клетками (ЛКМ / тач по клетке со своим юнитом).
+ *   - уже выставленных юнитов между клетками (ЛКМ / тач по клетке со своим юнитом);
+ *   - выставленного юнита обратно в руку (отпустить над зоной "Вернуть в руку").
  * Во время перетаскивания показывается полупрозрачный "призрак" юнита и подсветка клетки:
  * зелёная — поставить можно, красная — клетка занята или чужая.
  * Сама проверка и изменение состояния делаются симуляцией по командам PlaceUnit / MoveUnit.
@@ -28,6 +29,7 @@ public sealed class DeploymentDragController : MonoBehaviour {
 
     private Simulation _simulation;
     private PlayerInputController _input;
+    private HandView _hand;
     private Camera _camera;
 
     private Transform _ghostRoot;
@@ -40,6 +42,17 @@ public sealed class DeploymentDragController : MonoBehaviour {
 
     public bool IsDragging => _source != DragSource.None;
     public bool IsCardDragging => _source == DragSource.Card;
+    public bool IsFieldDragging => _source == DragSource.Field;
+    // Последняя позиция указателя при перетаскивании (для подсветки зоны возврата)
+    public Vector2 PointerPosition { get; private set; }
+
+    public void SetHandView(HandView hand) {
+        _hand = hand;
+    }
+
+    private bool IsOverReturnZone(Vector2 screenPosition) {
+        return _source == DragSource.Field && _hand != null && _hand.IsOverReturnZone(screenPosition);
+    }
 
     private Frame Frame => _simulation.Frame;
     private Team LocalTeam => Frame.LocalPlayerTeam();
@@ -71,13 +84,17 @@ public sealed class DeploymentDragController : MonoBehaviour {
 
     public void UpdateDrag(Vector2 screenPosition) {
         if (!IsDragging) return;
+        PointerPosition = screenPosition;
 
         if (!TryScreenToGround(screenPosition, out var ground)) {
             _highlight.enabled = false;
             return;
         }
 
-        if (Frame.Grid.TryWorldToCell(ground, out var cell)) {
+        if (IsOverReturnZone(screenPosition)) {
+            SetGhostPosition(ground);
+            _highlight.enabled = false;
+        } else if (Frame.Grid.TryWorldToCell(ground, out var cell)) {
             var center = Frame.Grid.CellCenter(cell);
             SetGhostPosition(center);
             ShowHighlight(cell, IsValidTarget(cell));
@@ -89,6 +106,12 @@ public sealed class DeploymentDragController : MonoBehaviour {
 
     public void EndDrag(Vector2 screenPosition) {
         if (!IsDragging) return;
+
+        if (Frame.IsBuyPhase && IsOverReturnZone(screenPosition)) {
+            _input.SendInput(new PlayerInput.ReturnUnit(_unitId));
+            CancelDrag();
+            return;
+        }
 
         if (Frame.IsBuyPhase && TryScreenToGround(screenPosition, out var ground) &&
             Frame.Grid.TryWorldToCell(ground, out var cell) && IsValidTarget(cell)) {

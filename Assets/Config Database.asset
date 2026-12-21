@@ -22,6 +22,7 @@ MonoBehaviour:
       rows: 10
       cellSize: 5
       baseMargin: 5
+    baseLayout: {fileID: 11400000, guid: 1af9baa56c5891044a65a989c84bfe3e, type: 2}
     battlePhaseSeconds: 30
     battleEndBaseDamage: 0.1
   epoches:

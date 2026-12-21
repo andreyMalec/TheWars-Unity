@@ -19,4 +19,9 @@ public sealed class TurretState {
     public int RecoveryTick;
     public int ExecuteTick;
     public int AttackIndex;
+    // Бонусы зданий базы (мастерская башен, бонусные здания)
+    public float DamageMultiplier = 1f;
+    public float RangeMultiplier = 1f;
+    // Множитель скорости атаки: тики атаки делятся на него, анимация ускоряется
+    public float AttackSpeedMultiplier = 1f;
 }

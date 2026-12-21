@@ -22,6 +22,8 @@ public enum StatModifierSource {
     Equipment,
     // Пассивные способности (Легионер и т.п.), пересчитываются каждый тик
     Ability,
+    // Здания базы (казармы, бонусные здания)
+    Building,
 }
 
 public readonly struct StatModifier {

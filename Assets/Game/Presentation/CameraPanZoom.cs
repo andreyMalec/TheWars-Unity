@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 #if UNITY_INPUT_SYSTEM || ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -164,8 +165,12 @@ public sealed class CameraPanZoom : MonoBehaviour {
         var scroll = mouse.scroll.ReadValue().y;
         if (Mathf.Abs(scroll) < 0.001f) return;
 
-        ApplyTransform();
         var screen = mouse.position.ReadValue();
+        // Колесо над интерфейсом (окно здания, дебаг-меню) прокручивает его, а не камеру
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+        if (AiDebugMenu.IsPointerOver(screen)) return;
+
+        ApplyTransform();
         var hasBefore = WorldSpace.TryScreenToGround(_camera, screen, out var before);
 
         _camera.orthographicSize = Mathf.Clamp(

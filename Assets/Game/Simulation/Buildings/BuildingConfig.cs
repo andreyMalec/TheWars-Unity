@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+/** Назначение здания на базе. */
+public enum BuildingKind {
+    // Найм юнитов одного EntityType
+    Units,
+    // Все башни (слоты турелей)
+    Towers,
+    // Заказ бонусных/уникальных зданий
+    Architect,
+    // Добыча одного ресурса
+    Economy,
+    // Бонусное/уникальное здание: заказывается у архитектора, стоит вне сетки
+    Bonus,
+}
+
+public enum ResourceType {
+    Gold,
+}
+
+/** Бонус здания. Бонусы тиров суммируются (T0 + T1 + ... + специализация). */
+[Serializable]
+public struct BuildingBonus {
+    [Tooltip("+доля здоровья юнитов (0.1 = +10%)")] public float unitHealth;
+    [Tooltip("+доля урона юнитов")] public float unitDamage;
+    [Tooltip("+доля скорости атаки юнитов")] public float unitAttackSpeed;
+    [Tooltip("+доля скорости движения юнитов")] public float unitMoveSpeed;
+    [Tooltip("+шанс крита юнитов (0.05 = +5%)")] public float unitCritChance;
+    [Tooltip("Способности, которые получают юниты (параметры берутся из конфига юнита)")]
+    public UnitAbility unitAbilities;
+    [Tooltip("+доля урона турелей")] public float turretDamage;
+    [Tooltip("+доля дальности турелей")] public float turretRange;
+    [Tooltip("+доля скорости атаки турелей")] public float turretAttackSpeed;
+    [Tooltip("+ресурсов за фазу")] public int income;
+
+    public static BuildingBonus operator +(BuildingBonus a, BuildingBonus b) {
+        return new BuildingBonus {
+            unitHealth = a.unitHealth + b.unitHealth,
+            unitDamage = a.unitDamage + b.unitDamage,
+            unitAttackSpeed = a.unitAttackSpeed + b.unitAttackSpeed,
+            unitMoveSpeed = a.unitMoveSpeed + b.unitMoveSpeed,
+            unitCritChance = a.unitCritChance + b.unitCritChance,
+            unitAbilities = a.unitAbilities | b.unitAbilities,
+            turretDamage = a.turretDamage + b.turretDamage,
+            turretRange = a.turretRange + b.turretRange,
+            turretAttackSpeed = a.turretAttackSpeed + b.turretAttackSpeed,
+            income = a.income + b.income,
+        };
+    }
+
+    public bool IsEmpty =>
+        unitHealth == 0f && unitDamage == 0f && unitAttackSpeed == 0f && unitMoveSpeed == 0f &&
+        unitCritChance == 0f && unitAbilities == UnitAbility.None && turretDamage == 0f && turretRange == 0f && turretAttackSpeed == 0f &&
+        income == 0;
+
+    /** Текстовое описание для интерфейса: "+10% здоровья, +5% урона". */
+    public string Describe() {
+        if (IsEmpty) return "без бонуса";
+        var parts = new List<string>();
+        AddPercent(parts, unitHealth, "здоровья");
+        AddPercent(parts, unitDamage, "урона");
+        AddPercent(parts, unitAttackSpeed, "скорости атаки");
+        AddPercent(parts, unitMoveSpeed, "скорости");
+        AddPercent(parts, unitCritChance, "шанса крита");
+        if (unitAbilities != UnitAbility.None) parts.Add($"способности: {unitAbilities}");
+        AddPercent(parts, turretDamage, "урона башен");
+        AddPercent(parts, turretRange, "дальности башен");
+        AddPercent(parts, turretAttackSpeed, "скорости атаки башен");
+        if (income != 0) parts.Add($"{(income > 0 ? "+" : "")}{income} дохода за фазу");
+        return string.Join(", ", parts);
+    }
+
+    private static void AddPercent(List<string> parts, float value, string label) {
+        if (Mathf.Approximately(value, 0f)) return;
+        var percent = Mathf.RoundToInt(value * 100f);
+        parts.Add($"{(percent > 0 ? "+" : "")}{percent}% {label}");
+    }
+}
+
+/** Тир здания: T0 — постройка, T1, T2 — улучшения. */
+[Serializable]
+public struct BuildingTier {
+    public int cost;
+    [Tooltip("Тир доступен с этой эпохи базы (пусто — сразу)")]
+    public Epoch requiredEpoch;
+    public BuildingBonus bonus;
+}
+
+/** Специализация (T3): вариант на выбор после последнего тира; сбрасывается при смене эпохи. */
+[Serializable]
+public struct BuildingSpecialization {
+    public string name;
+    [TextArea] public string description;
+    public int cost;
+    [Tooltip("Эпоха, в которой доступна специализация (пусто — в любой). При смене эпохи выбранная специализация сбрасывается")]
+    public Epoch epoch;
+    public BuildingBonus bonus;
+}
+
+[CreateAssetMenu(menuName = "Game/Config/Building Config")]
+public sealed class BuildingConfig : ScriptableObject, EntityConfig {
+    [NonSerialized] private ConfigId _id;
+
+    public ConfigId id {
+        get {
+            if (_id.Value == 0) _id = ConfigId.ForObject(this);
+            return _id;
+        }
+    }
+
+    public string displayName;
+    [TextArea] public string description;
+    public BuildingKind kind;
+
+    [Tooltip("Для Units: тип юнитов, которых нанимает здание")]
+    public EntityType unitType;
+
+    [Tooltip("Для Economy: добываемый ресурс")]
+    public ResourceType resource;
+
+    [Header("Placement")]
+    [Tooltip("Клетка сетки базы (column, row); row 0 — ближе к полю. Для Bonus не используется")]
+    public Vector2Int cell;
+
+    [Tooltip("Для Bonus: позиция относительно центра базы (для правой команды зеркалится)")]
+    public Vector2 bonusPosition;
+
+    [Tooltip("Для Bonus: минимальный тир архитектора, с которого здание можно заказать")]
+    public int requiredArchitectTier;
+
+    [Header("Epochs (пусто — без ограничения)")]
+    [Tooltip("Здание видно начиная с этой эпохи")]
+    public Epoch availableFromEpoch;
+
+    [Tooltip("Здание видно до этой эпохи включительно")]
+    public Epoch availableUntilEpoch;
+
+    [Header("Tiers")]
+    [Tooltip("tiers[0] — постройка (T0), дальше T1, T2...")]
+    public BuildingTier[] tiers = Array.Empty<BuildingTier>();
+
+    [Tooltip("Специализации (последний тир, на выбор). Пусто — у здания нет специализации")]
+    public BuildingSpecialization[] specializations = Array.Empty<BuildingSpecialization>();
+
+    [Header("View")]
+    public Color color = new Color(0.55f, 0.55f, 0.6f, 1f);
+    [Tooltip("Необязательно: модель построенного здания. Без неё рисуется плашка с подписью")]
+    public GameObject prefab;
+    public Sprite icon;
+
+    public int MaxTier => Mathf.Max(0, (tiers?.Length ?? 0) - 1);
+    public bool HasSpecializations => specializations != null && specializations.Length > 0;
+
+    /** Специализация доступна в эпохе (пустая эпоха — в любой). */
+    public bool IsSpecializationAvailable(int index, Epoch currentEpoch) {
+        if (!HasSpecializations || index < 0 || index >= specializations.Length) return false;
+        var epoch = specializations[index].epoch;
+        return epoch == null || epoch == currentEpoch;
+    }
+
+    public bool HasSpecializationsFor(Epoch currentEpoch) {
+        if (!HasSpecializations) return false;
+        for (var i = 0; i < specializations.Length; i++) {
+            if (IsSpecializationAvailable(i, currentEpoch)) return true;
+        }
+
+        return false;
+    }
+    /** Номер тира специализации (T3 при трёх обычных тирах). */
+    public int SpecializationTier => tiers?.Length ?? 0;
+
+    public string Name => string.IsNullOrEmpty(displayName) ? name : displayName;
+
+    public static string TierName(int tier) => $"T{tier}";
+}

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2afda1f37ae366a4591874ffd85e306e, type: 3}
+  m_Name: Base Layout
+  m_EditorClassIdentifier: TheWars.Simulation::BaseLayoutConfig
+  columns: 5
+  rows: 2
+  cellSize: 4
+  spacing: 1
+  offset: {x: 0, y: 10}
+  buildings:
+  - {fileID: 11400000, guid: abe3a91a1db1c7c45b6def4dd54eca26, type: 2}
+  - {fileID: 11400000, guid: d0fca7073541a074b9b1d0e7cecc6399, type: 2}
+  - {fileID: 11400000, guid: d2a2108d63b5ea14c88503057e6643aa, type: 2}
+  - {fileID: 11400000, guid: 79064d342cfbde24c846838828e6ec5e, type: 2}
+  - {fileID: 11400000, guid: 48c9771f8cb599342ba0abc494f4cfd7, type: 2}
+  - {fileID: 11400000, guid: 424a283cd4ef3d048bf728e26abe48ed, type: 2}
+  - {fileID: 11400000, guid: 839da0a244533f645b535450cb0a2e2c, type: 2}
+  - {fileID: 11400000, guid: 963fd622b688da04598d7321b8934f2c, type: 2}
+  - {fileID: 11400000, guid: 966c26eb5d9e05c41baaadfe499c598f, type: 2}
+  - {fileID: 11400000, guid: 7922311b39f82d2499fdfef473fe7df9, type: 2}

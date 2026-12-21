@@ -5,12 +5,14 @@ public interface PlayerInput {
     public sealed class SpecialWeapon : PlayerInput {
     }
 
-    /** Покупка юнита в руку (индекс кнопки = EntityType в текущей эпохе). */
-    public sealed class BuyUnit : PlayerInput {
-        public int UnitIndex { get; }
+    /** Найм юнитов в руку (из казармы). */
+    public sealed class HireUnits : PlayerInput {
+        public ConfigId UnitConfigId { get; }
+        public int Count { get; }
 
-        public BuyUnit(int unitIndex) {
-            UnitIndex = unitIndex;
+        public HireUnits(ConfigId unitConfigId, int count) {
+            UnitConfigId = unitConfigId;
+            Count = count;
         }
     }
 
@@ -36,15 +38,24 @@ public interface PlayerInput {
         }
     }
 
+    /** Вернуть выставленного юнита с поля в руку. */
+    public sealed class ReturnUnit : PlayerInput {
+        public int UnitId { get; }
+
+        public ReturnUnit(int unitId) {
+            UnitId = unitId;
+        }
+    }
+
     public sealed class BuySlot : PlayerInput {
     }
 
     public sealed class BuildTurret : PlayerInput {
-        public int TurretIndex { get; }
+        public ConfigId TurretConfigId { get; }
         public int SlotIndex { get; }
 
-        public BuildTurret(int turretIndex, int slotIndex) {
-            TurretIndex = turretIndex;
+        public BuildTurret(ConfigId turretConfigId, int slotIndex) {
+            TurretConfigId = turretConfigId;
             SlotIndex = slotIndex;
         }
     }
@@ -54,6 +65,35 @@ public interface PlayerInput {
 
         public DestroyTurret(int slotIndex) {
             SlotIndex = slotIndex;
+        }
+    }
+
+    /** Постройка/улучшение здания, заказ бонусного здания у архитектора. */
+    public sealed class UpgradeBuilding : PlayerInput {
+        public ConfigId BuildingId { get; }
+
+        public UpgradeBuilding(ConfigId buildingId) {
+            BuildingId = buildingId;
+        }
+    }
+
+    public sealed class SpecializeBuilding : PlayerInput {
+        public ConfigId BuildingId { get; }
+        public int Index { get; }
+
+        public SpecializeBuilding(ConfigId buildingId, int index) {
+            BuildingId = buildingId;
+            Index = index;
+        }
+    }
+
+    public sealed class SetAutoRebuy : PlayerInput {
+        public ConfigId BuildingId { get; }
+        public bool Enabled { get; }
+
+        public SetAutoRebuy(ConfigId buildingId, bool enabled) {
+            BuildingId = buildingId;
+            Enabled = enabled;
         }
     }
 

@@ -27,6 +27,8 @@ public sealed class BaseUpgradeSystem : ISystem {
                 baseState.ResourcesToUpgrade = newEpochConfig.upgradeCost;
 
                 baseState.ConfigId = newEpochConfig.id;
+                // Специализации привязаны к эпохе: выбор делается заново
+                BuildingUtility.ResetSpecializations(fr, baseState);
                 s.Events.Publish(new BaseEvent.Upgrade(baseState.Id, baseState.ConfigId));
             }
         }

@@ -15,7 +15,7 @@ public static class TargetingUtility {
     }
 
     public static TargetingContext ContextFor(TurretConfig config, TurretState turret) {
-        return new TargetingContext(true, config.attackRange, turret.Id, config.priorityTags, config.excludedTags,
+        return new TargetingContext(true, config.attackRange * turret.RangeMultiplier, turret.Id, config.priorityTags, config.excludedTags,
             config.lockTarget, false);
     }
 

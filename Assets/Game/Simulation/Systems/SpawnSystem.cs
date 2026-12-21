@@ -13,6 +13,7 @@ public sealed class SpawnSystem : ISystem {
             s.BuyUnitRequests.Clear();
             s.SpawnRequests.Clear();
             s.MoveUnitRequests.Clear();
+            s.ReturnUnitRequests.Clear();
             return;
         }
 
@@ -27,6 +28,10 @@ public sealed class SpawnSystem : ISystem {
         while (s.MoveUnitRequests.Count > 0) {
             MoveUnit(fr, s.MoveUnitRequests.Dequeue());
         }
+
+        while (s.ReturnUnitRequests.Count > 0) {
+            ReturnUnit(fr, s.ReturnUnitRequests.Dequeue());
+        }
     }
 
     private static void BuyUnit(Frame fr, BuyUnitRequest request) {
@@ -34,12 +39,20 @@ public sealed class SpawnSystem : ISystem {
 
         var unitConfig = fr.FindConfig<UnitConfig>(request.UnitConfigId);
         if (unitConfig == null) return;
-        if (baseState.Resources < unitConfig.cost) return;
+        // Юнитов нанимает казарма их типа
+        if (!BuildingUtility.CanHire(fr, baseState, unitConfig)) return;
 
-        baseState.Resources -= unitConfig.cost;
-        baseState.Hand.Add(unitConfig.id);
+        var count = request.Count > 0 ? request.Count : 1;
+        var bought = 0;
+        while (bought < count && baseState.Resources >= unitConfig.cost) {
+            baseState.Resources -= unitConfig.cost;
+            bought++;
+        }
+
+        if (bought == 0) return;
+        baseState.Hand.Add(unitConfig.id, bought);
         Debug.Log(
-            $"[SpawnSystem] Bought unit (Team {request.Team}, Config {unitConfig.id}) to hand. Remaining resources: {baseState.Resources}");
+            $"[SpawnSystem] Bought {bought} unit(s) (Team {request.Team}, Config {unitConfig.id}) to hand. Remaining resources: {baseState.Resources}");
     }
 
     private static void SpawnUnit(Frame fr, SpawnUnitRequest request) {
@@ -63,6 +76,17 @@ public sealed class SpawnSystem : ISystem {
         fr.AddUnit(state);
         Debug.Log(
             $"[SpawnSystem] Placed unit (Team {request.Team}, Config {state.ConfigId}) at cell {cell}.");
+    }
+
+    /** Юнит уходит с поля обратно в руку карточкой (без возврата ресурсов). */
+    private static void ReturnUnit(Frame fr, ReturnUnitRequest request) {
+        if (!fr.TryFindUnit(request.UnitId, out var unit)) return;
+        if (!unit.IsAlive || unit.Team != request.Team || unit.Temporary) return;
+        if (!fr.TryFindBaseByTeam(request.Team, out var baseState)) return;
+
+        fr.RemoveUnit(unit.Id);
+        baseState.Hand.Add(unit.ConfigId);
+        Debug.Log($"[SpawnSystem] Returned unit (Team {request.Team}, Config {unit.ConfigId}) to hand.");
     }
 
     private static void MoveUnit(Frame fr, MoveUnitRequest request) {

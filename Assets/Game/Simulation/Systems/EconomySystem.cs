@@ -31,8 +31,10 @@ public sealed class EconomySystem : ISystem, IEventListener<UnitEvent>, IEventLi
             var state = pair.Value;
             var config = _frame.FindConfig<BaseConfig>(state.ConfigId);
             if (config == null) continue;
-            state.Resources += config.incomePerPhase;
-            state.ResourcesCollected += config.incomePerPhase;
+            // Базовый доход + экономические и бонусные здания
+            var income = config.incomePerPhase + BuildingUtility.IncomeBonus(_frame, state);
+            state.Resources += income;
+            state.ResourcesCollected += income;
         }
     }
 

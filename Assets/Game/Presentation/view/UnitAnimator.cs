@@ -13,6 +13,8 @@ public class UnitAnimator : MonoBehaviour {
     private static readonly int Debug_Restore = Animator.StringToHash("restore");
 
     private static readonly int MovementSpeed = Animator.StringToHash("MovementSpeed");
+    // Множитель скорости анимаций атаки = стат AttackSpeed (те же тики, что в симуляции)
+    private static readonly int AttackSpeed = Animator.StringToHash("AttackSpeed");
 
     private Animator _animator;
     private AnimatorOverrideController _animatorController;
@@ -47,6 +49,7 @@ public class UnitAnimator : MonoBehaviour {
             _animator.SetBool(Alive, state.IsAlive);
             var speedMulti = state.Stats.Get(StatType.MoveSpeed) / state.Stats.GetBase(StatType.MoveSpeed);
             _animator.SetFloat(MovementSpeed, speedMulti);
+            _animator.SetFloat(AttackSpeed, Mathf.Max(0.05f, state.Stats.Get(StatType.AttackSpeed)));
         }
     }
 

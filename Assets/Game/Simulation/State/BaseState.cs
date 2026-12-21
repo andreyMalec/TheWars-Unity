@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Slot {
@@ -24,6 +25,25 @@ public sealed class BaseState : Damageable {
     public Slot[] Slots { get; set; }
     // Купленные, но ещё не выставленные юниты
     public UnitHand Hand { get; } = new();
+    // Здания базы по id конфига; запись создаётся при первой постройке
+    public Dictionary<ConfigId, BuildingState> Buildings { get; } = new();
+    // Увеличивается при любом изменении зданий (для перерисовки представления)
+    public int BuildingsVersion { get; set; }
+    // Юниты, погибшие в текущем бою (для автоматической докупки)
+    public List<LostUnit> LostUnits { get; } = new();
+
+    public BuildingState FindBuilding(ConfigId id) {
+        return Buildings.TryGetValue(id, out var state) ? state : null;
+    }
+
+    public BuildingState GetOrCreateBuilding(ConfigId id) {
+        if (!Buildings.TryGetValue(id, out var state)) {
+            state = new BuildingState { ConfigId = id };
+            Buildings[id] = state;
+        }
+
+        return state;
+    }
 
     public int NextSlotCost(BaseConfig config, out int index) {
         for (var i = 0; i < Slots.Length; i++) {

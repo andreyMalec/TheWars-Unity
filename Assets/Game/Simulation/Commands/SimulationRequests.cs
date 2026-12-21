@@ -4,6 +4,24 @@ using UnityEngine;
 public struct BuyUnitRequest {
     public Team Team;
     public ConfigId UnitConfigId;
+    // Сколько купить (<= 0 — один); покупается, пока хватает ресурсов
+    public int Count;
+}
+
+public enum BuildingAction {
+    // Постройка (T0) или улучшение до следующего тира
+    Upgrade,
+    // Выбор специализации (последний тир); Value — индекс
+    Specialize,
+    // Автодокупка погибших; Value — 0/1
+    AutoRebuy,
+}
+
+public struct BuildingRequest {
+    public Team Team;
+    public ConfigId BuildingConfigId;
+    public BuildingAction Action;
+    public int Value;
 }
 
 /** Выставить юнита из руки на поле. */
@@ -13,6 +31,12 @@ public struct SpawnUnitRequest {
     // Клетка, выбранная игроком; при HasSpawnCell == false берётся случайная свободная клетка своей половины
     public bool HasSpawnCell;
     public GridCoord SpawnCell;
+}
+
+/** Вернуть выставленного юнита с поля в руку (фаза закупки). */
+public struct ReturnUnitRequest {
+    public Team Team;
+    public int UnitId;
 }
 
 public struct MoveUnitRequest {

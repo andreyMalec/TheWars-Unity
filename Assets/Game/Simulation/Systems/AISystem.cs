@@ -1,7 +1,10 @@
 /// <summary>
-/// ИИ: в фазе закупки покупает юнитов в руку и выставляет их на свободные клетки своей половины.
+/// ИИ в фазе закупки: строит казарму нужного типа (с автодокупкой погибших),
+/// покупает юнитов в руку и выставляет их на свободные клетки своей половины.
 /// </summary>
 public sealed class AISystem : ISystem {
+    private const EntityType PreferredUnit = EntityType.Type2;
+
     public void Init(Simulation simulation) {
     }
 
@@ -22,12 +25,25 @@ public sealed class AISystem : ISystem {
             return;
         }
 
+        var unit = fr.FindConfig<UnitConfig>(baseState.Epoch, PreferredUnit);
+        if (unit == null) return;
+
+        // Без казармы нанимать нельзя — сначала строим её
+        var barracks = fr.Layout.FindUnitBuilding(PreferredUnit);
+        if (barracks != null && !BuildingUtility.IsActive(fr, baseState, barracks)) {
+            if (barracks.tiers.Length > 0 && baseState.Resources >= barracks.tiers[0].cost) {
+                s.EnqueueCommand(new UpgradeBuildingCommand(Team.Right, barracks.id));
+                s.EnqueueCommand(new SetAutoRebuyCommand(Team.Right, barracks.id, true));
+            }
+
+            return;
+        }
+
         // Покупаем, только если есть куда поставить
         if (!UnitDeployUtility.TryFindFreeCell(fr, Team.Right, out _)) return;
 
-        var melee = fr.FindConfig<UnitConfig>(baseState.Epoch, EntityType.Type2);
-        if (melee != null && baseState.Resources >= melee.cost) {
-            s.EnqueueCommand(new BuyUnitCommand(Team.Right, melee));
+        if (baseState.Resources >= unit.cost) {
+            s.EnqueueCommand(new BuyUnitCommand(Team.Right, unit));
         }
     }
 }

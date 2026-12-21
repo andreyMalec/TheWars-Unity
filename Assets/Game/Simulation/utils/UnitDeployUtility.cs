@@ -122,6 +122,9 @@ public static class UnitDeployUtility {
 
         unit.Abilities.Init(config, fr.Tick);
         unit.AbilityRuntimes.Clear();
+
+        // Улучшения казарм и бонусные здания базы
+        BuildingUtility.ApplyToUnit(fr, unit, config);
     }
 
     /** Конец боя: выжившие юниты возвращаются на свои клетки и полностью восстанавливаются. */
@@ -169,6 +172,7 @@ public static class UnitDeployUtility {
             if (config == null) continue;
 
             unit.Abilities.Init(config, fr.Tick);
+            BuildingUtility.ApplyAbilities(fr, unit, config);
             unit.AbilityRuntimes.Clear();
             unit.TrackedTargetId = 0;
             unit.InteractionCorpseId = 0;

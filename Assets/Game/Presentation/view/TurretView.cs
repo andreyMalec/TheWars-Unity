@@ -4,6 +4,8 @@ using UnityEngine;
 
 public sealed class TurretView : MonoBehaviour {
     private static readonly int Fire = Animator.StringToHash("Fire");
+    // Множитель скорости анимации выстрела = множитель скорости атаки турели
+    private static readonly int AttackSpeed = Animator.StringToHash("AttackSpeed");
 
     public int EntityId;
     [Expandable] public TurretConfig turretConfig;
@@ -42,6 +44,7 @@ public sealed class TurretView : MonoBehaviour {
         var from = state.Position.ToWorld();
         var to = state.Position.Offset(aim).ToWorld();
         _billboard.Roll = WorldSpace.ScreenAngle(Camera.main, from, to);
+        if (_animated) _animator.SetFloat(AttackSpeed, Mathf.Max(0.05f, state.AttackSpeedMultiplier));
     }
 
     public void OnEvent(TurretEvent e) {

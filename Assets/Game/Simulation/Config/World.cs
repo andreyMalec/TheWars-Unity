@@ -9,6 +9,8 @@ public struct World {
     public CorpseConfig corpseConfig;
     [Tooltip("Изометрическая сетка поля боя (по умолчанию 6x6)")]
     public GridConfig grid;
+    [Tooltip("Раскладка зданий на базе; пусто — раскладка по умолчанию")]
+    public BaseLayoutConfig baseLayout;
     [Header("Phases")]
     [Tooltip("Максимальная длительность фазы боя в секундах (фаза закупки бесконечна, бой запускает игрок)")]
     public int battlePhaseSeconds;

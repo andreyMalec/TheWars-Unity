@@ -22,6 +22,8 @@ public sealed class Frame {
     private readonly ConfigDatabase _configDatabase;
 
     public IsometricGrid Grid { get; }
+    // Здания на базе: сетка и конфиги
+    public BaseLayout Layout { get; }
     public int Tick = 0;
     public float DeltaTime { get; private set; }
 
@@ -56,6 +58,7 @@ public sealed class Frame {
         DeltaTime = tickDeltaTime;
         _configDatabase = configDatabase;
         Grid = new IsometricGrid(configDatabase.World.grid);
+        Layout = new BaseLayout(configDatabase.World.baseLayout);
     }
 
     public ImmutableArray<Epoch> Epoches() {

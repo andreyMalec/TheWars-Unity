@@ -92,22 +92,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
     }
 
     public void OnEvent(PhaseEvent e) {
-        if (e.Phase == GamePhase.Battle) {
-            _inputController.SetBuyPhaseEnabled(false);
-            if (MenuStateOverlaysBattle(_inputController.Menu)) {
-                _inputController.ForceMenu(PlayerInputController.MenuState.Main);
-            }
-        } else {
-            _inputController.SetBuyPhaseEnabled(true);
-        }
-
-    }
-
-    private static bool MenuStateOverlaysBattle(PlayerInputController.MenuState menu) {
-        return menu is PlayerInputController.MenuState.SpawnUnit
-            or PlayerInputController.MenuState.BuyTurret
-            or PlayerInputController.MenuState.BuildTurret
-            or PlayerInputController.MenuState.DestroyTurret;
+        _inputController.SetBuyPhaseEnabled(e.Phase == GamePhase.Buy);
     }
 
     private void PresentBases() {

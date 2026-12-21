@@ -9,6 +9,7 @@ public sealed class BuySlotSystem : ISystem {
             var request = s.BuySlotRequests.Dequeue();
 
             if (fr.TryFindBaseByTeam(request.Team, out var baseState)) {
+                if (!BuildingUtility.TowersReady(fr, baseState)) continue;
                 var config = fr.FindConfig<BaseConfig>(baseState.ConfigId);
                 var cost = baseState.NextSlotCost(config, out var index);
                 if (cost == 0) continue;

@@ -19,13 +19,20 @@ public sealed class TurretWeaponSystem : ISystem {
             // Начинаем атаку
             var attack = config.attackTicks[turret.AttackIndex];
             if (attack.type == AttackTickType.Execute) {
-                turret.ExecuteTick = fr.Tick + attack.value;
+                turret.ExecuteTick = fr.Tick + ScaleTicks(attack.value, turret);
             }
 
             if (turret.AttackIndex == 0) {
                 s.Events.Publish(new TurretEvent.AttackStarted(turret.Id));
             }
         }
+    }
+
+    /** Тики атаки с учётом множителя скорости атаки турели (больше скорость - меньше тиков). */
+    private static int ScaleTicks(int ticks, TurretState turret) {
+        if (ticks <= 0) return ticks;
+        var speed = Mathf.Max(0.05f, turret.AttackSpeedMultiplier);
+        return Mathf.Max(1, Mathf.RoundToInt(ticks / speed));
     }
 
     private bool TryAttack(Frame fr, TurretState turret, TurretConfig config) {
@@ -35,7 +42,7 @@ public sealed class TurretWeaponSystem : ISystem {
             turret.ExecuteTick = 0;
             var attack = config.attackTicks[turret.AttackIndex];
             if (attack.type == AttackTickType.Recovery) {
-                turret.RecoveryTick = fr.Tick + attack.value;
+                turret.RecoveryTick = fr.Tick + ScaleTicks(attack.value, turret);
                 turret.AttackIndex = 0;
             }
 
@@ -64,7 +71,7 @@ public sealed class TurretWeaponSystem : ISystem {
         turret.LastTargetPosition = aimPosition;
 
         var targetRadius = fr.GetEntityRadius(turret.TargetEntityId);
-        var reach = config.attackRange + targetRadius;
+        var reach = config.attackRange * turret.RangeMultiplier + targetRadius;
         var inRange = (targetPosition - turret.Position).sqrMagnitude <= reach * reach;
 
         if (!inRange) {
@@ -161,7 +168,7 @@ public sealed class TurretWeaponSystem : ISystem {
             Team = turret.Team,
             SourceEntityId = turret.Id,
             TargetEntityId = turret.TargetEntityId,
-            Damage = config.damage,
+            Damage = Mathf.RoundToInt(config.damage * turret.DamageMultiplier),
             Position = new EntityPosition(projectilePosition, projectileHeight),
             Direction = direction,
             Speed = speed,

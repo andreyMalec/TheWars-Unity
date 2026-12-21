@@ -17,9 +17,11 @@ public sealed class Simulation {
     public readonly Queue<BuyUnitRequest> BuyUnitRequests = new();
     public readonly Queue<SpawnUnitRequest> SpawnRequests = new();
     public readonly Queue<MoveUnitRequest> MoveUnitRequests = new();
+    public readonly Queue<ReturnUnitRequest> ReturnUnitRequests = new();
     public readonly Queue<BuildTurretRequest> BuildTurretRequests = new();
     public readonly Queue<DestroyTurretRequest> DestroyTurretRequests = new();
     public readonly Queue<BuySlotRequest> BuySlotRequests = new();
+    public readonly Queue<BuildingRequest> BuildingRequests = new();
     public readonly Queue<UpgradeBaseRequest> UpgradeRequests = new();
     public readonly Queue<SpecialWeaponRequest> SpecialWeaponRequests = new();
     public readonly Queue<StartBattleRequest> StartBattleRequests = new();
@@ -42,6 +44,7 @@ public sealed class Simulation {
 
         _systems.Add(new PhaseSystem());
         _systems.Add(new EconomySystem());
+        _systems.Add(new BuildingSystem());
         _systems.Add(new BuildTurretSystem());
         _systems.Add(new DestroyTurretSystem());
         _systems.Add(new SpawnSystem());

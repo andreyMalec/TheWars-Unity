@@ -53,6 +53,9 @@ public enum UnitAbility {
 [CreateAssetMenu(menuName = "Game/Config/Unit Config")]
 public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     public ConfigId id { get; private set; }
+    [Tooltip("Название для интерфейса (пусто — имя ассета)")]
+    public string displayName;
+    [TextArea] public string description;
     public Epoch epoch;
     public EntityType entityType;
     public UnitAttackType attackType;
@@ -190,6 +193,8 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     private bool _hunter;
     private bool _heavyHitter;
     private bool _dyingStrike;
+
+    public string Name => string.IsNullOrEmpty(displayName) ? name : displayName;
 
     public bool HasAbility(UnitAbility ability) {
         return (abilities & ability) != 0;

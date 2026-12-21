@@ -14,6 +14,9 @@ public sealed class BuildTurretSystem : ISystem {
             }
 
             var config = fr.FindConfig<TurretConfig>(request.TurretConfigId);
+            if (config == null) continue;
+            // Турели строит мастерская башен
+            if (!BuildingUtility.TowersReady(fr, baseState)) continue;
             if (baseState.Resources < config.cost) continue;
             var slot = baseState.Slots[(int)request.Slot];
             if (!slot.IsActive || slot.HasTurret) continue;
@@ -38,6 +41,7 @@ public sealed class BuildTurretSystem : ISystem {
             slot.TurretId = state.Id;
             slot.TurretConfigId = state.ConfigId;
 
+            BuildingUtility.ApplyToTurret(fr, state);
             fr.AddTurret(state);
         }
     }
