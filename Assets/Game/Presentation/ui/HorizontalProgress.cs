@@ -35,7 +35,12 @@ public class ProgressBar : MonoBehaviour {
             _size = image.rectTransform.sizeDelta;
     }
 
+    private bool _presented;
+
     public void Present(int v, int maxV) {
+        // Без изменений ничего не трогаем: иначе текст и канвас пересобираются каждый кадр
+        if (_presented && v == value && maxV == maxValue) return;
+        _presented = true;
         value = v;
         maxValue = maxV;
         var healthRatio = Mathf.Clamp01((float)value / maxValue);

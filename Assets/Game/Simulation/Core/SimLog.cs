@@ -24,7 +24,9 @@ public enum LogCategory {
  * Capture позволяет тестам перехватывать строки лога.
  */
 public static class SimLog {
-    public static bool Enabled = true;
+    // Выключен по умолчанию: Debug.Log на каждое событие боя сильно роняет FPS при большом числе юнитов.
+    // Включается в дебаг-меню (F1); тесты получают строки через Capture независимо от Enabled
+    public static bool Enabled = false;
     public static LogCategory Categories = LogCategory.All;
 
     // Дополнительный приёмник (тесты); вызывается даже при выключенном выводе в консоль

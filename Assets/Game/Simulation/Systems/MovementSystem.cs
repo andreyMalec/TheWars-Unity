@@ -1,55 +1,64 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 public sealed class MovementSystem : ISystem {
     private const float StopRange = 0.1f;
 
-    private struct MovementContext {
-        public float radii;
-        public Vector2 startPosition;
-        public Vector2? resolvedPosition;
-    }
+    // Данные тика по индексу юнита в отсортированном списке (без словарей и аллокаций)
+    private readonly List<int> _ids = new();
+    private UnitState[] _units = new UnitState[64];
+    private Vector2[] _start = new Vector2[64];
+    private float[] _radius = new float[64];
+    // Невидимые и испуганные: сквозь них проходят, они проходят сквозь всех
+    private bool[] _ghost = new bool[64];
+
+    // Пространственная сетка по позициям начала тика: соседей ищем только в 3x3 ячейках
+    private readonly Dictionary<long, List<int>> _buckets = new();
+    private readonly Stack<List<int>> _bucketPool = new();
+    private float _cellSize = 1f;
 
     public void Run(Simulation s, Frame fr) {
         if (!fr.IsBattlePhase) return;
         var dt = fr.DeltaTime; // движение свободное, по 2D-плоскости, без привязки к клеткам
-        var sortedIds = new List<int>(fr.Units.Values.Where(u => u.IsAlive).Select(u => u.Id));
-        sortedIds.Sort();
 
-        var map = new Dictionary<int, MovementContext>(sortedIds.Count);
-        for (var i = 0; i < sortedIds.Count; i++) {
-            var id = sortedIds[i];
-            var state = fr.Units[id];
+        _ids.Clear();
+        foreach (var pair in fr.Units) {
+            if (pair.Value.IsAlive) _ids.Add(pair.Key);
+        }
+
+        _ids.Sort();
+        var count = _ids.Count;
+        EnsureCapacity(count);
+
+        var maxRadius = 0f;
+        for (var i = 0; i < count; i++) {
+            var state = fr.Units[_ids[i]];
             var config = fr.FindConfig<UnitConfig>(state.ConfigId);
-            var context = new MovementContext {
-                radii = config.movementCenter.x,
-                startPosition = state.Position,
-                resolvedPosition = null
-            };
+            _units[i] = state;
+            _start[i] = state.Position.Flat;
+            _radius[i] = config.movementCenter.x;
+            _ghost[i] = state.Abilities.IsInvisible(fr.Tick) || state.Statuses.Feared;
+            maxRadius = Mathf.Max(maxRadius, _radius[i]);
 
             var speed = state.Stats.Get(StatType.MoveSpeed);
             var targetPosition = ResolveWalkTarget(fr, state);
             var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
-            var direction = UnitColliderUtility.ResolveDirection(state.Direction, desired.x - state.Position.x);
-            state.Direction = direction;
-            map[id] = context;
+            state.Direction = UnitColliderUtility.ResolveDirection(state.Direction, desired.x - state.Position.x);
         }
 
-        for (var i = 0; i < sortedIds.Count; i++) {
-            var id = sortedIds[i];
-            var state = fr.Units[id];
-            var config = fr.FindConfig<UnitConfig>(state.ConfigId);
+        // Ячейка не меньше максимальной дистанции столкновения: соседи всегда в 3x3
+        _cellSize = Mathf.Max(0.5f, maxRadius * 2f);
+        BuildBuckets(count);
 
-            var context = map[id];
+        for (var i = 0; i < count; i++) {
+            var state = _units[i];
+            var config = fr.FindConfig<UnitConfig>(state.ConfigId);
 
             // Отбрасывание: юнит летит по инерции и сам не ходит
             if (state.KnockbackTicks > 0) {
                 state.KnockbackTicks--;
                 state.Position = state.Position.WithFlat(ClampToField(fr, state.Position.Flat + state.KnockbackVelocity));
                 state.IsMoving = false;
-                context.resolvedPosition = state.Position;
-                map[id] = context;
                 continue;
             }
 
@@ -57,18 +66,18 @@ public sealed class MovementSystem : ISystem {
             var targetPosition = ResolveWalkTarget(fr, state);
             var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
             // Запоминаем гору трупов, перекрывающую путь: юнит должен её сломать
-            var blockingCorpseId = FindBlockingCorpseMountain(fr, state, desired, context);
+            var blockingCorpseId = FindBlockingCorpseMountain(fr, state, desired, _radius[i]);
             // Гора, к которой юнит идёт ради способности, - не препятствие для атаки, а цель
             if (blockingCorpseId == state.InteractionCorpseId) blockingCorpseId = 0;
 
             if (CheckAttacking(fr, state, config)) {
                 var move = desired;
-                if (!CanMoveTo(fr, state.Team, id, desired, context, sortedIds, map)) {
+                if (!CanMoveTo(fr, i, desired)) {
                     // Путь перекрыт юнитом спереди — пробуем обойти препятствие боком
-                    move = FindAvoidancePosition(fr, state.Team, id, state.Position.Flat, desired, context, sortedIds, map);
+                    move = FindAvoidancePosition(fr, i, state.Position.Flat, desired);
                 }
 
-                if (CanMoveTo(fr, state.Team, id, move, context, sortedIds, map)) {
+                if (CanMoveTo(fr, i, move)) {
                     state.IsMoving = (move - state.Position.Flat).sqrMagnitude > 0.000001f;
                     state.Position = state.Position.WithFlat(move);
                     if (state.IsMoving) {
@@ -86,11 +95,40 @@ public sealed class MovementSystem : ISystem {
                     state.BlockedCorpseId = blockingCorpseId;
                 }
             }
-
-            context.resolvedPosition = state.Position;
         }
 
-        ResolveSeparation(fr, sortedIds);
+        ResolveSeparation(fr, _ids);
+
+        for (var i = 0; i < count; i++) _units[i] = null;
+    }
+
+    private void EnsureCapacity(int count) {
+        if (_units.Length >= count) return;
+        var size = Mathf.NextPowerOfTwo(count);
+        _units = new UnitState[size];
+        _start = new Vector2[size];
+        _radius = new float[size];
+        _ghost = new bool[size];
+    }
+
+    private long CellKey(int cx, int cy) => ((long)cx << 32) ^ (uint)cy;
+
+    private void BuildBuckets(int count) {
+        foreach (var pair in _buckets) {
+            pair.Value.Clear();
+            _bucketPool.Push(pair.Value);
+        }
+
+        _buckets.Clear();
+        for (var i = 0; i < count; i++) {
+            var key = CellKey(Mathf.FloorToInt(_start[i].x / _cellSize), Mathf.FloorToInt(_start[i].y / _cellSize));
+            if (!_buckets.TryGetValue(key, out var list)) {
+                list = _bucketPool.Count > 0 ? _bucketPool.Pop() : new List<int>();
+                _buckets[key] = list;
+            }
+
+            list.Add(i);
+        }
     }
 
     private static readonly float[] AvoidanceAngles = { 35f, -35f, 70f, -70f, 105f, -105f };
@@ -99,16 +137,7 @@ public sealed class MovementSystem : ISystem {
      * Когда прямое движение заблокировано, ищем ближайшее свободное боковое направление:
      * поворачиваем шаг на увеличивающиеся углы в стороны, пока не найдём проходимый.
      */
-    private static Vector2 FindAvoidancePosition(
-        Frame frame,
-        Team unitTeam,
-        int unitId,
-        Vector2 startPosition,
-        Vector2 desiredPosition,
-        MovementContext context,
-        List<int> sortedIds,
-        Dictionary<int, MovementContext> map
-    ) {
+    private Vector2 FindAvoidancePosition(Frame frame, int index, Vector2 startPosition, Vector2 desiredPosition) {
         var step = desiredPosition - startPosition;
         if (step.sqrMagnitude <= 0.000001f) {
             return startPosition;
@@ -116,7 +145,7 @@ public sealed class MovementSystem : ISystem {
 
         // Чётные юниты сначала пробуют одну сторону, нечётные — другую,
         // чтобы колонна расходилась равномерно
-        var side = unitId % 2 == 0 ? 1f : -1f;
+        var side = _ids[index] % 2 == 0 ? 1f : -1f;
 
         for (var i = 0; i < AvoidanceAngles.Length; i++) {
             var angle = AvoidanceAngles[i] * side;
@@ -130,7 +159,7 @@ public sealed class MovementSystem : ISystem {
             var rotated = new Vector2(step.x * cos - step.y * sin, step.x * sin + step.y * cos);
             var candidate = startPosition + rotated;
 
-            if (CanMoveTo(frame, unitTeam, unitId, candidate, context, sortedIds, map)) {
+            if (CanMoveTo(frame, index, candidate)) {
                 return candidate;
             }
         }
@@ -228,61 +257,53 @@ public sealed class MovementSystem : ISystem {
         return true;
     }
 
-    private static bool CanMoveTo(
-        Frame frame,
-        Team unitTeam,
-        int unitId,
-        Vector2 desiredPosition,
-        MovementContext context,
-        List<int> sortedIds,
-        Dictionary<int, MovementContext> map
-    ) {
-        if (IsBlockedByEnemyBase(frame, unitTeam, context.startPosition, desiredPosition, context.radii)) {
+    /**
+     * Можно ли сдвинуть юнита index в desiredPosition: базы, блокирующие спеллы, горы трупов
+     * и другие юниты (по позициям начала тика, только те, что впереди по ходу движения).
+     */
+    private bool CanMoveTo(Frame frame, int index, Vector2 desiredPosition) {
+        var self = _units[index];
+        var start = _start[index];
+        var radius = _radius[index];
+
+        if (IsBlockedByEnemyBase(frame, self.Team, start, desiredPosition, radius)) {
             return false;
         }
 
-        if (IsBlockedBySpell(frame, context.startPosition, desiredPosition, context.radii)) {
+        if (IsBlockedBySpell(frame, start, desiredPosition, radius)) {
             return false;
         }
 
-        if (IsBlockedByCorpseMountain(frame, context.startPosition, desiredPosition, context.radii)) {
+        if (IsBlockedByCorpseMountain(frame, start, desiredPosition, radius)) {
             return false;
         }
 
-        var movementDirection = desiredPosition - context.startPosition;
+        // Невидимость и страх позволяют проходить сквозь юнитов
+        if (_ghost[index]) return true;
+
+        var movementDirection = desiredPosition - start;
         var hasMovement = movementDirection.sqrMagnitude > 0.00001f;
-        var radius = context.radii;
-        var self = frame.Units[unitId];
-        var selfInvisible = self.Abilities.IsInvisible(frame.Tick);
+        var cx = Mathf.FloorToInt(desiredPosition.x / _cellSize);
+        var cy = Mathf.FloorToInt(desiredPosition.y / _cellSize);
 
-        // Fear позволяет проходить сквозь юнитов (в обе стороны)
-        var selfFeared = self.Statuses.Feared;
+        for (var dx = -1; dx <= 1; dx++) {
+            for (var dy = -1; dy <= 1; dy++) {
+                if (!_buckets.TryGetValue(CellKey(cx + dx, cy + dy), out var bucket)) continue;
 
-        for (var i = 0; i < sortedIds.Count; i++) {
-            var otherId = sortedIds[i];
-            if (otherId == unitId) {
-                continue;
-            }
+                for (var k = 0; k < bucket.Count; k++) {
+                    var j = bucket[k];
+                    if (j == index || _ghost[j]) continue;
 
-            // Невидимость позволяет проходить сквозь юнитов в обе стороны
-            var other = frame.Units[otherId];
-            if (selfInvisible || selfFeared || other.Abilities.IsInvisible(frame.Tick) || other.Statuses.Feared) {
-                continue;
-            }
+                    var otherPosition = _start[j];
+                    if (hasMovement && Vector2.Dot(movementDirection, otherPosition - start) <= 0f) {
+                        continue;
+                    }
 
-            var otherPosition = map[otherId].resolvedPosition ?? map[otherId].startPosition;
-
-            if (hasMovement) {
-                var toOther = otherPosition - context.startPosition;
-                if (Vector2.Dot(movementDirection, toOther) <= 0f) {
-                    continue;
+                    var minDistance = radius + _radius[j];
+                    if ((desiredPosition - otherPosition).sqrMagnitude < minDistance * minDistance) {
+                        return false;
+                    }
                 }
-            }
-
-            var otherRadius = map[otherId].radii;
-            var minDistance = radius + otherRadius;
-            if ((desiredPosition - otherPosition).sqrMagnitude < minDistance * minDistance) {
-                return false;
             }
         }
 
@@ -316,14 +337,14 @@ public sealed class MovementSystem : ISystem {
      * Возвращает id горы трупов, перекрывающей путь юнита (или 0). Индентичен проверке
      * блокировки в CanMoveTo, но не отменяет движение — цель ставит TargetSystem.
      */
-    private static int FindBlockingCorpseMountain(Frame frame, UnitState state, Vector2 desired, MovementContext context) {
+    private static int FindBlockingCorpseMountain(Frame frame, UnitState state, Vector2 desired, float unitRadius) {
         foreach (var pair in frame.Corpses) {
             var corpse = pair.Value;
             if (!corpse.IsMountain || corpse.Health <= 0) continue;
 
             var config = frame.FindConfig<CorpseConfig>(corpse.ConfigId);
             var pileRadius = config != null ? config.RadiusFor(corpse.Tier) : 1f;
-            var minDistance = pileRadius + context.radii;
+            var minDistance = pileRadius + unitRadius;
             if (minDistance <= 0f) continue;
 
             // Юнит уже внутри горы — она не считается препятствием, он выходит

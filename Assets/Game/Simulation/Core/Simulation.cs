@@ -1,11 +1,19 @@
 using System;
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 
 public sealed class Simulation {
     public const int TickRate = 60;
 
     private readonly List<ISystem> _systems = new();
+    // Маркеры профайлера по системам (видны в Unity Profiler как "Sim.<Система>")
+    private readonly List<ProfilerMarker> _markers = new();
+
+    // Замер времени систем (дебаг/тесты): накопленные тики Stopwatch по индексу системы
+    public bool CollectTimings { get; set; }
+    public readonly Dictionary<string, double> SystemMilliseconds = new();
+    private readonly System.Diagnostics.Stopwatch _stopwatch = new();
     private readonly CommandQueue _commandQueue = new();
 
     public World World { get; }
@@ -66,6 +74,7 @@ public sealed class Simulation {
 
         for (var i = 0; i < _systems.Count; i++) {
             _systems[i].Init(this);
+            _markers.Add(new ProfilerMarker("Sim." + _systems[i].GetType().Name));
         }
     }
 
@@ -78,10 +87,20 @@ public sealed class Simulation {
         _commandQueue.ExecuteAll(this);
 
         for (var i = 0; i < _systems.Count; i++) {
+            if (CollectTimings) _stopwatch.Restart();
+            _markers[i].Begin();
             try {
                 _systems[i].Run(this, Frame);
             } catch (Exception e) {
                 Debug.LogError(e);
+            } finally {
+                _markers[i].End();
+            }
+
+            if (CollectTimings) {
+                var name = _systems[i].GetType().Name;
+                SystemMilliseconds.TryGetValue(name, out var total);
+                SystemMilliseconds[name] = total + _stopwatch.Elapsed.TotalMilliseconds;
             }
         }
 
