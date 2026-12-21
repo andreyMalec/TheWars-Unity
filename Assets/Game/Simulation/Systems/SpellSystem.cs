@@ -73,6 +73,7 @@ public sealed class SpellSystem : ISystem {
             ExpireTick = fr.Tick + Math.Max(durationTicks, 1),
             NextDamageTick = fr.Tick + SpellUtility.SecondsToTicks(config.damagePeriodSeconds),
             NextStatusTick = fr.Tick + SpellUtility.SecondsToTicks(config.statusPeriodSeconds),
+            NextHealTick = fr.Tick + SpellUtility.SecondsToTicks(config.healPeriodSeconds),
         };
 
         fr.AddSpell(state);
@@ -96,6 +97,14 @@ public sealed class SpellSystem : ISystem {
                     DealDamage(s, fr, spell, config.damagePerPeriod, config.damageSide, null,
                         spell.Radius * spell.Scale);
                     spell.NextDamageTick += period;
+                }
+            }
+
+            if (config.healPerPeriod > 0) {
+                var period = Mathf.Max(1, SpellUtility.SecondsToTicks(config.healPeriodSeconds));
+                while (fr.Tick >= spell.NextHealTick) {
+                    Heal(fr, spell, config.healPerPeriod, config.healSide, spell.Radius * spell.Scale);
+                    spell.NextHealTick += period;
                 }
             }
 
@@ -140,6 +149,21 @@ public sealed class SpellSystem : ISystem {
         var lifetime = spell.ExpireTick - spell.SpawnTick;
         var t = Mathf.Clamp01((fr.Tick - spell.SpawnTick) / (float)lifetime);
         spell.Scale = Mathf.Max(0f, config.scaleCurve.Evaluate(t));
+    }
+
+    /** Лечение юнитов в радиусе (зона/аура лечения). */
+    private static void Heal(Frame fr, SpellState spell, int amount, AffectSide side, float radius) {
+        if (amount <= 0) return;
+        radius = Mathf.Max(0.0001f, radius);
+
+        foreach (var pair in fr.Units) {
+            var unit = pair.Value;
+            if (!unit.IsAlive || unit.Health >= unit.MaxHealth) continue;
+            if (!AffectSideUtility.Allows(side, spell.Team, unit.Team)) continue;
+            if ((unit.Position - spell.Position).sqrMagnitude > radius * radius) continue;
+
+            HealUtility.Heal(fr, unit, amount);
+        }
     }
 
     private void DealDamage(

@@ -46,6 +46,8 @@ public sealed class EconomySystem : ISystem, IEventListener<UnitEvent>, IEventLi
         while (_deaths.Count > 0) {
             var entityId = _deaths.Dequeue();
             if (!fr.TryGetUnit(entityId, out var unit, out var config)) continue;
+            // Призванные не дают награды
+            if (unit.IsSummoned) continue;
             var enemyBase = fr.GetEnemyBase(unit);
             if (enemyBase == null) continue;
             enemyBase.Resources += config.cost;

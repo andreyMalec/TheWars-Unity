@@ -42,6 +42,17 @@ public sealed class MovementSystem : ISystem {
             var config = fr.FindConfig<UnitConfig>(state.ConfigId);
 
             var context = map[id];
+
+            // Отбрасывание: юнит летит по инерции и сам не ходит
+            if (state.KnockbackTicks > 0) {
+                state.KnockbackTicks--;
+                state.Position = state.Position.WithFlat(ClampToField(fr, state.Position.Flat + state.KnockbackVelocity));
+                state.IsMoving = false;
+                context.resolvedPosition = state.Position;
+                map[id] = context;
+                continue;
+            }
+
             var speed = state.Stats.Get(StatType.MoveSpeed);
             var targetPosition = ResolveWalkTarget(fr, state);
             var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
@@ -173,6 +184,19 @@ public sealed class MovementSystem : ISystem {
                 unit.NeedsSeparation = false;
             }
         }
+    }
+
+    /** Отброшенный юнит не вылетает за поле: по X — границы сетки, по Y — между базами. */
+    private static Vector2 ClampToField(Frame fr, Vector2 position) {
+        var bounds = fr.Grid.GetWorldBounds();
+        var minY = bounds.yMin;
+        var maxY = bounds.yMax;
+        foreach (var pair in fr.Bases) {
+            minY = Mathf.Min(minY, pair.Value.Position.y);
+            maxY = Mathf.Max(maxY, pair.Value.Position.y);
+        }
+
+        return new Vector2(Mathf.Clamp(position.x, bounds.xMin, bounds.xMax), Mathf.Clamp(position.y, minY, maxY));
     }
 
     /**

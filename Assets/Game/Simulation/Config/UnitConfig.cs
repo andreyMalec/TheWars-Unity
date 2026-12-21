@@ -58,6 +58,8 @@ public sealed class UnitConfig : ScriptableObject, EntityConfig, TypedEntity {
     [TextArea] public string description;
     public Epoch epoch;
     public EntityType entityType;
+    [Tooltip("Юнит только для призыва (SummonAction): не продаётся в казармах, но доступен в Production")]
+    public bool summonOnly;
     public UnitAttackType attackType;
     [Tooltip("Цена в еде")]
     public int cost;

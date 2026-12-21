@@ -69,6 +69,12 @@ public sealed class SpellConfig : ScriptableObject, EntityConfig {
 
     [ShowIf("_damageOverTime")] public AffectSide damageSide = AffectSide.Enemies;
 
+    [Header("Heal over time")]
+    [Tooltip("Лечение всем подходящим юнитам в радиусе за период; 0 - отключено")]
+    public int healPerPeriod;
+    [ShowIf("_healOverTime")] public float healPeriodSeconds = 1f;
+    [ShowIf("_healOverTime")] public AffectSide healSide = AffectSide.Allies;
+
     [Header("Explosion")]
     public bool explodeOnExpire;
 
@@ -101,6 +107,7 @@ public sealed class SpellConfig : ScriptableObject, EntityConfig {
 
     private bool _independent;
     private bool _damageOverTime;
+    private bool _healOverTime;
     private bool _explode;
     private bool _periodicStatuses;
 
@@ -117,6 +124,9 @@ public sealed class SpellConfig : ScriptableObject, EntityConfig {
 
         _independent = movement == SpellMovementMode.Independent;
         _damageOverTime = damagePerPeriod > 0;
+        healPerPeriod = Mathf.Max(0, healPerPeriod);
+        healPeriodSeconds = Mathf.Max(0f, healPeriodSeconds);
+        _healOverTime = healPerPeriod > 0;
         _explode = explodeOnExpire;
         _periodicStatuses = statusPerPeriod != null && statusPerPeriod.Length > 0;
 

@@ -7,6 +7,9 @@ public sealed class ApplyStatusesAction : AbilityAction {
     [Tooltip("На кого накладывать. Для Self статус должен иметь Side = Allies или Everything")]
     public AbilityActionTarget target = AbilityActionTarget.CurrentTarget;
 
+    [Tooltip("Радиус поиска для MostWoundedAlly")]
+    public float allyRadius = AbilityActionTargetUtility.DefaultAllyRadius;
+
     [Tooltip("Накладывать на одну и ту же цель только один раз за бой (Особое тело)")]
     public bool oncePerTarget;
 
@@ -17,7 +20,7 @@ public sealed class ApplyStatusesAction : AbilityAction {
     public override void Execute(Simulation s, Frame fr, UnitState unit, AbilityTriggerRuntime runtime) {
         if (statuses == null || statuses.Length == 0) return;
 
-        var targetId = AbilityActionTargetUtility.Resolve(target, unit, runtime);
+        var targetId = AbilityActionTargetUtility.Resolve(fr, target, unit, runtime, allyRadius);
         if (targetId == 0) {
             SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} {name}: нет цели ({target})");
             return;

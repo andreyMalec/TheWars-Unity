@@ -31,7 +31,7 @@ public sealed class ConfigDatabase : ScriptableObject {
 
     /** Тестовый конфиг: юнит без эпохи (сгенерированные "U ..." для сценариев и дебаг-меню). */
     public static bool IsDebugConfig(ScriptableObject item) {
-        return item is UnitConfig unit && unit.epoch == null;
+        return item is UnitConfig unit && unit.epoch == null && !unit.summonOnly;
     }
 
     public void RebuildCache() {
@@ -59,6 +59,8 @@ public sealed class ConfigDatabase : ScriptableObject {
                 var item = (EntityConfig)config.items[j];
                 _byId[type][item.id] = item;
                 // Конфиги без эпохи (тестовые юниты) доступны только по id, в магазин не попадают
+                // Призываемые юниты в магазин не попадают
+                if (config.items[j] is UnitConfig { summonOnly: true }) continue;
                 if (config.items[j] is TypedEntity typed && typed._epoch != null) {
                     if (!_byEpochAndType[type].ContainsKey(typed._epoch)) {
                         _byEpochAndType[type][typed._epoch] = new Dictionary<EntityType, EntityConfig>();
@@ -100,6 +102,17 @@ public sealed class ConfigDatabase : ScriptableObject {
         }
 
         Debug.Log($"[ConfigDatabase] Invalidated");
+    }
+
+    /** Регистрирует созданный в рантайме конфиг по id (тесты, дебаг); пропадает при RebuildCache. */
+    public void RegisterRuntime<T>(T config) where T : ScriptableObject, EntityConfig {
+        var type = typeof(T);
+        if (!_byId.TryGetValue(type, out var map)) {
+            map = new Dictionary<ConfigId, EntityConfig>();
+            _byId[type] = map;
+        }
+
+        map[config.id] = config;
     }
 
     /** Все конфиги типа (для дебаг-меню и тестовых сценариев). */

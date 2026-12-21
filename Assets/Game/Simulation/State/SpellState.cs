@@ -16,4 +16,5 @@ public sealed class SpellState {
     public int ExpireTick;
     public int NextDamageTick;
     public int NextStatusTick;
+    public int NextHealTick;
 }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
+public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent>, IEventListener<PhaseEvent> {
     private enum RawKind {
         DamageTaken,
         AttackExecuted,
@@ -33,9 +33,19 @@ public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
     private readonly List<RawEvent> _pending = new();
     private readonly List<RawEvent> _events = new();
     private readonly List<AbilityEvent> _unitEvents = new();
+    // Снимок юнитов тика: действия (призыв) могут добавлять юнитов во время обхода
+    private readonly List<UnitState> _unitsSnapshot = new();
+
+    // Бой только что начался: в ближайшем тике всем юнитам придёт событие BattleStarted
+    private bool _battleStarted;
 
     public void Init(Simulation simulation) {
-        simulation.Events.Subscribe(this);
+        simulation.Events.Subscribe((IEventListener<UnitEvent>)this);
+        simulation.Events.Subscribe((IEventListener<PhaseEvent>)this);
+    }
+
+    public void OnEvent(PhaseEvent e) {
+        _battleStarted = e.Phase == GamePhase.Battle;
     }
 
     public void Run(Simulation s, Frame fr) {
@@ -86,13 +96,22 @@ public sealed class AbilitySystem : ISystem, IEventListener<UnitEvent> {
         _events.AddRange(_pending);
         _pending.Clear();
 
+        var battleStarted = _battleStarted;
+        _battleStarted = false;
+
         if (fr.Units.Count == 0) return;
 
+        _unitsSnapshot.Clear();
         foreach (var pair in fr.Units) {
-            var unit = pair.Value;
+            _unitsSnapshot.Add(pair.Value);
+        }
+
+        for (var u = 0; u < _unitsSnapshot.Count; u++) {
+            var unit = _unitsSnapshot[u];
             if (!unit.IsAlive) continue;
 
             CollectUnitEvents(fr, unit);
+            if (battleStarted) _unitEvents.Add(new AbilityEvent(AbilityEventKind.BattleStarted, 0));
 
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
             if (config == null) continue;

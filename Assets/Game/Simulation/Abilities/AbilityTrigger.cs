@@ -49,6 +49,8 @@ public enum AbilityEventKind {
     EnemyAppeared,
     // На поле появился союзник
     AllyAppeared,
+    // Начался бой (одно событие в первом тике боя)
+    BattleStarted,
 }
 
 public readonly struct AbilityEvent {

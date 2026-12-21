@@ -17,7 +17,8 @@ public sealed class DeathSystem : ISystem {
                 unit.DeathTick = fr.Tick;
                 SimLog.Log(LogCategory.Death,
                     $"{SimLog.Name(unit)} погиб, убийца {SimLog.Name(unit.LastDamageSourceId)}");
-                EnqueueCorpse(s, unit);
+                // Призванные исчезают без трупа
+                if (!unit.IsSummoned) EnqueueCorpse(s, unit);
                 EnqueuePoisonClouds(s, fr, unit);
                 s.Events.Publish(new UnitEvent.DeathStarted(unit.Id));
                 s.Events.Publish(new UnitEvent.Died(unit.Id, OriginalTeam(unit), unit.LastDamageSourceId));

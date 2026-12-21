@@ -33,8 +33,15 @@ public sealed class UnitState : Damageable {
     public int TrackedTargetId;
     // Трупы, через которые юнит проходит сейчас (для "при пересечении трупа")
     public readonly HashSet<int> TouchingCorpses = new();
-    // Воскрешён посреди боя без свободной клетки: удаляется после боя
+    // Воскрешён посреди боя без свободной клетки или призван: удаляется после боя
     public bool Temporary;
+    // Кто призвал (0 — не призванный). Призванные не дают награды и не оставляют трупов
+    public int SummonerId;
+    public bool IsSummoned => SummonerId != 0;
+
+    // Отбрасывание: смещение за тик и сколько тиков осталось (в это время юнит не ходит сам)
+    public Vector2 KnockbackVelocity;
+    public int KnockbackTicks;
 
     // Charm подменяет команду юнита; здесь хранится исходная для восстановления
     public bool CharmedByStatus;

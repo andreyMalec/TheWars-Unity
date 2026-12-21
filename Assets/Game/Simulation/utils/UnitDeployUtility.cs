@@ -101,6 +101,8 @@ public static class UnitDeployUtility {
         unit.LastTargetPosition = unit.Position;
         unit.Direction = unit.Team == Team.Left ? UnitDirection.Right : UnitDirection.Left;
         unit.IsMoving = false;
+        unit.KnockbackTicks = 0;
+        unit.KnockbackVelocity = Vector2.zero;
         unit.TargetEntityId = 0;
         unit.Attack = new AttackState {
             RecoveryTick = fr.Tick + 1,
