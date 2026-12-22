@@ -43,7 +43,7 @@ public sealed class FramePresenter : MonoBehaviour, IEventListener<UnitEvent>, I
         PresentCorpses();
         var fr = _simulation.Frame;
         // -1 — у фазы нет таймера
-        _uiView.PresentPhase(fr.Phase, fr.IsPhaseTimed ? fr.PhaseSecondsRemaining : -1f);
+        _uiView.PresentPhase(fr.Phase, fr.IsPhaseTimed ? fr.PhaseSecondsRemaining : -1f, fr.Round);
     }
 
     public void OnEvent(UnitEvent e) {

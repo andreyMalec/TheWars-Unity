@@ -14,20 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWars.Simulation::BaseConfig
   epoch: {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}
   entityType: 0
-  startHealth: 600
-  startResources: 20
-  incomePerPhase: 5
-  upgradeCost: 200
+  startHealth: 800
+  startResources: 0
+  incomePerPhase: 60
+  upgradeCost: 5400
   slotCost:
   - key: 0
     value: 0
   - key: 1
-    value: 1
+    value: 20
   - key: 2
-    value: 5
+    value: 40
   - key: 3
-    value: 10
-  healthPerUpgrade: 250
+    value: 80
+  healthPerUpgrade: 450
   colliderSize: {x: 2.3225098, y: 7.3716135}
   colliderOffset: {x: 0.11800599, y: 0.03125179}
   slotPositions:

@@ -36,7 +36,7 @@ MonoBehaviour:
       turretDamage: 0
       turretRange: 0
       turretAttackSpeed: 0
-      income: 5
+      income: 20
   - cost: 40
     extraCost:
     - type: 1
@@ -52,7 +52,7 @@ MonoBehaviour:
       turretDamage: 0
       turretRange: 0
       turretAttackSpeed: 0
-      income: 3
+      income: 20
   - cost: 60
     extraCost:
     - type: 1
@@ -68,7 +68,7 @@ MonoBehaviour:
       turretDamage: 0
       turretRange: 0
       turretAttackSpeed: 0
-      income: 3
+      income: 20
   - cost: 80
     extraCost:
     - type: 2

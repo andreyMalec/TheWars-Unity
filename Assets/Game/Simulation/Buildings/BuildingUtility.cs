@@ -60,12 +60,16 @@ public static class BuildingUtility {
         return StateOf(baseState, architect).DisplayTier(architect) >= config.requiredArchitectTier;
     }
 
-    /** Найм юнита разрешён: его казарма построена (юниты без эпохи и без казармы — без ограничений). */
+    /**
+     * Найм юнита разрешён: его казарма построена и прокачана до его эпохи — нанимает ровно его
+     * (юниты без эпохи — без ограничений; без казармы — по эпохе базы).
+     */
     public static bool CanHire(Frame fr, BaseState baseState, UnitConfig unit) {
         if (unit == null) return false;
         if (unit.epoch == null) return true;
         var building = fr.Layout.FindUnitBuilding(unit.entityType);
-        return building == null || IsActive(fr, baseState, building);
+        if (building == null) return IsEpochReached(fr, baseState, unit.epoch);
+        return IsActive(fr, baseState, building) && HiredUnit(fr, baseState, building) == unit;
     }
 
     /** Турели и слоты доступны, только если построена мастерская башен (если она есть в раскладке). */
@@ -74,10 +78,49 @@ public static class BuildingUtility {
         return towers == null || IsActive(fr, baseState, towers);
     }
 
-    /** Юнит, которого нанимает казарма в текущей эпохе базы. */
+    /**
+     * Юнит, которого нанимает казарма. Новый юнит эпохи открывается не сменой эпохи базы, а прокачкой
+     * казармы: первым тиром, который требует эту эпоху. До тех пор казарма нанимает юнита прошлой эпохи.
+     */
     public static UnitConfig HiredUnit(Frame fr, BaseState baseState, BuildingConfig building) {
         if (building == null || building.kind != BuildingKind.Units || baseState.Epoch == null) return null;
-        return fr.FindConfig<UnitConfig>(baseState.Epoch, building.unitType);
+        var epochs = fr.Epoches();
+        var current = EpochIndex(fr, baseState.Epoch);
+        var unlocked = Mathf.Min(UnlockedEpochIndex(fr, baseState, building), current);
+        for (var e = unlocked; e >= 0; e--) {
+            var unit = fr.FindConfig<UnitConfig>(epochs[e], building.unitType);
+            if (unit != null) return unit;
+        }
+
+        // Тип появляется позже прокачанной эпохи (казарму построили, когда он уже был) — самый ранний доступный
+        for (var e = unlocked + 1; e <= current; e++) {
+            var unit = fr.FindConfig<UnitConfig>(epochs[e], building.unitType);
+            if (unit != null) return unit;
+        }
+
+        return null;
+    }
+
+    /** До какой эпохи прокачана казарма: самая поздняя requiredEpoch среди построенных тиров. */
+    public static int UnlockedEpochIndex(Frame fr, BaseState baseState, BuildingConfig building) {
+        var unlocked = Mathf.Max(0, EpochIndex(fr, building.availableFromEpoch));
+        var state = StateOf(baseState, building);
+        if (!state.IsBuilt || building.tiers == null) return unlocked;
+        var last = Mathf.Min(state.Tier, building.tiers.Length - 1);
+        for (var t = 0; t <= last; t++) {
+            unlocked = Mathf.Max(unlocked, EpochIndex(fr, building.tiers[t].requiredEpoch));
+        }
+
+        return unlocked;
+    }
+
+    /** Юнит, которого откроет тир tier казармы (null — тир нового юнита не открывает). */
+    public static UnitConfig UnitUnlockedByTier(Frame fr, BaseState baseState, BuildingConfig building, int tier) {
+        if (building == null || building.kind != BuildingKind.Units || building.tiers == null) return null;
+        if (tier < 0 || tier >= building.tiers.Length) return null;
+        var epoch = building.tiers[tier].requiredEpoch;
+        if (epoch == null || EpochIndex(fr, epoch) <= UnlockedEpochIndex(fr, baseState, building)) return null;
+        return fr.FindConfig<UnitConfig>(epoch, building.unitType);
     }
 
     // ---------- Бонусы ----------

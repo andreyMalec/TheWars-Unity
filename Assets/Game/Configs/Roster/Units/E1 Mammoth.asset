@@ -20,11 +20,11 @@ MonoBehaviour:
   attackType: 0
   cost: 40
   extraCost: []
-  maxHealth: 320
+  maxHealth: 350
   spawnTicks: 120
   speed: 3.5
-  damage: 14
-  attackRangeMelee: 1.5
+  damage: 18
+  attackRangeMelee: 4
   attackRangeRanged: 4.7188716
   canAttackWhileWalking: 0
   projectileConfig: {fileID: 0}
@@ -65,18 +65,20 @@ MonoBehaviour:
   targetingStrategy: {fileID: 0}
   priorityTags: []
   excludedTags: []
-  lockTarget: 0
+  lockTarget: 1
   collider:
-  - {x: -0.1197062, y: 3.2187035}
-  - {x: -0.6118876, y: 2.4143624}
-  - {x: -0.6217304, y: -0.010705799}
-  - {x: 0.43343315, y: -0.0098570585}
-  - {x: 0.6461676, y: 0.54129064}
-  - {x: 0.79837537, y: 2.7539072}
+  - {x: 1.6784152, y: 5.157832}
+  - {x: -0.22183526, y: 4.783639}
+  - {x: -2.8898432, y: 3.2577913}
+  - {x: -3.1851618, y: 0.39330333}
+  - {x: -0.055824697, y: -0.07754982}
+  - {x: 1.066117, y: 0.5561562}
+  - {x: 1.3745055, y: 1.431254}
+  - {x: 2.156645, y: 1.9367075}
   colliderBox:
-  - {x: -0.6217304, y: -0.010705799}
-  - {x: 0.79837537, y: 3.2187035}
-  movementCenter: {x: 0.64000005, y: 0}
+  - {x: -3.1851618, y: -0.07754982}
+  - {x: 2.156645, y: 5.157832}
+  movementCenter: {x: 2.8, y: 0}
   attackTicks:
     standingMelee:
     - type: 0
@@ -86,4 +88,4 @@ MonoBehaviour:
     standingRanged: []
     walkingRanged: []
   projectilePosition: {x: 0, y: 0}
-  prefab: {fileID: 9172579707124366618, guid: 0bd59bc0f5ed049449c7cb608f68cb5a, type: 3}
+  prefab: {fileID: 9172579707124366618, guid: fed10052572c1ed44a767502fba26493, type: 3}

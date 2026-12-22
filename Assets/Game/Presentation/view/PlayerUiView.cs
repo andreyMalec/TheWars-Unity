@@ -17,6 +17,7 @@ public class PlayerUiView : MonoBehaviour {
     private ConfigDatabase _db;
     private GamePhase _phase = GamePhase.Buy;
     private float _phaseSecondsRemaining;
+    private int _round = 1;
 
     public void Bind(ConfigDatabase db) {
         _db = db;
@@ -27,14 +28,15 @@ public class PlayerUiView : MonoBehaviour {
         epochProgressBar.Present(state);
     }
 
-    public void PresentPhase(GamePhase phase, float secondsRemaining) {
+    public void PresentPhase(GamePhase phase, float secondsRemaining, int round) {
+        _round = round;
         _phase = phase;
         _phaseSecondsRemaining = secondsRemaining;
     }
 
     private void Update() {
         if (phaseText == null) return;
-        var label = _phase == GamePhase.Buy ? "ЗАКУПКА" : "БОЙ";
+        var label = $"<size=70%>РАУНД {_round}</size>\n{(_phase == GamePhase.Buy ? "ЗАКУПКА" : "БОЙ")}";
         if (_phaseSecondsRemaining < 0f) {
             phaseText.text = label;
         } else {

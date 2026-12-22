@@ -160,6 +160,10 @@ public sealed class AiDebugMenu : MonoBehaviour {
 
         GUILayout.Label($"Ресурсы: {baseState.Resources}   Эпоха: {(baseState.Epoch != null ? baseState.Epoch.Name : "-")}");
         GUILayout.Label($"HP базы: {baseState.Health}/{baseState.MaxHealth}");
+        if (SelectedTeam == AISystem.AiTeam) {
+            GUILayout.Label($"ИИ: {AISystem.LastDecision}");
+            if (!string.IsNullOrEmpty(AISystem.LastReserve)) GUILayout.Label($"Резерв: {AISystem.LastReserve}");
+        }
 
         var units = 0;
         foreach (var pair in fr.Units) {

@@ -42,6 +42,7 @@ public sealed class PhaseSystem : ISystem {
     }
 
     private static void EndBattle(Simulation s, Frame fr) {
+        fr.NextRound();
         fr.SetPhase(GamePhase.Buy, 0);
         // Выжившие возвращаются на исходные клетки и полностью восстанавливаются
         UnitDeployUtility.ResetUnitsAfterBattle(s, fr);

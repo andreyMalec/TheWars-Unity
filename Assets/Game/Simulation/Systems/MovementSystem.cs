@@ -42,7 +42,7 @@ public sealed class MovementSystem : ISystem {
 
             var speed = state.Stats.Get(StatType.MoveSpeed);
             var targetPosition = ResolveWalkTarget(fr, state);
-            var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
+            var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, ResolveStopRange(fr, state, config));
             state.Direction = UnitColliderUtility.ResolveDirection(state.Direction, desired.x - state.Position.x);
         }
 
@@ -64,7 +64,7 @@ public sealed class MovementSystem : ISystem {
 
             var speed = state.Stats.Get(StatType.MoveSpeed);
             var targetPosition = ResolveWalkTarget(fr, state);
-            var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, StopRange);
+            var desired = CalculateDesiredPosition(state.Position, targetPosition, speed, dt, ResolveStopRange(fr, state, config));
             // Запоминаем гору трупов, перекрывающую путь: юнит должен её сломать
             var blockingCorpseId = FindBlockingCorpseMountain(fr, state, desired, _radius[i]);
             // Гора, к которой юнит идёт ради способности, - не препятствие для атаки, а цель
@@ -141,6 +141,26 @@ public sealed class MovementSystem : ISystem {
         var step = desiredPosition - startPosition;
         if (step.sqrMagnitude <= 0.000001f) {
             return startPosition;
+        }
+
+        // Скольжение: убираем из шага составляющую в сторону мешающего соседа (до двух соседей).
+        // Без этого юниты, идущие в одну точку, сходятся плечом к плечу и замирают: шаг вперёд
+        // чуть смещён к соседу, а крупные углы обхода упираются в соседа с другой стороны.
+        var slide = step;
+        CanMoveTo(frame, index, desiredPosition, out var blocker);
+        for (var attempt = 0; attempt < 2 && blocker >= 0; attempt++) {
+            var normal = _start[blocker] - startPosition;
+            if (normal.sqrMagnitude <= 0.000001f) break;
+            normal.Normalize();
+            var into = Vector2.Dot(slide, normal);
+            if (into <= 0f) break;
+            slide -= normal * into;
+            if (slide.sqrMagnitude <= 0.000001f) break;
+
+            var candidate = startPosition + slide;
+            if (CanMoveTo(frame, index, candidate, out blocker)) {
+                return candidate;
+            }
         }
 
         // Чётные юниты сначала пробуют одну сторону, нечётные — другую,
@@ -242,6 +262,23 @@ public sealed class MovementSystem : ISystem {
         return fr.TryGetEntityPosition(unit.TargetEntityId, out var targetPosition) ? targetPosition : fr.GetEnemyBasePosition(unit);
     }
 
+    // Запас, чтобы стрелок останавливался чуть внутри дальности, а не на самой границе
+    private const float RangedStopMargin = 0.05f;
+
+    /**
+     * На каком расстоянии от центра цели остановиться. Дальнобойный не подходит ближе дальности атаки:
+     * встаёт, как только цель в радиусе выстрела. Испуганный бежит, а к горе трупов ради способности идёт вплотную.
+     */
+    private static float ResolveStopRange(Frame fr, UnitState unit, UnitConfig config) {
+        if (config.attackType != UnitAttackType.Ranged || config.attackRangeRanged <= 0f) return StopRange;
+        if (unit.Statuses.Feared || unit.TargetEntityId == 0) return StopRange;
+        if (unit.InteractionCorpseId != 0 && unit.TargetEntityId == unit.InteractionCorpseId) return StopRange;
+        if (!fr.IsAlive(unit.TargetEntityId)) return StopRange;
+
+        var reach = config.attackRangeRanged + fr.GetEntityRadius(unit.TargetEntityId) - RangedStopMargin;
+        return Mathf.Max(StopRange, reach);
+    }
+
     private static bool CheckAttacking(Frame fr, UnitState unit, UnitConfig config) {
         // Испуганный юнит не останавливается на атаку - он бежит
         if (unit.Statuses.Feared) return true;
@@ -262,6 +299,12 @@ public sealed class MovementSystem : ISystem {
      * и другие юниты (по позициям начала тика, только те, что впереди по ходу движения).
      */
     private bool CanMoveTo(Frame frame, int index, Vector2 desiredPosition) {
+        return CanMoveTo(frame, index, desiredPosition, out _);
+    }
+
+    /** blocker — индекс юнита, который мешает (-1, если мешает не юнит или ничего). */
+    private bool CanMoveTo(Frame frame, int index, Vector2 desiredPosition, out int blocker) {
+        blocker = -1;
         var self = _units[index];
         var start = _start[index];
         var radius = _radius[index];
@@ -301,6 +344,7 @@ public sealed class MovementSystem : ISystem {
 
                     var minDistance = radius + _radius[j];
                     if ((desiredPosition - otherPosition).sqrMagnitude < minDistance * minDistance) {
+                        blocker = j;
                         return false;
                     }
                 }

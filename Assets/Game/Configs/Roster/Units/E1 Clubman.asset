@@ -18,12 +18,12 @@ MonoBehaviour:
   entityType: 0
   summonOnly: 0
   attackType: 0
-  cost: 10
+  cost: 15
   extraCost: []
   maxHealth: 100
   spawnTicks: 60
   speed: 5
-  damage: 12
+  damage: 10
   attackRangeMelee: 1.5
   attackRangeRanged: 4.7188716
   canAttackWhileWalking: 0
@@ -76,7 +76,7 @@ MonoBehaviour:
   colliderBox:
   - {x: -0.43252182, y: -0.017078042}
   - {x: 0.8342991, y: 3.2003465}
-  movementCenter: {x: 0.64000005, y: 0}
+  movementCenter: {x: 0.8, y: 0}
   attackTicks:
     standingMelee:
     - type: 0
@@ -86,4 +86,4 @@ MonoBehaviour:
     standingRanged: []
     walkingRanged: []
   projectilePosition: {x: 0, y: 0}
-  prefab: {fileID: 9172579707124366618, guid: f06356ac13ae6c0498afaa927424ebaa, type: 3}
+  prefab: {fileID: 9172579707124366618, guid: 093cf37183555ff46bd18bf4ffce9d7c, type: 3}

@@ -20,24 +20,14 @@ MonoBehaviour:
   extraCost:
   - type: 0
     amount: 5
-  - type: 1
-    amount: 5
-  - type: 2
-    amount: 5
-  - type: 3
-    amount: 5
-  - type: 4
-    amount: 5
-  - type: 5
-    amount: 5
-  attackRange: 50
+  attackRange: 35
   damage: 20
   rotateToTarget: 1
   projectileConfig: {fileID: 11400000, guid: 5d17898f5837a0a4a8bcfcad9d6163be, type: 2}
-  targetingStrategy: {fileID: 11400000, guid: 7e47e14f6234812449ad6c0d10d3fc55, type: 2}
+  targetingStrategy: {fileID: 0}
   priorityTags: []
   excludedTags: []
-  lockTarget: 0
+  lockTarget: 1
   attackTicks:
   - type: 0
     value: 30

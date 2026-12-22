@@ -8,7 +8,7 @@ using UnityEngine;
 /**
  * Хук автоматизации для внешних инструментов: опрашивает файл Temp/ClaudeAutomation/request.txt
  * и выполняет команду, результат пишет в Temp/ClaudeAutomation/result.txt.
- * Команды: generate | roster | layout | tests [фильтр имени] | play <сценарий> | play-production | stop | refresh
+ * Команды: generate | roster | bases | layout | tests [фильтр имени] | play <сценарий> | play-production | stop | refresh
  */
 [InitializeOnLoad]
 public static class ClaudeAutomation {
@@ -41,6 +41,9 @@ public static class ClaudeAutomation {
                     break;
                 case "roster":
                     Write("result.txt", "roster OK: " + RosterGenerator.Generate());
+                    break;
+                case "bases":
+                    Write("result.txt", "bases OK: " + BaseBalanceGenerator.Generate());
                     break;
                 case "layout":
                     Write("result.txt", "layout OK: " + BaseLayoutAssetGenerator.Generate());

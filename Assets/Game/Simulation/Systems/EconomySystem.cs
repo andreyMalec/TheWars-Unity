@@ -1,7 +1,11 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>
 /// Экономика: награды за убийства юнитов и доход после фазы боя.
+/// Награда за убийство — цена юнита в еде x доля x камбэк-множитель: убивать юнитов более богатого
+/// противника выгоднее, более бедного — менее выгодно (см. EconomyUtility). Прогресс эпохи
+/// (ResourcesCollected) растёт на полную цену юнита, без множителя.
 /// </summary>
 public sealed class EconomySystem : ISystem, IEventListener<UnitEvent>, IEventListener<PhaseEvent> {
     private readonly Queue<int> _deaths = new();
@@ -14,7 +18,7 @@ public sealed class EconomySystem : ISystem, IEventListener<UnitEvent>, IEventLi
 
     public void Run(Simulation s, Frame fr) {
         _frame = fr;
-        RewardKill(fr);
+        RewardKill(s, fr);
     }
 
     public void OnEvent(UnitEvent e) {
@@ -42,16 +46,23 @@ public sealed class EconomySystem : ISystem, IEventListener<UnitEvent>, IEventLi
         }
     }
 
-    private void RewardKill(Frame fr) {
+    private void RewardKill(Simulation s, Frame fr) {
         while (_deaths.Count > 0) {
             var entityId = _deaths.Dequeue();
             if (!fr.TryGetUnit(entityId, out var unit, out var config)) continue;
             // Призванные не дают награды
             if (unit.IsSummoned) continue;
-            var enemyBase = fr.GetEnemyBase(unit);
-            if (enemyBase == null) continue;
-            enemyBase.Resources += config.cost;
-            enemyBase.ResourcesCollected += config.cost;
+            var killerBase = fr.GetEnemyBase(unit);
+            if (killerBase == null) continue;
+            var victimTeam = unit.CharmedByStatus ? unit.CharmOriginalTeam : unit.Team;
+            if (!fr.TryFindBaseByTeam(victimTeam, out var victimBase)) continue;
+
+            var multiplier = EconomyUtility.ComebackMultiplier(s, fr, killerBase, victimBase);
+            var reward = Mathf.RoundToInt(config.cost * EconomyUtility.KillRewardShare(s.World) * multiplier);
+            killerBase.Resources += reward;
+            killerBase.ResourcesCollected += config.cost;
+            SimLog.Log(LogCategory.Death,
+                $"Награда {killerBase.Team} за {SimLog.Name(unit)}: {reward} еды (x{multiplier:0.00} камбэк)");
         }
     }
 }

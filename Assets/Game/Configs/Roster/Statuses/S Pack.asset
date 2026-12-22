@@ -20,7 +20,7 @@ MonoBehaviour:
   damagePerPeriod: 1
   stat: 1
   modifierMode: 1
-  modifierValue: 0.2
+  modifierValue: 0.1
   flags: 0
   wakesOnDamage: 1
   chance: 0.5

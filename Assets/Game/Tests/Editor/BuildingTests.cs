@@ -103,6 +103,32 @@ public sealed class BuildingTests {
         Assert.AreEqual(0, BarracksState.Specialization);
     }
 
+    /** Новый юнит открывается не сменой эпохи, а тиром казармы, требующим эту эпоху. */
+    [Test]
+    public void NewEpochUnitUnlockedByBarracksTier() {
+        var oldUnit = Unit;
+        var newUnit = _db.GetConfig<UnitConfig>(_db.Epoches[1], EntityType.Type1);
+        Assert.IsNotNull(newUnit, "Нет юнита Type1 во второй эпохе");
+
+        Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
+        while (BarracksState.Tier < ReachableTier(Barracks)) Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
+
+        _base.Epoch = _db.Epoches[1];
+        Assert.AreEqual(oldUnit, BuildingUtility.HiredUnit(_sim.Frame, _base, Barracks), "Смена эпохи не меняет юнита");
+        Assert.IsFalse(BuildingUtility.CanHire(_sim.Frame, _base, newUnit));
+        Run(new BuyUnitCommand(Team.Left, newUnit, 1));
+        Assert.AreEqual(0, _base.Hand.CountOf(newUnit.id), "Новый юнит ещё закрыт");
+
+        var unlockTier = BarracksState.Tier + 1;
+        Assert.AreEqual(newUnit, BuildingUtility.UnitUnlockedByTier(_sim.Frame, _base, Barracks, unlockTier));
+        Run(new UpgradeBuildingCommand(Team.Left, Barracks.id));
+        Assert.AreEqual(unlockTier, BarracksState.Tier);
+        Assert.AreEqual(newUnit, BuildingUtility.HiredUnit(_sim.Frame, _base, Barracks));
+        Assert.IsFalse(BuildingUtility.CanHire(_sim.Frame, _base, oldUnit), "Старый юнит больше не нанимается");
+        Run(new BuyUnitCommand(Team.Left, newUnit, 1));
+        Assert.AreEqual(1, _base.Hand.CountOf(newUnit.id));
+    }
+
     private int ReachableTier(BuildingConfig config) {
         var tier = -1;
         while (tier + 1 < config.tiers.Length &&

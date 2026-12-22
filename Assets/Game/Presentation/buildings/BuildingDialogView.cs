@@ -260,6 +260,11 @@ public sealed class BuildingDialogView : MonoBehaviour {
                 UiKit.Text(section, $"{BuildingConfig.TierName(next)}: {tier.bonus.Describe(Income(config))}", 12f);
             }
 
+            var newUnit = BuildingUtility.UnitUnlockedByTier(Frame, baseState, config, next);
+            if (newUnit != null) {
+                UiKit.Text(section, $"Открывает найм: <b>{newUnit.Name}</b>", 12f, FontStyles.Normal, UiKit.GoodText);
+            }
+
             UiKit.Text(section, $"Цена: {ResourceIcons.Format(price)}", 12f, FontStyles.Normal, UiKit.MutedText);
             var requirement = UiKit.Text(section, "", 11f, FontStyles.Normal, UiKit.WarnText);
             var button = UiKit.Button(section, label,
@@ -361,6 +366,20 @@ public sealed class BuildingDialogView : MonoBehaviour {
         if (unit == null) {
             UiKit.Text(section, "В текущей эпохе нет юнитов этого типа.", 12f, FontStyles.Normal, UiKit.MutedText);
             return;
+        }
+
+        // Юнит текущей эпохи ещё не открыт: подсказка, какой тир его даст
+        if (config.tiers != null) {
+            for (var t = state.Tier + 1; t < config.tiers.Length; t++) {
+                var locked = BuildingUtility.UnitUnlockedByTier(Frame, baseState, config, t);
+                if (locked == null) continue;
+                if (BuildingUtility.IsEpochReached(Frame, baseState, config.tiers[t].requiredEpoch)) {
+                    UiKit.Text(section, $"<b>{locked.Name}</b> откроется на {BuildingConfig.TierName(t)}", 12f,
+                        FontStyles.Normal, UiKit.WarnText);
+                }
+
+                break;
+            }
         }
 
         var info = UiKit.Row(section, 8f);

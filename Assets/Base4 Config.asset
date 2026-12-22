@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cd0ff2cb96d43f58e80d5f21f706579, type: 3}
+  m_Name: Base4 Config
+  m_EditorClassIdentifier: TheWars.Simulation::BaseConfig
+  epoch: {fileID: 11400000, guid: dfb1a43d7bff9264abfab22f961caa1c, type: 2}
+  entityType: 0
+  startHealth: 2000
+  startResources: 0
+  incomePerPhase: 100
+  upgradeCost: 21000
+  slotCost:
+  - key: 0
+    value: 0
+  - key: 1
+    value: 20
+  - key: 2
+    value: 40
+  - key: 3
+    value: 80
+  healthPerUpgrade: 0
+  colliderSize: {x: 2.3225098, y: 7.3716135}
+  colliderOffset: {x: 0.11800599, y: 0.03125179}
+  slotPositions:
+  - {x: -0.84, y: 2.1}
+  - {x: -0.932, y: 4.45}
+  - {x: -0.932, y: 6.46}
+  - {x: -0.932, y: 8.544}
+  prefab: {fileID: 9172579707124366618, guid: 127a2cd28ca4d174492368a17dc62e07, type: 3}

@@ -62,11 +62,22 @@ public sealed class DamageSystem : ISystem {
         }
     }
 
+    /**
+     * Обычный снаряд попадает только в свою цель и пролетает сквозь остальных юнитов.
+     * Снаряд с пробитием (pierceCount > 0) и бумеранг задевают всех врагов на пути.
+     */
+    public static bool HitsOnlyTarget(ProjectileConfig config) {
+        return config.pierceCount <= 0 && config.boomerangDistance <= 0f;
+    }
+
     private void TryDamageUnits(Simulation s, Frame fr, ProjectileState projectile, ProjectileConfig config) {
         var isBoomerang = config.boomerangDistance > 0f;
+        var onlyTarget = HitsOnlyTarget(config);
+        if (onlyTarget && !fr.Units.ContainsKey(projectile.TargetEntityId)) return;
 
         foreach (var pair in fr.Units) {
             var unit = pair.Value;
+            if (onlyTarget && unit.Id != projectile.TargetEntityId) continue;
             if (unit.Team == projectile.Team) continue;
             if (!unit.IsAlive) continue;
             if (unit.Abilities.IsInvisible(fr.Tick)) continue;

@@ -529,6 +529,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheWars.Bootstrap::GameStartup
   playerUiPrefab: {fileID: 9134745123091085447, guid: 2f8e910deb245014ab4a5adc288eb8fc, type: 3}
   configDatabase: {fileID: 11400000, guid: 267f00894bc9a0142a075350d6dd0c39, type: 2}
+  launchMode: 0
   cameraPadding: 4
   cameraPitch: 30
   cameraYaw: 45
@@ -612,7 +613,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 35, y: 50, z: 1}
+  m_Size: {x: 350, y: 500, z: 1}
   m_Center: {x: 0, y: 0, z: 0.5}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

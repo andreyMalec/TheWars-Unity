@@ -28,6 +28,12 @@ public sealed class Frame {
     public float DeltaTime { get; private set; }
 
     public GamePhase Phase { get; private set; } = GamePhase.Buy;
+    // Номер раунда (закупка + бой), с 1; увеличивается по окончании боя
+    public int Round { get; private set; } = 1;
+
+    public void NextRound() {
+        Round++;
+    }
     public int PhaseTicksRemaining { get; private set; }
     public int PhaseTotalTicks { get; private set; }
 
