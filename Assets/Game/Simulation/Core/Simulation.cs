@@ -7,6 +7,7 @@ public sealed class Simulation {
     public const int TickRate = 60;
 
     private readonly List<ISystem> _systems = new();
+    public IReadOnlyList<ISystem> Systems => _systems;
     // Маркеры профайлера по системам (видны в Unity Profiler как "Sim.<Система>")
     private readonly List<ProfilerMarker> _markers = new();
 
@@ -22,9 +23,12 @@ public sealed class Simulation {
     public EventBus Events { get; }
     // Автоматические действия ИИ (AISystem); отключается из дебаг-меню для ручного управления
     public bool AiAutoPlay { get; set; } = true;
+    // ИИ играет и за вторую команду (симуляция ИИ против ИИ)
+    public bool AiPlaysBothTeams { get; set; }
     public readonly Queue<BuyUnitRequest> BuyUnitRequests = new();
     public readonly Queue<SpawnUnitRequest> SpawnRequests = new();
     public readonly Queue<MoveUnitRequest> MoveUnitRequests = new();
+    public readonly Queue<MoveGroupRequest> MoveGroupRequests = new();
     public readonly Queue<ReturnUnitRequest> ReturnUnitRequests = new();
     public readonly Queue<BuildTurretRequest> BuildTurretRequests = new();
     public readonly Queue<DestroyTurretRequest> DestroyTurretRequests = new();
@@ -70,7 +74,9 @@ public sealed class Simulation {
         _systems.Add(new StatusSystem());
         _systems.Add(new DeathSystem());
         _systems.Add(new CorpseSystem());
-        _systems.Add(new AISystem());
+        _systems.Add(new AISystem(AISystem.AiTeam));
+        // Второй ИИ (ИИ против ИИ): работает, только если включён AiPlaysBothTeams
+        _systems.Add(new AISystem(AISystem.AiTeam == Team.Left ? Team.Right : Team.Left));
 
         for (var i = 0; i < _systems.Count; i++) {
             _systems[i].Init(this);

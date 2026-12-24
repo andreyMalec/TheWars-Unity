@@ -45,6 +45,20 @@ public static class ClaudeAutomation {
                 case "bases":
                     Write("result.txt", "bases OK: " + BaseBalanceGenerator.Generate());
                     break;
+                case "slow-attacks":
+                    Write("result.txt", "slow-attacks OK: " + SlowAttackAnimations.CreateAll());
+                    break;
+                case "counters-trace":
+                    var names = argument.Split('|');
+                    Write("trace.txt", CounterMatrixGenerator.Trace(names[0].Trim(), names.Length > 1 ? names[1].Trim() : ""));
+                    Write("result.txt", "counters-trace OK");
+                    break;
+                case "counters":
+                    Write("result.txt", "counters OK: " + CounterMatrixGenerator.Build());
+                    break;
+                case "layout-add":
+                    Write("result.txt", "layout-add OK: " + BaseLayoutAssetGenerator.AddMissing());
+                    break;
                 case "layout":
                     Write("result.txt", "layout OK: " + BaseLayoutAssetGenerator.Generate());
                     break;
@@ -64,6 +78,13 @@ public static class ClaudeAutomation {
                 case "stop":
                     EditorApplication.isPlaying = false;
                     Write("result.txt", "stop OK");
+                    break;
+                case "aivsai":
+                    var args = argument.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var rounds = args.Length > 0 && int.TryParse(args[0], out var parsed) ? parsed : 60;
+                    var matches = args.Length > 1 && int.TryParse(args[1], out var parsedMatches) ? parsedMatches : 1;
+                    Write("aivsai.txt", matches > 1 ? AiVsAiSimulator.RunMatches(rounds, matches) : AiVsAiSimulator.Run(rounds));
+                    Write("result.txt", "aivsai OK");
                     break;
                 case "refresh":
                     AssetDatabase.Refresh();

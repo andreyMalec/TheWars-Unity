@@ -87,6 +87,16 @@ public static class UnitDeployUtility {
      * без статусов, модификаторов, чарма и с заново инициализированными способностями.
      */
     public static void Refresh(Frame fr, UnitState unit, UnitConfig config) {
+        Refresh(fr, unit, config, false);
+    }
+
+    /**
+     * keepWounds — сохранить долю здоровья (раненый остаётся раненым): после боя и при пересчёте бонусов зданий.
+     * Новый юнит с поля руки выходит здоровым.
+     */
+    public static void Refresh(Frame fr, UnitState unit, UnitConfig config, bool keepWounds, float heal = 0f) {
+        var healthRatio = unit.MaxHealth > 0 ? Mathf.Clamp01(unit.Health / (float)unit.MaxHealth) : 1f;
+        healthRatio += (1f - healthRatio) * Mathf.Clamp01(heal);
         if (unit.CharmedByStatus) {
             unit.Team = unit.CharmOriginalTeam;
         }
@@ -127,9 +137,16 @@ public static class UnitDeployUtility {
 
         // Улучшения казарм и бонусные здания базы
         BuildingUtility.ApplyToUnit(fr, unit, config);
+
+        if (keepWounds && healthRatio < 1f) {
+            unit.Health = Mathf.Clamp(Mathf.RoundToInt(unit.MaxHealth * healthRatio), 1, unit.MaxHealth);
+        }
     }
 
-    /** Конец боя: выжившие юниты возвращаются на свои клетки и полностью восстанавливаются. */
+    /**
+     * Конец боя: выжившие юниты возвращаются на свои клетки. Раны сохраняются (лечит лазарет),
+     * сами восстанавливается только World.afterBattleHeal недостающего здоровья.
+     */
     public static void ResetUnitsAfterBattle(Simulation s, Frame fr) {
         // Воскрешённые без своей клетки живут только до конца боя
         var temporary = new List<int>();
@@ -155,7 +172,7 @@ public static class UnitDeployUtility {
                 s.Events.Publish(new UnitEvent.StatusRemoved(unit.Id, spec.Type, spec.Id));
             }
 
-            Refresh(fr, unit, config);
+            Refresh(fr, unit, config, true, s.World.afterBattleHeal);
         }
 
         s.StatusHits.Clear();

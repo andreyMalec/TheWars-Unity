@@ -76,8 +76,9 @@ public sealed class ResourceBarView : MonoBehaviour {
             }
 
             var name = $"{ResourceIcons.Tag(type)} {ResourceUtility.Name(type)}";
-            var text = income > 0
-                ? $"{name} {amount} <size=9>+{income}</size>"
+            var upkeep = type == ResourceType.Food ? UpkeepUtility.Total(fr, _simulation.World, baseState.Team) : 0;
+            var text = income > 0 || upkeep > 0
+                ? $"{name} {amount} <size=9>+{income}{(upkeep > 0 ? $" <color=#ff8a80>-{upkeep}</color>" : "")}</size>"
                 : $"{name} {amount}";
             if (_texts[i] == text) continue;
             _texts[i] = text;

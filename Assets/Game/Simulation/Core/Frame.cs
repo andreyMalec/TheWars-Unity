@@ -6,6 +6,8 @@ public sealed class Frame {
     private readonly EntityIdGenerator _entityIdGenerator = new EntityIdGenerator();
 
     public IReadOnlyDictionary<int, BaseState> Bases => _bases;
+    // Статистика боёв по типам юнитов (только счётчики, на симуляцию не влияет)
+    public BattleStats Stats { get; } = new();
     public IReadOnlyDictionary<int, UnitState> Units => _units;
     public IReadOnlyDictionary<int, TurretState> Turrets => _turrets;
     public IReadOnlyDictionary<int, ProjectileState> Projectiles => _projectiles;

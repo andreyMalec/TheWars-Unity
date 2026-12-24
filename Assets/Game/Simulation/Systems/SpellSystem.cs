@@ -162,7 +162,7 @@ public sealed class SpellSystem : ISystem {
             if (!AffectSideUtility.Allows(side, spell.Team, unit.Team)) continue;
             if ((unit.Position - spell.Position).sqrMagnitude > radius * radius) continue;
 
-            HealUtility.Heal(fr, unit, amount);
+            HealUtility.Heal(fr, unit, amount, spell.SourceEntityId);
         }
     }
 

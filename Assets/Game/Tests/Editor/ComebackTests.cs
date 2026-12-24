@@ -17,6 +17,15 @@ public sealed class ComebackTests {
     }
 
     [Test]
+    public void IncomeBonusOnlyForPoorerSide() {
+        var world = default(World);
+        Assert.AreEqual(0f, EconomyUtility.ComebackIncomeBonus(world, 500, 500), 0.001f, "Равные — без надбавки");
+        Assert.AreEqual(0f, EconomyUtility.ComebackIncomeBonus(world, 1000, 200), 0.001f, "Богатому — без надбавки");
+        Assert.Greater(EconomyUtility.ComebackIncomeBonus(world, 200, 1000), 0f, "Бедному — надбавка");
+        Assert.AreEqual(EconomyUtility.DefaultComebackIncomeMax, EconomyUtility.ComebackIncomeBonus(world, 0, 100000), 0.001f);
+    }
+
+    [Test]
     public void KillRewardUsesComeback() {
         var db = AssetDatabase.LoadAssetAtPath<ConfigDatabase>(DatabasePath);
         db.RebuildCache();

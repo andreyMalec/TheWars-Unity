@@ -158,6 +158,21 @@ public static class BuildingUtility {
         return bonus;
     }
 
+    /** Источники бонуса юнитам типа (для интерфейса): своя казарма и бонусные здания с ненулевым бонусом. */
+    public static void UnitBonusSources(Frame fr, BaseState baseState, EntityType type,
+        System.Collections.Generic.List<(BuildingConfig building, BuildingBonus bonus)> result) {
+        result.Clear();
+        var buildings = fr.Layout.Buildings;
+        for (var i = 0; i < buildings.Count; i++) {
+            var config = buildings[i];
+            var applies = config.kind == BuildingKind.Bonus ||
+                          (config.kind == BuildingKind.Units && config.unitType == type);
+            if (!applies || !IsActive(fr, baseState, config)) continue;
+            var bonus = TotalBonus(config, StateOf(baseState, config));
+            if (!bonus.IsEmpty) result.Add((config, bonus));
+        }
+    }
+
     /** Бонус турелям: мастерская башен + бонусные здания. */
     public static BuildingBonus TurretBonus(Frame fr, BaseState baseState) {
         return Sum(fr, baseState, BuildingKind.Towers);
@@ -270,7 +285,8 @@ public static class BuildingUtility {
             if (!unit.IsAlive || unit.Team != team) continue;
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
             if (config == null) continue;
-            UnitDeployUtility.Refresh(fr, unit, config);
+            // Пересчёт бонусов не лечит раненых
+            UnitDeployUtility.Refresh(fr, unit, config, true);
         }
 
         foreach (var pair in fr.Turrets) {

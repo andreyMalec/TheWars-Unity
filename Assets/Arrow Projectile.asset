@@ -23,4 +23,4 @@ MonoBehaviour:
   boomerangDistance: 0
   spellTriggers: []
   radius: 0.8
-  prefab: {fileID: 6130664586992122252, guid: d2cde4f5891a8b949b689aeb3e6dbdaf, type: 3}
+  prefab: {fileID: 9172579707124366618, guid: 218ad3e67583abb4b8ff4ac6ade978a8, type: 3}

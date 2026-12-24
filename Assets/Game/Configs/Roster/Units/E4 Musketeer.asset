@@ -18,14 +18,14 @@ MonoBehaviour:
   entityType: 1
   summonOnly: 0
   attackType: 1
-  cost: 25
+  cost: 32
   extraCost:
   - type: 4
     amount: 4
   maxHealth: 200
   spawnTicks: 100
   speed: 3
-  damage: 70
+  damage: 40
   attackRangeMelee: 1.5
   attackRangeRanged: 40
   canAttackWhileWalking: 1
@@ -84,16 +84,16 @@ MonoBehaviour:
     - type: 0
       value: 36
     - type: 1
-      value: 12
+      value: 24
     standingRanged:
     - type: 0
       value: 36
     - type: 1
-      value: 12
+      value: 24
     walkingRanged:
     - type: 0
       value: 36
     - type: 1
-      value: 12
+      value: 24
   projectilePosition: {x: 0.671, y: 1.761}
-  prefab: {fileID: 9172579707124366618, guid: a98ca62a92fc1f34290394b0a76a4319, type: 3}
+  prefab: {fileID: 9028136725050640920, guid: 95927ac34eda95f43a8a01981654bfe3, type: 3}

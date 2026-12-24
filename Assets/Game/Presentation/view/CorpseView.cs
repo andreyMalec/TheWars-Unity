@@ -15,6 +15,7 @@ public sealed class CorpseView : MonoBehaviour {
     private void Awake() {
         _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, HealthBarRoot.Root)
             .GetComponent<HealthBar>();
+        _healthBar.UseWorldSpace(GetComponentInChildren<Renderer>());
         _healthBar.gameObject.SetActive(false);
         Billboard.Ensure(gameObject);
     }

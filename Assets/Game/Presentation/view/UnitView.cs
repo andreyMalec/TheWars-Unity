@@ -20,6 +20,7 @@ public sealed class UnitView : MonoBehaviour {
         _statusController = GetComponentInChildren<StatusController>();
         _healthBar = Instantiate(PrefabCollectionManager.Instance.hpProgress, HealthBarRoot.Root)
             .GetComponent<HealthBar>();
+        _healthBar.UseWorldSpace(_renderer);
         model = _renderer.gameObject;
         Billboard.Ensure(gameObject);
     }

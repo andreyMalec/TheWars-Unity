@@ -15,6 +15,8 @@ public enum BuildingAction {
     Specialize,
     // Автодокупка погибших; Value — 0/1
     AutoRebuy,
+    // Лазарет: вылечить всех раненых на поле
+    Heal,
 }
 
 public struct BuildingRequest {
@@ -43,6 +45,13 @@ public struct MoveUnitRequest {
     public Team Team;
     public int UnitId;
     public GridCoord Cell;
+}
+
+/** Перестановка группы юнитов: все сразу или никто (клетки внутри группы можно занимать друг у друга). */
+public struct MoveGroupRequest {
+    public Team Team;
+    public int[] UnitIds;
+    public GridCoord[] Cells;
 }
 
 public struct BuildTurretRequest {

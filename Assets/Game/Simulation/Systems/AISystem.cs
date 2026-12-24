@@ -5,28 +5,46 @@ using UnityEngine;
 /// Минимальный ИИ (детерминированный, без случайностей). В фазе закупки раз в несколько тиков
 /// принимает одно решение по приоритету:
 ///   1. выставляет юнитов из руки по ролям: ближний бой — вперёд, стрелки и саппорты — назад, к центру;
-///   2. строит добычу еды, если её нет;
+///   2. строит добычу еды, если её нет; переходит в новую эпоху, как только может (это бесплатно);
 ///   3. держит безопасный минимум армии (не меньше MinArmyUnits и SafeArmyShare от армии противника);
 ///   4. ЭКОНОМИКА В ПРИОРИТЕТЕ: из построек и улучшений добывающих зданий выбирает самую выгодную
 ///      (цена / прирост дохода; ресурс, которого ещё нет, ценнее). Не хватает — копит, пропуская покупки,
 ///      если накопить можно за MaxSaveRounds раундов;
 ///   5. армия до размера армии противника с запасом, соблюдая пропорции ролей:
 ///      под нужного юнита строит казарму и добычу недостающего ресурса, а если не хватает — копит;
-///   6. переход в новую эпоху, остальные казармы, улучшения казарм, остаток — в армию.
-/// Турели и мастерскую башен не строит. У своих казарм включает докупку погибших.
+///   6. остальные казармы, улучшения казарм, архитектор и бонусные здания (самое дешёвое), остаток — в армию.
+/// Турели и мастерскую башен не строит. Докупку погибших не включает (армию докупает сам по приоритетам).
 /// </summary>
 public sealed class AISystem : ISystem {
+    // Команда по умолчанию (против игрока). Для ИИ против ИИ второй экземпляр играет за Left
     public const Team AiTeam = Team.Right;
+    private readonly Team _team;
+
+    public AISystem(Team team = AiTeam) {
+        _team = team;
+    }
+
+    public Team ControlledTeam => _team;
     // Сколько тиков ждать между решениями (команды применяются на следующем тике)
     private const int ActionIntervalTicks = 2;
     // Армия ИИ должна быть больше армии игрока хотя бы на эту долю
-    private const float ArmyAdvantage = 1.2f;
+    private const float ArmyAdvantage = 1.0f;
     // Минимальная армия в первом раунде
     private const int MinArmyUnits = 3;
     // Ниже этой доли армии противника армия важнее экономики
     private const float SafeArmyShare = 0.8f;
     // На сколько раундов дохода вперёд ИИ готов копить на экономическое здание
     private const int MaxSaveRounds = 2;
+    // Копить на большую армию: если своя армия меньше этой доли вражеской и догнать её сразу нельзя
+    private const float SaveBelowShare = 0.6f;
+    // Сколько раундов подряд можно копить (дальше — в бой с тем, что есть)
+    private const int MaxArmySaveRounds = 3;
+    // При здоровье базы ниже этой доли копить поздно — бьёмся
+    private const float LastStandHealth = 0.25f;
+    // Насколько контры важнее пропорций ролей (контра +1 перевешивает недобор доли 0.6)
+    private const float CounterWeight = 0.6f;
+    // Содержание армии не больше этой доли дохода еды: остальное — на стройку и лечение
+    private const float MaxUpkeepShare = 0.6f;
     // Ресурсы эпох дефицитнее еды: при сравнении цен и дохода считаются дороже
     private const int EpochResourceWeight = 3;
 
@@ -34,12 +52,25 @@ public sealed class AISystem : ISystem {
     private static readonly float[] RoleShare = { 0.4f, 0.3f, 0.15f, 0.15f };
 
     private int _nextActionTick;
+    // Раунд, в котором ИИ уже что-то построил/улучшил: одна стройка за раунд — раньше армии
+    private int _builtRound = -1;
+    private int _healedRound = -1;
+    // Раунд, с которого ИИ копит на большую армию (-1 — не копит)
+    private int _saveStartRound = -1;
+    // Последний увиденный состав армии противника (конфиг -> суммарная стоимость): по нему подбираются контры,
+    // пока противник ещё не выставил юнитов на поле
+    private readonly Dictionary<UnitConfig, int> _enemyArmy = new();
+    private readonly Dictionary<UnitConfig, int> _enemyOnField = new();
     // Отложено на экономическое здание: остальные траты — только сверх резерва
     private Price _reserve;
 
     // Последнее решение и резерв (для отладки: дебаг-меню, тесты)
     public static string LastDecision { get; private set; } = "";
     public static string LastReserve { get; private set; } = "";
+    // Решения этого экземпляра (LastDecision/LastReserve — только ИИ команды _team)
+    public string Decision { get; private set; } = "";
+    // Все решения подряд (для симуляции ИИ против ИИ; чистит тот, кто читает)
+    public List<string> History { get; } = new();
     private readonly List<GridCoord> _cells = new();
     private readonly HashSet<GridCoord> _reserved = new();
 
@@ -48,31 +79,54 @@ public sealed class AISystem : ISystem {
 
     public void Run(Simulation s, Frame fr) {
         if (!s.AiAutoPlay) return;
+        if (_team != AiTeam && !s.AiPlaysBothTeams) return;
         if (!fr.IsBuyPhase) return;
         if (fr.Tick < _nextActionTick) return;
-        if (!fr.TryFindBaseByTeam(AiTeam, out var baseState)) return;
+        if (!fr.TryFindBaseByTeam(_team, out var baseState)) return;
 
         if (Decide(s, fr, baseState)) {
             _nextActionTick = fr.Tick + ActionIntervalTicks;
         }
 
-        LastReserve = _reserve.IsFree ? "" : _reserve.Describe();
+        if (_team == AiTeam) LastReserve = _reserve.IsFree ? "" : _reserve.Describe();
     }
 
     private bool Decide(Simulation s, Frame fr, BaseState baseState) {
         _reserve = new Price(0);
-        if (PlaceHand(s, fr, baseState)) return Note("расставляет руку");
+
+        // Проигрывающий не скармливает армию по частям: отводит здоровых юнитов в руку (там нет содержания
+        // и они не гибнут) и копит, пока не сможет выставить армию не меньше вражеской
+        var saveForArmy = ShouldSaveForArmy(fr, baseState);
+        if (saveForArmy && ReturnHealthyUnit(s, fr)) return Note("отводит армию в руку");
+        if (!saveForArmy && PlaceHand(s, fr, baseState)) return Note("расставляет руку");
         if (!HasActiveSource(fr, baseState, ResourceType.Food)) {
             // Без еды ничего не будет: копим на добычу
             return Note(TryBuildSource(s, fr, baseState, ResourceType.Food) ? "строит добычу еды" : "копит на добычу еды");
         }
 
+        // Переход в эпоху бесплатный (по накопленной еде): ничто не должно его задерживать
+        if (UpgradeEpoch(s, fr, baseState)) return Note("новая эпоха");
+
+        // Каждый раунд хотя бы одна стройка/улучшение (самое дешёвое доступное), даже когда армия отстаёт:
+        // иначе отстающий тратит всё на армию и окончательно проигрывает в развитии
+        if (_builtRound != fr.Round &&
+            (BuildAnything(s, fr, baseState, BuildingKind.Economy) || BuildAnything(s, fr, baseState))) {
+            return Note("стройка раунда");
+        }
+
+        if (saveForArmy) {
+            Decision = $"копит на большую армию ({_saveStartRound}..{_saveStartRound + MaxArmySaveRounds - 1})";
+            if (_team == AiTeam) LastDecision = Decision;
+            return false;
+        }
+
+        // Раненых лечим раньше покупки новых: лечение дешевле (выжившие сами не восстанавливаются)
+        var heal = HealArmy(s, fr, baseState);
+        if (heal != null) return Note(heal);
+
         // Безопасный минимум армии важнее экономики
         var safe = WorkOnArmy(s, fr, baseState, SafeArmyTarget(fr));
         if (IsDone(safe)) return Note(safe == Step.Done ? "армия: безопасный минимум" : "копит на безопасный минимум армии");
-
-        // Переход в эпоху бесплатный (по накопленной еде)
-        if (UpgradeEpoch(s, fr, baseState)) return Note("новая эпоха");
 
         // Экономика в приоритете: строим самое выгодное улучшение добычи,
         // а если не хватает — резервируем его цену (тратим только сверх неё)
@@ -83,14 +137,18 @@ public sealed class AISystem : ISystem {
         if (IsDone(army)) return Note((army == Step.Done ? "армия до цели" : "копит на армию") + saving);
         if (BuildEconomy(s, fr, baseState)) return Note("стройка: добыча/казармы" + saving);
         if (UpgradeCheapest(s, fr, baseState, BuildingKind.Units)) return Note("улучшение казармы" + saving);
+        if (BuildAnything(s, fr, baseState)) return Note("стройка: архитектор/бонусные/прочее" + saving);
         if (WorkOnArmy(s, fr, baseState, int.MaxValue) == Step.Done) return Note("армия сверх цели" + saving);
 
-        LastDecision = "ждёт" + saving;
+        Decision = "ждёт" + saving;
+        if (_team == AiTeam) LastDecision = Decision;
         return false;
     }
 
-    private static bool Note(string decision) {
-        LastDecision = decision;
+    private bool Note(string decision) {
+        Decision = decision;
+        if (History.Count < 256) History.Add(decision);
+        if (_team == AiTeam) LastDecision = decision;
         return true;
     }
 
@@ -135,7 +193,7 @@ public sealed class AISystem : ISystem {
             for (var n = 0; n < entries[i].Count; n++) {
                 if (!TryPickCell(fr, config, out var cell)) return placed;
                 _reserved.Add(cell);
-                s.EnqueueCommand(new SpawnUnitCommand(AiTeam, config.id, cell));
+                s.EnqueueCommand(new SpawnUnitCommand(_team, config.id, cell));
                 placed = true;
             }
         }
@@ -150,10 +208,10 @@ public sealed class AISystem : ISystem {
         var center = (grid.Columns - 1) * 0.5f;
 
         _cells.Clear();
-        foreach (var candidate in grid.GetTeamHalfCells(AiTeam)) _cells.Add(candidate);
+        foreach (var candidate in grid.GetTeamHalfCells(_team)) _cells.Add(candidate);
         _cells.Sort((a, b) => {
             // Ряд: от линии фронта (для передних) или от базы (для задних)
-            var byRow = DistanceToFront(grid, a.Row).CompareTo(DistanceToFront(grid, b.Row));
+            var byRow = DistanceToFront(grid, a.Row, _team).CompareTo(DistanceToFront(grid, b.Row, _team));
             if (byRow != 0) return front ? byRow : -byRow;
             // Колонка: ближе к центру, при равенстве — меньший номер
             var byCenter = Mathf.Abs(a.Column - center).CompareTo(Mathf.Abs(b.Column - center));
@@ -163,7 +221,7 @@ public sealed class AISystem : ISystem {
         for (var i = 0; i < _cells.Count; i++) {
             var candidate = _cells[i];
             if (_reserved.Contains(candidate)) continue;
-            if (!UnitDeployUtility.CanDeploy(fr, AiTeam, candidate)) continue;
+            if (!UnitDeployUtility.CanDeploy(fr, _team, candidate)) continue;
             cell = candidate;
             return true;
         }
@@ -173,9 +231,11 @@ public sealed class AISystem : ISystem {
     }
 
     /** 0 — ряд у середины поля, больше — ближе к своей базе. */
-    public static int DistanceToFront(IsometricGrid grid, int row) {
+    public static int DistanceToFront(IsometricGrid grid, int row) => DistanceToFront(grid, row, AiTeam);
+
+    public static int DistanceToFront(IsometricGrid grid, int row, Team team) {
         var split = grid.Rows - grid.LeftHalfRows;
-        return AiTeam == Team.Right ? split - 1 - row : row - split;
+        return team == Team.Right ? split - 1 - row : row - split;
     }
 
     private static bool IsFrontLine(UnitConfig config) {
@@ -186,7 +246,7 @@ public sealed class AISystem : ISystem {
 
     // ---------- 2. Эпоха ----------
 
-    private static bool UpgradeEpoch(Simulation s, Frame fr, BaseState baseState) {
+    private bool UpgradeEpoch(Simulation s, Frame fr, BaseState baseState) {
         var config = fr.FindConfig<BaseConfig>(baseState.ConfigId);
         if (config == null || baseState.ResourcesCollected < config.upgradeCost) return false;
 
@@ -195,7 +255,7 @@ public sealed class AISystem : ISystem {
         if (next <= 0 || next >= epochs.Length) return false;
         if (fr.FindConfig<BaseConfig>(epochs[next], EntityType.Type1) == null) return false;
 
-        s.EnqueueCommand(new UpgradeBaseCommand(AiTeam));
+        s.EnqueueCommand(new UpgradeBaseCommand(_team));
         return true;
     }
 
@@ -259,10 +319,10 @@ public sealed class AISystem : ISystem {
         if (BuildingUtility.StateOf(baseState, building).IsBuilt) return false;
         if (!Affordable(baseState, ResourceUtility.PriceOf(building.tiers[0]))) return false;
 
-        s.EnqueueCommand(new UpgradeBuildingCommand(AiTeam, building.id));
-        if (building.kind == BuildingKind.Units) {
-            s.EnqueueCommand(new SetAutoRebuyCommand(AiTeam, building.id, true));
-        }
+        // Докупку погибших не включаем: она тратит весь доход в начале закупки раньше решений ИИ,
+        // и проигрывающая сторона не может накопить ни на одну постройку. Армию ИИ докупает сам.
+        _builtRound = fr.Round;
+        s.EnqueueCommand(new UpgradeBuildingCommand(_team, building.id));
 
         return true;
     }
@@ -270,7 +330,7 @@ public sealed class AISystem : ISystem {
     // ---------- 4. Армия ----------
 
     /** Целевая "стоимость" армии: армия противника с запасом, но не меньше минимума. */
-    private static int ArmyTarget(Frame fr) {
+    private int ArmyTarget(Frame fr) {
         var enemy = 0;
         var cheapest = int.MaxValue;
         foreach (var pair in fr.Units) {
@@ -278,7 +338,7 @@ public sealed class AISystem : ISystem {
             if (!unit.IsAlive || unit.IsSummoned) continue;
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
             if (config == null) continue;
-            if (unit.Team != AiTeam) enemy += Value(config);
+            if (unit.Team != _team) enemy += Value(config);
             cheapest = Mathf.Min(cheapest, Value(config));
         }
 
@@ -287,7 +347,7 @@ public sealed class AISystem : ISystem {
     }
 
     /** Безопасный минимум: доля армии противника, но не меньше минимума. */
-    private static int SafeArmyTarget(Frame fr) {
+    private int SafeArmyTarget(Frame fr) {
         var enemy = 0;
         var cheapest = int.MaxValue;
         foreach (var pair in fr.Units) {
@@ -295,7 +355,7 @@ public sealed class AISystem : ISystem {
             if (!unit.IsAlive || unit.IsSummoned) continue;
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
             if (config == null) continue;
-            if (unit.Team != AiTeam) enemy += Value(config);
+            if (unit.Team != _team) enemy += Value(config);
             cheapest = Mathf.Min(cheapest, Value(config));
         }
 
@@ -323,7 +383,7 @@ public sealed class AISystem : ISystem {
         var counts = new int[4];
         foreach (var pair in fr.Units) {
             var unit = pair.Value;
-            if (!unit.IsAlive || unit.Team != AiTeam || unit.IsSummoned) continue;
+            if (!unit.IsAlive || unit.Team != _team || unit.IsSummoned) continue;
             var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
             if (config == null) continue;
             own += Value(config);
@@ -343,9 +403,16 @@ public sealed class AISystem : ISystem {
         }
 
         if (roles.Count == 0) return Step.Skip;
+        // Приоритет роли: недобор до желаемой доли + насколько её юнит контрит армию противника
+        var priority = new float[4];
+        foreach (var t in roles) {
+            var candidate = HireableUnit(fr, baseState, (EntityType)t) ?? fr.FindConfig<UnitConfig>(baseState.Epoch, (EntityType)t);
+            priority[t] = RoleShare[t] - counts[t] / (float)total + CounterWeight * CounterScore(s, fr, candidate);
+        }
+
         roles.Sort((a, b) => {
-            var byDeficit = (RoleShare[b] * total - counts[b]).CompareTo(RoleShare[a] * total - counts[a]);
-            return byDeficit != 0 ? byDeficit : a.CompareTo(b);
+            var byPriority = priority[b].CompareTo(priority[a]);
+            return byPriority != 0 ? byPriority : a.CompareTo(b);
         });
 
         // Казарма нанимает юнита прошлой эпохи — сперва прокачиваем её до нового юнита
@@ -362,7 +429,8 @@ public sealed class AISystem : ISystem {
             var unit = HireableUnit(fr, baseState, (EntityType)t);
             if (!BuildingUtility.CanHire(fr, baseState, unit)) continue;
             if (!Affordable(baseState, ResourceUtility.PriceOf(unit))) continue;
-            s.EnqueueCommand(new BuyUnitCommand(AiTeam, unit));
+            if (!CanKeep(s, fr, baseState, unit)) continue;
+            s.EnqueueCommand(new BuyUnitCommand(_team, unit));
             return Step.Done;
         }
 
@@ -450,7 +518,8 @@ public sealed class AISystem : ISystem {
         }
 
         LastDecision = $"экономика: {best.name} T{BuildingUtility.StateOf(baseState, best).Tier + 1}";
-        s.EnqueueCommand(new UpgradeBuildingCommand(AiTeam, best.id));
+        _builtRound = fr.Round;
+        s.EnqueueCommand(new UpgradeBuildingCommand(_team, best.id));
         return Step.Done;
     }
 
@@ -508,15 +577,165 @@ public sealed class AISystem : ISystem {
         return false;
     }
 
-    private static bool HasFreeCell(Frame fr) {
-        foreach (var cell in fr.Grid.GetTeamHalfCells(AiTeam)) {
-            if (UnitDeployUtility.CanDeploy(fr, AiTeam, cell)) return true;
+    private bool HasFreeCell(Frame fr) {
+        foreach (var cell in fr.Grid.GetTeamHalfCells(_team)) {
+            if (UnitDeployUtility.CanDeploy(fr, _team, cell)) return true;
         }
 
         return false;
     }
 
     // ---------- 5. Улучшения ----------
+
+    /**
+     * Остальные стройки и улучшения (архитектор, бонусные здания, добыча, казармы — всё, кроме башен):
+     * самое дешёвое из доступных. Бонусное здание заказывается, только если архитектор позволяет.
+     */
+    private bool BuildAnything(Simulation s, Frame fr, BaseState baseState, BuildingKind? onlyKind = null) {
+        BuildingConfig best = null;
+        var bestValue = int.MaxValue;
+        var buildings = fr.Layout.Buildings;
+        for (var i = 0; i < buildings.Count; i++) {
+            var building = buildings[i];
+            if (building.kind == BuildingKind.Towers || building.tiers == null) continue;
+            if (onlyKind.HasValue && building.kind != onlyKind.Value) continue;
+            if (!BuildingUtility.IsVisible(fr, baseState, building)) continue;
+            var state = BuildingUtility.StateOf(baseState, building);
+            var next = state.Tier + 1;
+            if (next >= building.tiers.Length) continue;
+            if (next == 0 && building.kind == BuildingKind.Bonus && !BuildingUtility.CanOrderBonus(fr, baseState, building)) continue;
+            var tier = building.tiers[next];
+            if (!BuildingUtility.IsEpochReached(fr, baseState, tier.requiredEpoch)) continue;
+            var price = ResourceUtility.PriceOf(tier);
+            if (!Affordable(baseState, price)) continue;
+            var value = PriceValue(price);
+            if (value < bestValue) {
+                bestValue = value;
+                best = building;
+            }
+        }
+
+        if (best == null) return false;
+        _builtRound = fr.Round;
+        s.EnqueueCommand(new UpgradeBuildingCommand(_team, best.id));
+        return true;
+    }
+
+    /**
+     * Лазарет: раз в раунд лечит всех раненых, если хватает еды (сверх резерва). Нет лазарета, а раненые есть —
+     * строит его. Возвращает описание решения или null.
+     */
+    private string HealArmy(Simulation s, Frame fr, BaseState baseState) {
+        if (_healedRound == fr.Round) return null;
+        var price = InfirmaryUtility.Price(fr, baseState);
+        if (price <= 0) return null;
+
+        if (!InfirmaryUtility.IsAvailable(fr, baseState)) {
+            var infirmary = InfirmaryUtility.Infirmary(fr);
+            return infirmary != null && TryBuild(s, fr, baseState, infirmary) ? "строит лазарет" : null;
+        }
+
+        if (!Affordable(baseState, new Price(price))) return null;
+        _healedRound = fr.Round;
+        s.EnqueueCommand(new HealUnitsCommand(_team));
+        return "лечит армию";
+    }
+
+    /**
+     * Копить ли на большую армию: армия (поле + рука) меньше SaveBelowShare вражеской, а с текущей едой
+     * сравняться нельзя. Не дольше MaxArmySaveRounds раундов подряд и не при почти разрушенной базе.
+     */
+    private bool ShouldSaveForArmy(Frame fr, BaseState baseState) {
+        var enemy = 0;
+        var own = HandValue(fr, baseState);
+        foreach (var pair in fr.Units) {
+            var unit = pair.Value;
+            if (!unit.IsAlive || unit.IsSummoned) continue;
+            var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
+            if (config == null) continue;
+            if (unit.Team == _team) own += Value(config);
+            else enemy += Value(config);
+        }
+
+        var saving = enemy > 0 &&
+                     own < enemy * SaveBelowShare &&
+                     own + baseState.Resources < enemy * ArmyAdvantage &&
+                     baseState.Health >= baseState.MaxHealth * LastStandHealth;
+
+        if (!saving) {
+            // Накопили (или незачем копить) — выходим в бой; следующий цикл накопления начнётся заново
+            if (_saveStartRound >= 0 && _saveStartRound != fr.Round) _saveStartRound = -1;
+            return false;
+        }
+
+        if (_saveStartRound < 0) _saveStartRound = fr.Round;
+        if (fr.Round - _saveStartRound >= MaxArmySaveRounds) {
+            // Копили достаточно — в бой; снова копить можно после хотя бы одного боя
+            if (fr.Round - _saveStartRound > MaxArmySaveRounds) _saveStartRound = -1;
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Отводит одного здорового юнита с поля в руку (раненого вернуть нельзя). */
+    private bool ReturnHealthyUnit(Simulation s, Frame fr) {
+        foreach (var pair in fr.Units) {
+            var unit = pair.Value;
+            if (!unit.IsAlive || unit.Team != _team || unit.Temporary || unit.IsSummoned) continue;
+            if (unit.Health < unit.MaxHealth) continue;
+            s.EnqueueCommand(new ReturnUnitCommand(_team, unit.Id));
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Насколько юнит контрит армию противника: средний счёт по таблице контр (World.counterMatrix),
+     * взвешенный стоимостью вражеских юнитов, от -1 до 1. Нет таблицы или противника — 0.
+     */
+    private float CounterScore(Simulation s, Frame fr, UnitConfig candidate) {
+        var matrix = s.World.counterMatrix;
+        if (matrix == null || candidate == null) return 0f;
+
+        _enemyOnField.Clear();
+        foreach (var pair in fr.Units) {
+            var unit = pair.Value;
+            if (!unit.IsAlive || unit.IsSummoned || unit.Team == _team) continue;
+            var config = fr.FindConfig<UnitConfig>(unit.ConfigId);
+            if (config == null || config.epoch == null) continue;
+            _enemyOnField.TryGetValue(config, out var value);
+            _enemyOnField[config] = value + Value(config);
+        }
+
+        if (_enemyOnField.Count > 0) {
+            _enemyArmy.Clear();
+            foreach (var pair in _enemyOnField) _enemyArmy[pair.Key] = pair.Value;
+        }
+
+        var total = 0;
+        var score = 0f;
+        foreach (var pair in _enemyArmy) {
+            score += matrix.Score(candidate, pair.Key) * pair.Value;
+            total += pair.Value;
+        }
+
+        return total > 0 ? score / total : 0f;
+    }
+
+    /** Хватит ли дохода на содержание ещё одного такого юнита (учитывая юнитов в руке). */
+    private bool CanKeep(Simulation s, Frame fr, BaseState baseState, UnitConfig unit) {
+        var config = fr.FindConfig<BaseConfig>(baseState.ConfigId);
+        var income = (config != null ? config.incomePerPhase : 0) + BuildingUtility.IncomeBonus(fr, baseState, ResourceType.Food);
+        var upkeep = UpkeepUtility.Total(fr, s.World, _team) + UpkeepUtility.Of(s.World, unit);
+        var hand = baseState.Hand.Entries;
+        for (var i = 0; i < hand.Count; i++) {
+            upkeep += UpkeepUtility.Of(s.World, fr.FindConfig<UnitConfig>(hand[i].UnitConfigId)) * hand[i].Count;
+        }
+
+        return upkeep <= income * MaxUpkeepShare;
+    }
 
     /** Юнит, которого казарма типа нанимает сейчас (без казармы — юнит эпохи базы). */
     private static UnitConfig HireableUnit(Frame fr, BaseState baseState, EntityType type) {
@@ -534,7 +753,8 @@ public sealed class AISystem : ISystem {
         var tier = building.tiers[next];
         if (!BuildingUtility.IsEpochReached(fr, baseState, tier.requiredEpoch)) return false;
         if (!Affordable(baseState, ResourceUtility.PriceOf(tier))) return false;
-        s.EnqueueCommand(new UpgradeBuildingCommand(AiTeam, building.id));
+        _builtRound = fr.Round;
+        s.EnqueueCommand(new UpgradeBuildingCommand(_team, building.id));
         return true;
     }
 
@@ -561,7 +781,8 @@ public sealed class AISystem : ISystem {
         }
 
         if (best == null) return false;
-        s.EnqueueCommand(new UpgradeBuildingCommand(AiTeam, best.id));
+        _builtRound = fr.Round;
+        s.EnqueueCommand(new UpgradeBuildingCommand(_team, best.id));
         return true;
     }
 }

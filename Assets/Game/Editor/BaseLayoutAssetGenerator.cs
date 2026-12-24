@@ -58,6 +58,40 @@ public static class BaseLayoutAssetGenerator {
         return message;
     }
 
+    /**
+     * Добавляет в раскладку только новые здания из CreateDefault (их ассетов ещё нет), не трогая существующие:
+     * ручные правки цен и бонусов сохраняются.
+     */
+    [MenuItem("TheWars/Add New Default Buildings")]
+    public static string AddMissing() {
+        var database = AssetDatabase.LoadAssetAtPath<ConfigDatabase>(DatabasePath);
+        var epochs = database != null ? (IReadOnlyList<Epoch>)database.Epoches.ToList() : new List<Epoch>();
+        var layout = AssetDatabase.LoadAssetAtPath<BaseLayoutConfig>($"{Folder}/Base Layout.asset");
+        if (layout == null) return Generate();
+
+        var added = new List<string>();
+        var buildings = layout.buildings.ToList();
+        foreach (var building in BaseLayoutConfig.CreateDefaultBuildings(epochs)) {
+            var path = $"{Folder}/B {building.name}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<BuildingConfig>(path);
+            if (existing == null) {
+                AssetDatabase.CreateAsset(building, path);
+                existing = building;
+                added.Add(building.name);
+            }
+
+            if (!buildings.Contains(existing)) buildings.Add(existing);
+        }
+
+        Undo.RecordObject(layout, "Add Buildings");
+        layout.buildings = buildings.ToArray();
+        EditorUtility.SetDirty(layout);
+        AssetDatabase.SaveAssets();
+        var message = added.Count > 0 ? "добавлены: " + string.Join(", ", added) : "новых зданий нет";
+        Debug.Log($"[BaseLayout] {message}");
+        return message;
+    }
+
     private static T SaveOrUpdate<T>(T created, string path) where T : ScriptableObject {
         var existing = AssetDatabase.LoadAssetAtPath<T>(path);
         if (existing == null) {

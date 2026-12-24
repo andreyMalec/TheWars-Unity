@@ -99,7 +99,7 @@ public sealed class BaseBuildingsView : MonoBehaviour {
         return AiDebugMenu.IsPointerOver(position);
     }
 
-    private bool TryPickBuilding(Vector2 screenPosition, out BuildingConfig building) {
+    public bool TryPickBuilding(Vector2 screenPosition, out BuildingConfig building) {
         building = null;
         if (_camera == null) _camera = Camera.main;
         if (!WorldSpace.TryScreenToGround(_camera, screenPosition, out var ground)) return false;

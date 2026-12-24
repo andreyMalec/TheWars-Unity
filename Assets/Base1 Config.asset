@@ -17,7 +17,7 @@ MonoBehaviour:
   startHealth: 500
   startResources: 80
   incomePerPhase: 40
-  upgradeCost: 1800
+  upgradeCost: 1350
   slotCost:
   - key: 0
     value: 0

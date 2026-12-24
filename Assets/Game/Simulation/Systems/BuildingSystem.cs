@@ -76,6 +76,9 @@ public sealed class BuildingSystem : ISystem, IEventListener<UnitEvent>, IEventL
             case BuildingAction.Specialize:
                 if (fr.IsBuyPhase) Specialize(fr, baseState, config, request.Value);
                 break;
+            case BuildingAction.Heal:
+                if (fr.IsBuyPhase && config.kind == BuildingKind.Infirmary) InfirmaryUtility.HealAll(fr, baseState);
+                break;
             case BuildingAction.AutoRebuy:
                 if (config.kind != BuildingKind.Units) return;
                 // Версию не трогаем: переключатель не меняет вид здания и не должен пересобирать интерфейс

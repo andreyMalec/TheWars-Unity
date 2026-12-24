@@ -24,7 +24,16 @@ MonoBehaviour:
       baseMargin: 5
     baseLayout: {fileID: 11400000, guid: 1af9baa56c5891044a65a989c84bfe3e, type: 2}
     battlePhaseSeconds: 30
-    battleEndBaseDamage: 0.1
+    battleEndBaseDamage: 0.05
+    counterMatrix: {fileID: 11400000, guid: fa10ddf4e21f94949a8178682b4748ab, type: 2}
+    armyUpkeepShare: 0
+    afterBattleHeal: 0
+    killRewardShare: 0
+    comebackStrength: 0
+    comebackMin: 0
+    comebackMax: 0
+    comebackIncomeStrength: 0
+    comebackIncomeMax: 0
   epoches:
   - {fileID: 11400000, guid: 7658592782418a34b94fb472fa391902, type: 2}
   - {fileID: 11400000, guid: dcdf49fe838b43d4c96f953955948650, type: 2}
@@ -120,6 +129,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}
     - {fileID: 11400000, guid: 3bb8f515196d97d4a87a473c314635e0, type: 2}
     - {fileID: 11400000, guid: 9d6ab2f2121851840ac143083341a67f, type: 2}
+    - {fileID: 11400000, guid: 927b46f9ad4ef054fb1f719095c7a70c, type: 2}
+    - {fileID: 11400000, guid: 85a7b1d10ca333041b24f4a4942242f4, type: 2}
   - type: TurretConfig
     items:
     - {fileID: 11400000, guid: dfecae10a26272f45b81636470e74b74, type: 2}

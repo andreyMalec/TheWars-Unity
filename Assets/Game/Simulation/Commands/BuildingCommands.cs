@@ -60,3 +60,22 @@ public sealed class SetAutoRebuyCommand : ICommand {
         });
     }
 }
+
+/** Лазарет: вылечить всех раненых юнитов команды за еду. */
+public sealed class HealUnitsCommand : ICommand {
+    private readonly Team _team;
+
+    public HealUnitsCommand(Team team) {
+        _team = team;
+    }
+
+    public void Execute(Simulation simulation) {
+        var infirmary = InfirmaryUtility.Infirmary(simulation.Frame);
+        if (infirmary == null) return;
+        simulation.BuildingRequests.Enqueue(new BuildingRequest {
+            Team = _team,
+            BuildingConfigId = infirmary.id,
+            Action = BuildingAction.Heal,
+        });
+    }
+}

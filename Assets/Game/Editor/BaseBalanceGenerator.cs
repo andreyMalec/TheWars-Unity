@@ -13,7 +13,8 @@ using UnityEngine;
  *     и это должно быть несколько ударов, а не один;
  *   - healthPerUpgrade = разница стартового здоровья эпох: целая база остаётся целой;
  *   - доход — на 3-4 новых юнита за бой (цены юнитов в еде 10-30);
- *   - upgradeCost — накопленная еда (нарастающим итогом), примерно 5-8 раундов на эпоху.
+ *   - upgradeCost — прогресс эпохи нарастающим итогом (доход еды + цена убитых врагов):
+ *     ~15 раундов на эпоху, подобрано симуляцией ИИ против ИИ (TheWars/Simulate AI vs AI).
  */
 public static class BaseBalanceGenerator {
     private const string DatabasePath = "Assets/Config Database.asset";
@@ -35,10 +36,10 @@ public static class BaseBalanceGenerator {
 
     // Каменный век, Античность, Средневековье, Эпоха пороха
     private static readonly Balance[] Epochs = {
-        new(500, 80, 40, 300),
-        new(800, 0, 60, 900),
-        new(1250, 0, 80, 2000),
-        new(2000, 0, 100, 3500),
+        new(500, 80, 40, 3600),
+        new(800, 0, 60, 9600),
+        new(1250, 0, 80, 14500),
+        new(2000, 0, 100, 21000),
     };
 
     // Стоимость слотов турелей (слот 1 открыт сразу)

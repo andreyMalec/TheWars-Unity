@@ -18,14 +18,14 @@ MonoBehaviour:
   entityType: 2
   summonOnly: 0
   attackType: 0
-  cost: 20
+  cost: 30
   extraCost:
   - type: 3
     amount: 6
-  maxHealth: 650
+  maxHealth: 430
   spawnTicks: 120
   speed: 2.5
-  damage: 15
+  damage: 12
   attackRangeMelee: 1.5
   attackRangeRanged: 4.7188716
   canAttackWhileWalking: 0

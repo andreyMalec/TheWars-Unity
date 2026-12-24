@@ -10,17 +10,16 @@ public class ProjectileConfigBaker : MonoBehaviour {
     private void OnValidate() {
         if (projectileConfig == null) return;
 
-        var thisPrefab = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(gameObject);
-        if (string.IsNullOrEmpty(thisPrefab)) return;
-        Debug.Log($"[ProjectileConfigBaker] Baked projectile config for {thisPrefab}");
-        projectileConfig.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(thisPrefab);
+        BakerUtility.BakePrefabReference(projectileConfig, gameObject, ref projectileConfig.prefab);
     }
 
     [Button]
     private void BakeConfigs() {
         var collider = GetComponent<CircleCollider2D>();
+        BakerUtility.Begin("Bake Projectile Config", projectileConfig, collider);
         projectileConfig.radius = collider.radius;
         collider.enabled = false;
+        BakerUtility.Save(projectileConfig, collider);
     }
 
     private void OnDrawGizmos() {

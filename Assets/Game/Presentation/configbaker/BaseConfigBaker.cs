@@ -10,21 +10,19 @@ public class BaseConfigBaker : MonoBehaviour {
     private void OnValidate() {
         if (baseConfig == null) return;
 
-        var thisPrefab = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(gameObject);
-        if (string.IsNullOrEmpty(thisPrefab)) return;
-        baseConfig.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(thisPrefab);
-
-        Debug.Log($"[BaseConfigBaker] Baked base config for {thisPrefab}");
+        BakerUtility.BakePrefabReference(baseConfig, gameObject, ref baseConfig.prefab);
     }
 
     [Button]
     private void BakeConfigs() {
         var view = GetComponent<BaseView>();
-        baseConfig.slotPositions = view.slots.Select(t => new Vector2(t.localPosition.x, t.localPosition.z)).ToArray();
         var collider = GetComponent<BoxCollider2D>();
+        BakerUtility.Begin("Bake Base Config", baseConfig, collider);
+        baseConfig.slotPositions = view.slots.Select(t => new Vector2(t.localPosition.x, t.localPosition.z)).ToArray();
         baseConfig.colliderOffset = collider.offset;
         baseConfig.colliderSize = collider.size;
         collider.enabled = false;
+        BakerUtility.Save(baseConfig, collider);
     }
 
     private void OnDrawGizmos() {

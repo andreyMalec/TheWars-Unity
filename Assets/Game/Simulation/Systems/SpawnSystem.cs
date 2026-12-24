@@ -13,6 +13,7 @@ public sealed class SpawnSystem : ISystem {
             s.BuyUnitRequests.Clear();
             s.SpawnRequests.Clear();
             s.MoveUnitRequests.Clear();
+            s.MoveGroupRequests.Clear();
             s.ReturnUnitRequests.Clear();
             return;
         }
@@ -29,8 +30,40 @@ public sealed class SpawnSystem : ISystem {
             MoveUnit(fr, s.MoveUnitRequests.Dequeue());
         }
 
+        while (s.MoveGroupRequests.Count > 0) {
+            MoveGroup(fr, s.MoveGroupRequests.Dequeue());
+        }
+
         while (s.ReturnUnitRequests.Count > 0) {
             ReturnUnit(fr, s.ReturnUnitRequests.Dequeue());
+        }
+    }
+
+    /** Группа переставляется атомарно: все клетки на своей половине, разные и не заняты юнитами вне группы. */
+    private static void MoveGroup(Frame fr, MoveGroupRequest request) {
+        if (request.UnitIds == null || request.Cells == null || request.UnitIds.Length != request.Cells.Length) return;
+        var count = request.UnitIds.Length;
+        var units = new UnitState[count];
+        for (var i = 0; i < count; i++) {
+            if (!fr.TryFindUnit(request.UnitIds[i], out var unit) || !unit.IsAlive || unit.Team != request.Team) return;
+            if (!fr.Grid.IsInTeamHalf(request.Team, request.Cells[i])) return;
+            for (var j = 0; j < i; j++) {
+                if (request.Cells[j] == request.Cells[i] || units[j] == unit) return;
+            }
+
+            units[i] = unit;
+        }
+
+        foreach (var pair in fr.Units) {
+            var other = pair.Value;
+            if (!other.IsAlive || System.Array.IndexOf(units, other) >= 0) continue;
+            if (System.Array.IndexOf(request.Cells, other.HomeCell) >= 0) return;
+        }
+
+        for (var i = 0; i < count; i++) {
+            units[i].HomeCell = request.Cells[i];
+            units[i].Position = fr.Grid.CellCenter(request.Cells[i]);
+            units[i].LastTargetPosition = units[i].Position;
         }
     }
 
@@ -82,6 +115,8 @@ public sealed class SpawnSystem : ISystem {
     private static void ReturnUnit(Frame fr, ReturnUnitRequest request) {
         if (!fr.TryFindUnit(request.UnitId, out var unit)) return;
         if (!unit.IsAlive || unit.Team != request.Team || unit.Temporary) return;
+        // Раненого в руку не вернуть: иначе он вышел бы на поле снова здоровым (лечение — в лазарете)
+        if (unit.Health < unit.MaxHealth) return;
         if (!fr.TryFindBaseByTeam(request.Team, out var baseState)) return;
 
         fr.RemoveUnit(unit.Id);

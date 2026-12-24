@@ -210,7 +210,9 @@ public sealed class DamageSystem : ISystem {
             if (fr.TryFindBase(request.TargetEntityId, out var baseState)) {
                 if (!IsSideAllowed(fr, request.SourceEntityId, side, baseState.Team)) continue;
 
+                var baseHealthBefore = baseState.Health;
                 baseState.Health = Math.Max(0, baseState.Health - request.Amount);
+                BattleStatsUtility.Record(fr, request.SourceEntityId, BattleStat.BaseDamage, baseHealthBefore - baseState.Health);
                 SimLog.Log(LogCategory.Damage,
                     $"{request.Source} {SimLog.Name(request.SourceEntityId)} -> {SimLog.Name(baseState.Id)}: {request.Amount} урона, HP {baseState.Health}/{baseState.MaxHealth}");
                 TriggerSpellOnHit(s, fr, request, baseState.Position);
@@ -390,8 +392,10 @@ public sealed class DamageSystem : ISystem {
         if (sourceEntityId != 0) unit.LastDamageSourceId = sourceEntityId;
 
         var abilities = unit.Abilities;
+        var healthBefore = unit.Health;
         if (abilities.DyingStrikeActive) {
             unit.Health = Mathf.Max(1, unit.Health - amount);
+            BattleStatsUtility.Damage(fr, unit, sourceEntityId, healthBefore - unit.Health);
             SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} Предсмертный удар: не может умереть, HP {unit.Health}");
             return;
         }
@@ -404,12 +408,14 @@ public sealed class DamageSystem : ISystem {
             abilities.DyingStrikeActive = true;
             abilities.DyingStrikeDeadlineTick = fr.Tick + Mathf.Max(1, SpellUtility.SecondsToTicks(seconds));
             unit.Health = 1;
+            BattleStatsUtility.Damage(fr, unit, sourceEntityId, healthBefore - 1);
             SimLog.Log(LogCategory.Ability,
                 $"{SimLog.Name(unit)} получил смертельный урон ({amount}) - Предсмертный удар: живёт до последней атаки (макс. {seconds}с)");
             return;
         }
 
         unit.Health -= amount;
+        BattleStatsUtility.Damage(fr, unit, sourceEntityId, Mathf.Min(amount, healthBefore));
     }
 
     /** Шипастый: часть полученного от атаки урона возвращается атакующему юниту. */

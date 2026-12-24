@@ -15,6 +15,8 @@ public enum BuildingKind {
     Economy,
     // Бонусное/уникальное здание: заказывается у архитектора, стоит вне сетки
     Bonus,
+    // Лазарет: за еду лечит раненых юнитов на поле (выжившие после боя не лечатся сами)
+    Infirmary,
 }
 
 /** Бонус здания. Бонусы тиров суммируются (T0 + T1 + ... + специализация). */
@@ -31,6 +33,7 @@ public struct BuildingBonus {
     [Tooltip("+доля дальности турелей")] public float turretRange;
     [Tooltip("+доля скорости атаки турелей")] public float turretAttackSpeed;
     [Tooltip("+дохода за фазу в ресурсе здания (BuildingConfig.resource)")] public int income;
+    [Tooltip("Скидка на лечение в лазарете (0.1 = -10% цены)")] public float healDiscount;
 
     public static BuildingBonus operator +(BuildingBonus a, BuildingBonus b) {
         return new BuildingBonus {
@@ -44,13 +47,14 @@ public struct BuildingBonus {
             turretRange = a.turretRange + b.turretRange,
             turretAttackSpeed = a.turretAttackSpeed + b.turretAttackSpeed,
             income = a.income + b.income,
+            healDiscount = a.healDiscount + b.healDiscount,
         };
     }
 
     public bool IsEmpty =>
         unitHealth == 0f && unitDamage == 0f && unitAttackSpeed == 0f && unitMoveSpeed == 0f &&
         unitCritChance == 0f && unitAbilities == UnitAbility.None && turretDamage == 0f && turretRange == 0f && turretAttackSpeed == 0f &&
-        income == 0;
+        income == 0 && healDiscount == 0f;
 
     /** Текстовое описание для интерфейса: "+10% здоровья, +5% урона". incomeLabel — подпись ресурса дохода. */
     public string Describe(string incomeLabel = null) {
@@ -65,6 +69,7 @@ public struct BuildingBonus {
         AddPercent(parts, turretDamage, "урона башен");
         AddPercent(parts, turretRange, "дальности башен");
         AddPercent(parts, turretAttackSpeed, "скорости атаки башен");
+        if (healDiscount != 0f) parts.Add($"-{Mathf.RoundToInt(healDiscount * 100f)}% цены лечения");
         if (income != 0) parts.Add($"{(income > 0 ? "+" : "")}{income}{incomeLabel ?? " добычи"} за бой");
         return string.Join(", ", parts);
     }
@@ -132,6 +137,9 @@ public sealed class BuildingConfig : ScriptableObject, EntityConfig {
 
     [Tooltip("Для Bonus: минимальный тир архитектора, с которого здание можно заказать")]
     public int requiredArchitectTier;
+
+    [Tooltip("Для Infirmary: цена полного лечения юнита — доля его цены в еде (до скидок тиров)")]
+    public float healCostShare = 0.5f;
 
     [Header("Epochs (пусто — без ограничения)")]
     [Tooltip("Здание видно начиная с этой эпохи")]

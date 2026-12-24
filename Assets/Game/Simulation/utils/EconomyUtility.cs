@@ -6,9 +6,11 @@ using UnityEngine;
  */
 public static class EconomyUtility {
     public const float DefaultKillRewardShare = 1f;
-    public const float DefaultComebackStrength = 0.5f;
+    public const float DefaultComebackStrength = 1f;
     public const float DefaultComebackMin = 0.5f;
-    public const float DefaultComebackMax = 2f;
+    public const float DefaultComebackMax = 3f;
+    public const float DefaultComebackIncomeStrength = 0.5f;
+    public const float DefaultComebackIncomeMax = 1f;
     // Ресурсы эпох дефицитнее еды
     public const int EpochResourceWeight = 3;
     // Сглаживание: в самом начале, когда у всех почти ничего нет, множитель не скачет
@@ -71,6 +73,17 @@ public static class EconomyUtility {
 
     public static float ComebackMultiplier(Simulation s, Frame fr, BaseState killer, BaseState victim) {
         return ComebackMultiplier(s.World, NetWorth(fr, killer), NetWorth(fr, victim));
+    }
+
+    /**
+     * Надбавка к доходу еды более бедной стороны (доля дохода): сила * (богатство противника / своё - 1),
+     * не больше максимума. Богатая или равная сторона надбавки не получает.
+     */
+    public static float ComebackIncomeBonus(World world, int ownWorth, int enemyWorth) {
+        var strength = world.comebackIncomeStrength > 0f ? world.comebackIncomeStrength : DefaultComebackIncomeStrength;
+        var max = world.comebackIncomeMax > 0f ? world.comebackIncomeMax : DefaultComebackIncomeMax;
+        var ratio = (enemyWorth + WorthSmoothing) / (float)(ownWorth + WorthSmoothing);
+        return Mathf.Clamp(strength * (ratio - 1f), 0f, max);
     }
 
     public static float KillRewardShare(World world) {

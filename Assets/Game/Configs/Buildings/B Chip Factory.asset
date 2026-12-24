@@ -38,7 +38,7 @@ MonoBehaviour:
       turretDamage: 0
       turretRange: 0
       turretAttackSpeed: 0
-      income: 3
+      income: 8
   - cost: 50
     extraCost:
     - type: 8
@@ -56,7 +56,7 @@ MonoBehaviour:
       turretDamage: 0
       turretRange: 0
       turretAttackSpeed: 0
-      income: 2
+      income: 5
   - cost: 75
     extraCost:
     - type: 8
@@ -74,7 +74,7 @@ MonoBehaviour:
       turretDamage: 0
       turretRange: 0
       turretAttackSpeed: 0
-      income: 2
+      income: 5
   specializations: []
   specializationMinTier: 2
   color: {r: 0.3, g: 0.75, b: 0.85, a: 1}

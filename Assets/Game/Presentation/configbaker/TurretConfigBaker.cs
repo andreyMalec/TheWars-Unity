@@ -11,23 +11,19 @@ public class TurretConfigBaker : MonoBehaviour {
     private void OnValidate() {
         if (turretConfig == null) return;
 
-        var thisPrefab = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(gameObject);
-        if (string.IsNullOrEmpty(thisPrefab)) return;
-        turretConfig.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(thisPrefab);
-
-        var projId = ConfigId.ForObject(turretConfig.projectileConfig);
-        turretConfig.projectileId = projId;
-
-        Debug.Log($"[TurretConfigBaker] Baked turret config for {thisPrefab}");
+        BakerUtility.BakePrefabReference(turretConfig, gameObject, ref turretConfig.prefab);
+        // projectileId не сериализуется (readonly ConfigId) — просто пересчитываем
+        turretConfig.projectileId = ConfigId.ForObject(turretConfig.projectileConfig);
     }
 
     [Button]
     private void BakeConfigs() {
-        turretConfig.projectilePositions = projectilePosition.Select(p => p.localPosition.ToVector2()).ToArray();
         var view = GetComponent<TurretView>();
+        BakerUtility.Begin("Bake Turret Config", turretConfig, view);
+        turretConfig.projectilePositions = projectilePosition.Select(p => p.localPosition.ToVector2()).ToArray();
         view.turretConfig = turretConfig;
-
         turretConfig.attackTicks = view.fireAnimation.AttackTicks();
+        BakerUtility.Save(turretConfig, view);
     }
 
     private void OnDrawGizmos() {

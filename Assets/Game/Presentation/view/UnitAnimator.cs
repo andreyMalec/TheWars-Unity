@@ -21,6 +21,8 @@ public class UnitAnimator : MonoBehaviour {
     private bool _animated;
 
     public UnitAnimationConfig animationConfig;
+    [Tooltip("Свои тайминги атак: при BakeConfigs клипы атак перетаймливаются и сохраняются рядом с префабом")]
+    public UnitAttackTimings attackTimings;
 
     private void Awake() {
         _animator = GetComponentInChildren<Animator>();

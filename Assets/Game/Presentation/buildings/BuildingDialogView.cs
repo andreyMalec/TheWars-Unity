@@ -178,6 +178,7 @@ public sealed class BuildingDialogView : MonoBehaviour {
         _scroll.horizontal = false;
         _scroll.movementType = ScrollRect.MovementType.Clamped;
         _scroll.scrollSensitivity = 20f;
+        _scroll.inertia = false;
     }
 
     // ---------- Содержимое ----------
@@ -218,6 +219,9 @@ public sealed class BuildingDialogView : MonoBehaviour {
                 break;
             case BuildingKind.Architect:
                 BuildArchitectSection(baseState);
+                break;
+            case BuildingKind.Infirmary:
+                BuildInfirmarySection(baseState);
                 break;
         }
     }
@@ -425,7 +429,8 @@ public sealed class BuildingDialogView : MonoBehaviour {
             }
 
             SetText(stats,
-                $"<b>{unit.Name}</b>\nЦена: {ResourceIcons.Format(ResourceUtility.PriceOf(unit))}\nHP: {health}   Урон: {damage}\n" +
+                $"<b>{unit.Name}</b>\nЦена: {ResourceIcons.Format(ResourceUtility.PriceOf(unit))}   " +
+                $"Содержание: {ResourceIcons.Format(ResourceType.Food, UpkeepUtility.Of(_simulation.World, unit))}/бой\nHP: {health}   Урон: {damage}\n" +
                 $"В руке: {baseState.Hand.CountOf(unit.id)}   На поле: {onField}");
 
             var affordable = Affordable(unit, baseState);
@@ -542,6 +547,34 @@ public sealed class BuildingDialogView : MonoBehaviour {
                 $"Всего за бой: <b>+{ResourceIcons.Format(resource, baseIncome + buildings)}</b>" +
                 (baseIncome > 0 ? $" (база {baseIncome})" : "") +
                 $"\nНа складе: {ResourceIcons.Format(resource, baseState.Bank[resource])}");
+        });
+    }
+
+    // ---------- Лазарет ----------
+
+    private void BuildInfirmarySection(BaseState baseState) {
+        var section = Section("Лечение");
+        var label = UiKit.Text(section, "", 12f);
+        var heal = UiKit.Button(section, "", () => _input.SendInput(new PlayerInput.HealUnits()),
+            UiKit.AccentButtonColor, -1f, 30f);
+        var caption = heal.GetComponentInChildren<TMP_Text>();
+        UiKit.Text(section, "Выжившие после боя сами не лечатся. Раненого нельзя вернуть в руку.", 11f,
+            FontStyles.Italic, UiKit.MutedText);
+
+        _updaters.Add(() => {
+            var price = InfirmaryUtility.Price(Frame, baseState, out var wounded, out var missing);
+            var factor = InfirmaryUtility.CostFactor(Frame, baseState);
+            SetText(label, wounded == 0
+                ? "Раненых нет."
+                : $"Раненых: <b>{wounded}</b>, не хватает {missing} HP\n" +
+                  $"Цена: {Mathf.RoundToInt(factor * 100f)}% цены юнита за полное лечение");
+
+            var food = baseState.Resources;
+            var text = wounded == 0 ? "Лечить некого"
+                : food >= price ? $"Вылечить всех — {ResourceIcons.Format(ResourceType.Food, price)}"
+                : $"Вылечить на {Mathf.FloorToInt(food * 100f / price)}% — {ResourceIcons.Format(ResourceType.Food, food)}";
+            if (caption != null) SetText(caption, text);
+            heal.interactable = Frame.IsBuyPhase && wounded > 0 && food > 0;
         });
     }
 

@@ -102,6 +102,17 @@ public sealed class BaseLayoutConfig : ScriptableObject {
         architect.tiers = Tiers(epochs, 0, 40, _ => default);
         list.Add(architect);
 
+        // Лазарет: выжившие после боя не лечатся сами, их лечат здесь за еду; тиры снижают цену лечения
+        var infirmary = Create("Infirmary", "Лазарет", BuildingKind.Infirmary, new Vector2Int(4, 2),
+            new Color(0.85f, 0.45f, 0.5f));
+        infirmary.description = $"Лечит раненых юнитов на поле за {Icon(ResourceType.Food)}. " +
+                                "Выжившие после боя сами не восстанавливаются.";
+        infirmary.healCostShare = 0.5f;
+        infirmary.tiers = Tiers(epochs, 0, 30, t => t == 0 ? default : new BuildingBonus {
+            healDiscount = t <= 2 ? 0.1f : 0.05f,
+        });
+        list.Add(infirmary);
+
         // Еда: охотничьи угодья с каменного века, ферма с античности
         var hunting = Create("Hunting Grounds", "Охотничьи угодья", BuildingKind.Economy, new Vector2Int(0, 1),
             new Color(0.45f, 0.6f, 0.3f));
@@ -130,7 +141,11 @@ public sealed class BaseLayoutConfig : ScriptableObject {
             mine.description = $"{description} {Icon(resource)}.{Since(epochs, epoch)}";
             mine.resource = resource;
             mine.availableFromEpoch = EpochAt(epochs, epoch);
-            mine.tiers = Tiers(epochs, epoch, 25, t => new BuildingBonus { income = t == 0 ? 3 : 2 });
+            // Ресурса новой эпохи нужно ~10-12 на каждое улучшение: добыча эпохи должна давать ~15-18 за раунд
+            // к середине эпохи (подобрано симуляцией ИИ против ИИ). Кремень — первая эпоха, улучшения дешевле.
+            mine.tiers = Tiers(epochs, epoch, 25, t => new BuildingBonus {
+                income = epoch == 0 ? (t == 0 ? 6 : t <= 2 ? 3 : 2) : (t == 0 ? 8 : t <= 2 ? 5 : 2),
+            });
             list.Add(mine);
         }
 

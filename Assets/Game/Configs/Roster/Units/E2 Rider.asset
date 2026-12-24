@@ -22,10 +22,10 @@ MonoBehaviour:
   extraCost:
   - type: 2
     amount: 3
-  maxHealth: 140
+  maxHealth: 170
   spawnTicks: 60
   speed: 8
-  damage: 20
+  damage: 24
   attackRangeMelee: 1.5
   attackRangeRanged: 4.7188716
   canAttackWhileWalking: 0
@@ -65,7 +65,7 @@ MonoBehaviour:
   targetingStrategy: {fileID: 11400000, guid: 69723b2349c670e4aa1f105e311c8456, type: 2}
   priorityTags: []
   excludedTags: []
-  lockTarget: 0
+  lockTarget: 1
   collider:
   - {x: 0.12020469, y: 3.2003465}
   - {x: -0.40196553, y: 2.3794045}

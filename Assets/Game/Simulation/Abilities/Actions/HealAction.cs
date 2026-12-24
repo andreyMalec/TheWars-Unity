@@ -25,6 +25,6 @@ public sealed class HealAction : AbilityAction {
         // Лечить можно только своих
         if (healed.Team != unit.Team) return;
         SimLog.Log(LogCategory.Ability, $"{SimLog.Name(unit)} {name}: лечение {amount} -> {SimLog.Name(healed)}");
-        HealUtility.Heal(fr, healed, amount);
+        HealUtility.Heal(fr, healed, amount, unit.Id);
     }
 }

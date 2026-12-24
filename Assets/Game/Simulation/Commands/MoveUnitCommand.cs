@@ -18,3 +18,24 @@ public sealed class MoveUnitCommand : ICommand {
         });
     }
 }
+
+/** Перестановка группы своих юнитов (выделение лассо): применяется целиком или не применяется вовсе. */
+public sealed class MoveUnitsCommand : ICommand {
+    private readonly Team _team;
+    private readonly int[] _unitIds;
+    private readonly GridCoord[] _cells;
+
+    public MoveUnitsCommand(Team team, int[] unitIds, GridCoord[] cells) {
+        _team = team;
+        _unitIds = unitIds;
+        _cells = cells;
+    }
+
+    public void Execute(Simulation simulation) {
+        simulation.MoveGroupRequests.Enqueue(new MoveGroupRequest {
+            Team = _team,
+            UnitIds = _unitIds,
+            Cells = _cells,
+        });
+    }
+}

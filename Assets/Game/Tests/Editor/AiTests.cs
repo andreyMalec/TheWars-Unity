@@ -90,7 +90,8 @@ public sealed class AiTests {
         var food = fr.Layout.Buildings.Where(b => b.kind == BuildingKind.Economy && b.resource == ResourceType.Food);
         Assert.IsTrue(food.Any(b => BuildingUtility.StateOf(ai, b).IsBuilt), "Нет добычи еды");
         Assert.IsTrue(BuildingUtility.StateOf(ai, fr.Layout.FindUnitBuilding(EntityType.Type1)).IsBuilt, "Нет казармы пехоты");
-        Assert.IsTrue(BuildingUtility.StateOf(ai, fr.Layout.FindUnitBuilding(EntityType.Type1)).AutoRebuy, "Нет докупки");
+        // Докупку ИИ не включает: она съедает доход раньше решений ИИ
+        Assert.IsFalse(BuildingUtility.StateOf(ai, fr.Layout.FindUnitBuilding(EntityType.Type1)).AutoRebuy, "ИИ не включает докупку");
 
         var army = fr.Units.Values.Count(u => u.IsAlive && u.Team == AISystem.AiTeam);
         Assert.GreaterOrEqual(army, 3, "Слишком маленькая армия");

@@ -21,6 +21,8 @@ public sealed class DeathSystem : ISystem {
                 if (!unit.IsSummoned) EnqueueCorpse(s, unit);
                 EnqueuePoisonClouds(s, fr, unit);
                 s.Events.Publish(new UnitEvent.DeathStarted(unit.Id));
+                if (!unit.IsSummoned) BattleStatsUtility.Record(fr, unit.Id, BattleStat.Deaths, 1);
+                BattleStatsUtility.Record(fr, unit.LastDamageSourceId, BattleStat.Kills, 1);
                 s.Events.Publish(new UnitEvent.Died(unit.Id, OriginalTeam(unit), unit.LastDamageSourceId));
             } else if (!unit.IsAlive && unit.DeathTick + CorpseTicks <= fr.Tick) {
                 _removeBuffer.Add(id);

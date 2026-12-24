@@ -30,7 +30,7 @@ MonoBehaviour:
   m_Name: A Rage Totem Trigger
   m_EditorClassIdentifier: TheWars.Simulation::IntervalAbilityTrigger
   cooldownSeconds: 0
-  intervalSeconds: 8
+  intervalSeconds: 5
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -25,7 +25,7 @@ MonoBehaviour:
   maxHealth: 75
   spawnTicks: 100
   speed: 3
-  damage: 14
+  damage: 12
   attackRangeMelee: 1.5
   attackRangeRanged: 35
   canAttackWhileWalking: 1

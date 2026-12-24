@@ -9,19 +9,18 @@ public class SpellConfigBaker : MonoBehaviour {
     private void OnValidate() {
         if (spellConfig == null) return;
 
-        var thisPrefab = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(gameObject);
-        if (string.IsNullOrEmpty(thisPrefab)) return;
-        spellConfig.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(thisPrefab);
-
-        Debug.Log($"[SpellConfigBaker] Baked spell config for {thisPrefab}");
+        BakerUtility.BakePrefabReference(spellConfig, gameObject, ref spellConfig.prefab);
     }
 
     [Button]
     private void BakeConfigs() {
         var collider = GetComponent<CircleCollider2D>();
+        BakerUtility.Begin("Bake Spell Config", spellConfig, collider);
         if (collider != null) {
             spellConfig.radius = collider.radius;
             collider.enabled = false;
         }
+
+        BakerUtility.Save(spellConfig, collider);
     }
 }

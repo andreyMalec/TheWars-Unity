@@ -91,6 +91,14 @@ public sealed class GameStartup : MonoBehaviour {
         var view = viewObject.AddComponent<BaseBuildingsView>();
         view.Initialize(simulation, dialog);
 
+        var inspectObject = new GameObject("Inspect");
+        inspectObject.transform.SetParent(transform, false);
+        inspectObject.AddComponent<InspectView>().Initialize(simulation, view);
+
+        var statsObject = new GameObject("BattleStats");
+        statsObject.transform.SetParent(transform, false);
+        statsObject.AddComponent<BattleStatsView>().Initialize(simulation);
+
         var resourcesObject = new GameObject("ResourceBar");
         resourcesObject.transform.SetParent(transform, false);
         resourcesObject.AddComponent<ResourceBarView>().Initialize(simulation);

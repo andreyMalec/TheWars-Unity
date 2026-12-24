@@ -16,21 +16,15 @@ public class UnitConfigBaker : MonoBehaviour {
         _ranged = unitConfig?.attackType == UnitAttackType.Ranged;
         if (unitConfig == null) return;
 
-        var thisPrefab = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(gameObject);
-        if (string.IsNullOrEmpty(thisPrefab)) return;
-        unitConfig.prefab = AssetDatabase.LoadAssetAtPath<GameObject>(thisPrefab);
-
-        if (_ranged) {
-            var projId = ConfigId.ForObject(unitConfig.projectileConfig);
-            unitConfig.projectileId = projId;
-        }
-
-        Debug.Log($"[UnitConfigBaker] Baked unit config for {thisPrefab}");
+        BakerUtility.BakePrefabReference(unitConfig, gameObject, ref unitConfig.prefab);
+        // projectileId не сериализуется (readonly ConfigId) — просто пересчитываем
+        if (_ranged) unitConfig.projectileId = ConfigId.ForObject(unitConfig.projectileConfig);
     }
 
     [Button]
     private void BakeConfigs() {
         var collider = GetComponent<PolygonCollider2D>();
+        BakerUtility.Begin("Bake Unit Config", unitConfig, collider);
         var points = collider.points;
         unitConfig.collider = points;
         unitConfig.colliderBox = new Vector2[2];
@@ -43,12 +37,16 @@ public class UnitConfigBaker : MonoBehaviour {
         unitConfig.projectilePosition = _ranged ? projectilePosition.localPosition : Vector2.zero;
 
         var animator = GetComponent<UnitAnimator>();
+        // Свои тайминги атак: клипы пересоздаются по меткам и подставляются в animationConfig
+        AttackClipRetimer.Apply(animator);
         unitConfig.attackTicks.standingMelee = animator.animationConfig.StandingMeleeAttack.AttackTicks();
         unitConfig.attackTicks.standingRanged = animator.animationConfig.StandingRangedAttack.AttackTicks();
         unitConfig.attackTicks.walkingRanged = animator.animationConfig.WalkingRangedAttack.AttackTicks();
 
         var renderer = GetComponentInChildren<SpriteRenderer>();
         unitConfig.movementCenter = renderer.sprite.pivot / renderer.sprite.pixelsPerUnit * 0.8f;
+
+        BakerUtility.Save(unitConfig, collider, animator);
     }
 
     private void OnDrawGizmos() {

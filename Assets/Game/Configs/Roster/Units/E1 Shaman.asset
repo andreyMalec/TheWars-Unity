@@ -22,14 +22,14 @@ MonoBehaviour:
   extraCost:
   - type: 1
     amount: 4
-  maxHealth: 60
+  maxHealth: 90
   spawnTicks: 100
   speed: 3
   damage: 5
   attackRangeMelee: 1.5
   attackRangeRanged: 18
   canAttackWhileWalking: 1
-  projectileConfig: {fileID: 11400000, guid: 8f344d9c372053045b5cbf769e063c8b, type: 2}
+  projectileConfig: {fileID: 11400000, guid: 927b46f9ad4ef054fb1f719095c7a70c, type: 2}
   statusOnHit: []
   tags:
   - {fileID: 11400000, guid: c812f506b4bb46c68df8b0ff4ae29b7f, type: 2}
@@ -94,5 +94,5 @@ MonoBehaviour:
       value: 36
     - type: 1
       value: 12
-  projectilePosition: {x: 0.671, y: 1.761}
-  prefab: {fileID: 9172579707124366618, guid: a98ca62a92fc1f34290394b0a76a4319, type: 3}
+  projectilePosition: {x: 0.671, y: 2.372}
+  prefab: {fileID: 9172579707124366618, guid: bbb44ec872e3cba4793aa4e42a0a8f55, type: 3}

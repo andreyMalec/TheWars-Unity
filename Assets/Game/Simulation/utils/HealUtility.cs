@@ -4,18 +4,20 @@ public static class HealUtility {
     /**
      * Лечение юнита. Если юнит под статусом Linked, часть лечения уходит связанным юнитам.
      */
-    public static void Heal(Frame fr, UnitState unit, int amount) {
+    public static void Heal(Frame fr, UnitState unit, int amount, int sourceEntityId = 0) {
         if (!unit.IsAlive || amount <= 0) return;
 
-        var kept = LinkUtility.Share(fr, unit, amount, (partner, share) => AddHealth(partner, share));
+        var kept = LinkUtility.Share(fr, unit, amount, (partner, share) => AddHealth(fr, partner, share, sourceEntityId));
         var before = unit.Health;
-        AddHealth(unit, kept);
+        AddHealth(fr, unit, kept, sourceEntityId);
         SimLog.Log(LogCategory.Heal, $"{SimLog.Name(unit)} лечится на {kept} (из {amount}): HP {before} -> {SimLog.Hp(unit)}");
     }
 
-    private static void AddHealth(UnitState unit, int amount) {
+    private static void AddHealth(Frame fr, UnitState unit, int amount, int sourceEntityId) {
         if (!unit.IsAlive || amount <= 0) return;
+        var before = unit.Health;
         unit.Health = Mathf.Min(unit.MaxHealth, unit.Health + amount);
+        BattleStatsUtility.Heal(fr, unit, sourceEntityId, unit.Health - before);
     }
 }
 

@@ -25,7 +25,7 @@ MonoBehaviour:
   maxHealth: 120
   spawnTicks: 100
   speed: 3
-  damage: 30
+  damage: 26
   attackRangeMelee: 1.5
   attackRangeRanged: 35
   canAttackWhileWalking: 1
@@ -86,16 +86,16 @@ MonoBehaviour:
     - type: 0
       value: 36
     - type: 1
-      value: 12
+      value: 60
     standingRanged:
     - type: 0
       value: 36
     - type: 1
-      value: 12
+      value: 60
     walkingRanged:
     - type: 0
       value: 36
     - type: 1
-      value: 12
+      value: 60
   projectilePosition: {x: 0.671, y: 1.761}
-  prefab: {fileID: 9172579707124366618, guid: a98ca62a92fc1f34290394b0a76a4319, type: 3}
+  prefab: {fileID: 655787513892905633, guid: 1ffab004ccabc7c49a1a43f0d8665de2, type: 3}

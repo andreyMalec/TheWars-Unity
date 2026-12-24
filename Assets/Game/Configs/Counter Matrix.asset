@@ -1,0 +1,231 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf6920aef986db248a8ed47bac758891, type: 3}
+  m_Name: Counter Matrix
+  m_EditorClassIdentifier: TheWars.Simulation::CounterMatrix
+  entries:
+  - attacker: {fileID: 11400000, guid: fb13bc2cd35703c499f4fecb53cd18fc, type: 2}
+    defender: {fileID: 11400000, guid: 11cde1598c856f24c9bdbbdfb70b140c, type: 2}
+    score: -0.013333334
+  - attacker: {fileID: 11400000, guid: fb13bc2cd35703c499f4fecb53cd18fc, type: 2}
+    defender: {fileID: 11400000, guid: 6d83263629d54f14aa6b279da61f2a3a, type: 2}
+    score: -0.4745714
+  - attacker: {fileID: 11400000, guid: fb13bc2cd35703c499f4fecb53cd18fc, type: 2}
+    defender: {fileID: 11400000, guid: c869bf38849b4df40a3045f79c44ade3, type: 2}
+    score: 0.6944444
+  - attacker: {fileID: 11400000, guid: fb13bc2cd35703c499f4fecb53cd18fc, type: 2}
+    defender: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    score: -0.3405882
+  - attacker: {fileID: 11400000, guid: fb13bc2cd35703c499f4fecb53cd18fc, type: 2}
+    defender: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    score: 0.4488889
+  - attacker: {fileID: 11400000, guid: fb13bc2cd35703c499f4fecb53cd18fc, type: 2}
+    defender: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    score: 0.32599998
+  - attacker: {fileID: 11400000, guid: fb13bc2cd35703c499f4fecb53cd18fc, type: 2}
+    defender: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    score: 0.62200004
+  - attacker: {fileID: 11400000, guid: 11cde1598c856f24c9bdbbdfb70b140c, type: 2}
+    defender: {fileID: 11400000, guid: 6d83263629d54f14aa6b279da61f2a3a, type: 2}
+    score: 0.92
+  - attacker: {fileID: 11400000, guid: 11cde1598c856f24c9bdbbdfb70b140c, type: 2}
+    defender: {fileID: 11400000, guid: c869bf38849b4df40a3045f79c44ade3, type: 2}
+    score: 0.36111113
+  - attacker: {fileID: 11400000, guid: 11cde1598c856f24c9bdbbdfb70b140c, type: 2}
+    defender: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    score: 0.47160494
+  - attacker: {fileID: 11400000, guid: 11cde1598c856f24c9bdbbdfb70b140c, type: 2}
+    defender: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    score: -0.91466665
+  - attacker: {fileID: 11400000, guid: 11cde1598c856f24c9bdbbdfb70b140c, type: 2}
+    defender: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    score: 0.6733333
+  - attacker: {fileID: 11400000, guid: 11cde1598c856f24c9bdbbdfb70b140c, type: 2}
+    defender: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    score: 0.35555556
+  - attacker: {fileID: 11400000, guid: 6d83263629d54f14aa6b279da61f2a3a, type: 2}
+    defender: {fileID: 11400000, guid: c869bf38849b4df40a3045f79c44ade3, type: 2}
+    score: 0.56714284
+  - attacker: {fileID: 11400000, guid: 6d83263629d54f14aa6b279da61f2a3a, type: 2}
+    defender: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    score: -0.27745098
+  - attacker: {fileID: 11400000, guid: 6d83263629d54f14aa6b279da61f2a3a, type: 2}
+    defender: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    score: 0.20914285
+  - attacker: {fileID: 11400000, guid: 6d83263629d54f14aa6b279da61f2a3a, type: 2}
+    defender: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    score: 0.22857144
+  - attacker: {fileID: 11400000, guid: 6d83263629d54f14aa6b279da61f2a3a, type: 2}
+    defender: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    score: 0.43314284
+  - attacker: {fileID: 11400000, guid: c869bf38849b4df40a3045f79c44ade3, type: 2}
+    defender: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    score: -0.7705883
+  - attacker: {fileID: 11400000, guid: c869bf38849b4df40a3045f79c44ade3, type: 2}
+    defender: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    score: -0.91999996
+  - attacker: {fileID: 11400000, guid: c869bf38849b4df40a3045f79c44ade3, type: 2}
+    defender: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    score: -0.44705883
+  - attacker: {fileID: 11400000, guid: c869bf38849b4df40a3045f79c44ade3, type: 2}
+    defender: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    score: 0.46666664
+  - attacker: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    defender: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    score: 0.20235296
+  - attacker: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    defender: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    score: -0.1817647
+  - attacker: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    defender: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    score: 0.67529404
+  - attacker: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    defender: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    score: -0.01878788
+  - attacker: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    defender: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    score: -0.31
+  - attacker: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    defender: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    score: -0.41395345
+  - attacker: {fileID: 11400000, guid: ee7a63512896e1c458ca4e5e86e4a58b, type: 2}
+    defender: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    score: 0.37176472
+  - attacker: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    defender: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    score: 0.5257143
+  - attacker: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    defender: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    score: 0.76
+  - attacker: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    defender: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    score: -0.64454544
+  - attacker: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    defender: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    score: -0.38
+  - attacker: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    defender: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    score: -0.6204651
+  - attacker: {fileID: 11400000, guid: 56321ef68b566f74f8a6ff8c99b595bd, type: 2}
+    defender: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    score: 0.56666666
+  - attacker: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    defender: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    score: 0.25411764
+  - attacker: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    defender: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    score: -0.3490909
+  - attacker: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    defender: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    score: -0.76666665
+  - attacker: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    defender: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    score: -0.74418604
+  - attacker: {fileID: 11400000, guid: 7945c65a0881f2c41ad49320c5e799d5, type: 2}
+    defender: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    score: -0.6857143
+  - attacker: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    defender: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    score: -0.73454547
+  - attacker: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    defender: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    score: -0.84
+  - attacker: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    defender: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    score: -0.80465114
+  - attacker: {fileID: 11400000, guid: be0a78295e5cc1f4da800b3d0847a2e2, type: 2}
+    defender: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    score: -0.78
+  - attacker: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    defender: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    score: -0.15476191
+  - attacker: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    defender: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    score: -0.30813953
+  - attacker: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    defender: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    score: 0.3921212
+  - attacker: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    defender: {fileID: 11400000, guid: b1f12704b6ef5ae4aa0fc56b78935308, type: 2}
+    score: -0.5555556
+  - attacker: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    defender: {fileID: 11400000, guid: 95d076dc4e5d6a640bc2dd464ab104f8, type: 2}
+    score: -0.3375
+  - attacker: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    defender: {fileID: 11400000, guid: 7324f20ae24788647a47c2b22aeffcd3, type: 2}
+    score: -1
+  - attacker: {fileID: 11400000, guid: 16467dd0657766447af7fc039906a966, type: 2}
+    defender: {fileID: 11400000, guid: 41bd53d13b97fcb45bafce27eb28b250, type: 2}
+    score: 0.05176598
+  - attacker: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    defender: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    score: 0.45
+  - attacker: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    defender: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    score: 0.8666667
+  - attacker: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    defender: {fileID: 11400000, guid: b1f12704b6ef5ae4aa0fc56b78935308, type: 2}
+    score: -0.39416668
+  - attacker: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    defender: {fileID: 11400000, guid: 95d076dc4e5d6a640bc2dd464ab104f8, type: 2}
+    score: -0.8
+  - attacker: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    defender: {fileID: 11400000, guid: 7324f20ae24788647a47c2b22aeffcd3, type: 2}
+    score: 0.37916666
+  - attacker: {fileID: 11400000, guid: 995092db342d2a44986fc07a157170d2, type: 2}
+    defender: {fileID: 11400000, guid: 41bd53d13b97fcb45bafce27eb28b250, type: 2}
+    score: 0.5
+  - attacker: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    defender: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    score: 0.4860465
+  - attacker: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    defender: {fileID: 11400000, guid: b1f12704b6ef5ae4aa0fc56b78935308, type: 2}
+    score: -0.36875004
+  - attacker: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    defender: {fileID: 11400000, guid: 95d076dc4e5d6a640bc2dd464ab104f8, type: 2}
+    score: 0.4418605
+  - attacker: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    defender: {fileID: 11400000, guid: 7324f20ae24788647a47c2b22aeffcd3, type: 2}
+    score: -1
+  - attacker: {fileID: 11400000, guid: b504006c28aed4b4ba863d3fedcb8d75, type: 2}
+    defender: {fileID: 11400000, guid: 41bd53d13b97fcb45bafce27eb28b250, type: 2}
+    score: 0.24962379
+  - attacker: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    defender: {fileID: 11400000, guid: b1f12704b6ef5ae4aa0fc56b78935308, type: 2}
+    score: -0.7475
+  - attacker: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    defender: {fileID: 11400000, guid: 95d076dc4e5d6a640bc2dd464ab104f8, type: 2}
+    score: -1
+  - attacker: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    defender: {fileID: 11400000, guid: 7324f20ae24788647a47c2b22aeffcd3, type: 2}
+    score: -0.97894734
+  - attacker: {fileID: 11400000, guid: 2248bcc3df260074fa5583612230a425, type: 2}
+    defender: {fileID: 11400000, guid: 41bd53d13b97fcb45bafce27eb28b250, type: 2}
+    score: 0.16212887
+  - attacker: {fileID: 11400000, guid: b1f12704b6ef5ae4aa0fc56b78935308, type: 2}
+    defender: {fileID: 11400000, guid: 95d076dc4e5d6a640bc2dd464ab104f8, type: 2}
+    score: 0.18055557
+  - attacker: {fileID: 11400000, guid: b1f12704b6ef5ae4aa0fc56b78935308, type: 2}
+    defender: {fileID: 11400000, guid: 7324f20ae24788647a47c2b22aeffcd3, type: 2}
+    score: -1
+  - attacker: {fileID: 11400000, guid: b1f12704b6ef5ae4aa0fc56b78935308, type: 2}
+    defender: {fileID: 11400000, guid: 41bd53d13b97fcb45bafce27eb28b250, type: 2}
+    score: 0.51874995
+  - attacker: {fileID: 11400000, guid: 95d076dc4e5d6a640bc2dd464ab104f8, type: 2}
+    defender: {fileID: 11400000, guid: 7324f20ae24788647a47c2b22aeffcd3, type: 2}
+    score: 0.50333333
+  - attacker: {fileID: 11400000, guid: 95d076dc4e5d6a640bc2dd464ab104f8, type: 2}
+    defender: {fileID: 11400000, guid: 41bd53d13b97fcb45bafce27eb28b250, type: 2}
+    score: 0.83000004
+  - attacker: {fileID: 11400000, guid: 7324f20ae24788647a47c2b22aeffcd3, type: 2}
+    defender: {fileID: 11400000, guid: 41bd53d13b97fcb45bafce27eb28b250, type: 2}
+    score: 0.9842106

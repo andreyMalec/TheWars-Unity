@@ -38,6 +38,17 @@ public interface PlayerInput {
         }
     }
 
+    /** Перенести группу выделенных юнитов (все сразу или никто). */
+    public sealed class MoveUnits : PlayerInput {
+        public int[] UnitIds { get; }
+        public GridCoord[] Cells { get; }
+
+        public MoveUnits(int[] unitIds, GridCoord[] cells) {
+            UnitIds = unitIds;
+            Cells = cells;
+        }
+    }
+
     /** Вернуть выставленного юнита с поля в руку. */
     public sealed class ReturnUnit : PlayerInput {
         public int UnitId { get; }
@@ -48,6 +59,10 @@ public interface PlayerInput {
     }
 
     public sealed class BuySlot : PlayerInput {
+    }
+
+    /** Лазарет: вылечить всех раненых юнитов за еду. */
+    public sealed class HealUnits : PlayerInput {
     }
 
     public sealed class BuildTurret : PlayerInput {

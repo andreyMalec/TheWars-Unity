@@ -22,7 +22,7 @@ MonoBehaviour:
   extraCost:
   - type: 2
     amount: 3
-  maxHealth: 150
+  maxHealth: 210
   spawnTicks: 100
   speed: 3
   damage: 10
